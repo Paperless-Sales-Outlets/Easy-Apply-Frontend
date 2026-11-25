@@ -9,7 +9,6 @@ import KycReviewPage from './pages/KycReviewPage';
 import AppointmentsCalendarPage from './pages/AppointmentsCalendarPage';
 import FieldTechnicianPage from './pages/FieldTechnicianPage';
 import ReportsAnalyticsPage from './pages/ReportsAnalyticsPage';
-import UserPrivilegesPage from './pages/UserPrivilegesPage';
 import UserManagementPage from './pages/UserManagementPage';
 import AuditLogsPage from './pages/AuditLogsPage';
 import SalesOfficerManagementPage from './pages/SalesOfficerManagementPage';
@@ -21,7 +20,9 @@ import './admin.css';
 
 function getPageFromPath(pathname) {
   const segment = pathname.replace(/\/$/, '').split('/').pop();
-  const known = ['dashboard', 'forms', 'applications', 'kyc', 'appointments', 'technician', 'analytics', 'privileges', 'users', 'audit-logs', 'sales-officers', 'so-dashboard', 'leads'];
+  const known = ['dashboard', 'forms', 'applications', 'kyc', 'appointments', 'technician', 'analytics', 'users', 'audit-logs', 'sales-officers', 'so-dashboard', 'leads'];
+  // The old standalone privileges page now lives in User Management's Privileges tab.
+  if (segment === 'privileges') return 'users';
   if (known.includes(segment)) {
     return segment === 'applications' ? 'forms' : segment;
   }
@@ -63,6 +64,8 @@ function AdminDashboardContent() {
   // A page this account has no privilege for falls back to its first allowed one.
   const effectivePage = canOpenPage(admin, activePage) ? activePage : landingPage(admin);
 
+  const opensPrivilegesTab = /\/privileges\/?$/.test(location.pathname);
+
   const renderActivePage = () => {
     switch (effectivePage) {
       case 'dashboard':
@@ -77,10 +80,8 @@ function AdminDashboardContent() {
         return <FieldTechnicianPage />;
       case 'analytics':
         return <ReportsAnalyticsPage />;
-      case 'privileges':
-        return <UserPrivilegesPage />;
       case 'users':
-        return <UserManagementPage />;
+        return <UserManagementPage initialTab={opensPrivilegesTab ? 'privileges' : undefined} />;
       case 'audit-logs':
         return <AuditLogsPage />;
       case 'sales-officers':

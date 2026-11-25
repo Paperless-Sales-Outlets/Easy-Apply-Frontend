@@ -100,14 +100,26 @@ const NAV_BY_KEY = {
   'so-dashboard': { key: 'so-dashboard', label: 'My Dashboard', icon: NAV_ICONS['so-dashboard'] },
 };
 
-// Sidebar sections, in the order a customer's request moves through the portal.
+// Sidebar entries are kept in the order used by the Admin portal.
 // A module that is not listed here (e.g. a new one) still shows, under "More".
 const NAV_SECTION_LAYOUT = [
-  { key: 'overview', label: 'Overview', items: ['so-dashboard', 'dashboard', 'analytics'] },
-  { key: 'applications', label: 'Applications', items: ['leads', 'kyc', 'forms'] },
-  { key: 'field', label: 'Field Service', items: ['appointments', 'technician'] },
-  { key: 'sales', label: 'Sales', items: ['sales-officers'] },
-  { key: 'administration', label: 'Administration', items: ['users', 'audit-logs'] },
+  {
+    key: 'admin-menu',
+    label: 'Admin Menu',
+    items: [
+      'dashboard',
+      'users',
+      'kyc',
+      'forms',
+      'leads',
+      'sales-officers',
+      'analytics',
+      'appointments',
+      'technician',
+      'audit-logs',
+      'so-dashboard',
+    ],
+  },
 ];
 
 const LISTED_NAV_KEYS = new Set(NAV_SECTION_LAYOUT.flatMap((section) => section.items));
@@ -295,7 +307,7 @@ export default function AdminLayout({ activePage, setActivePage, children, onSel
       {/* ── Main Content ── */}
       <div className="admin-main">
         <div className="admin-topbar" />
-        <div className={`admin-page${['dashboard', 'forms', 'analytics', 'kyc', 'appointments', 'technician', 'privileges', 'users', 'audit-logs', 'sales-officers', 'so-dashboard', 'leads'].includes(activePage) ? ' admin-page-wide' : ''}`}>
+        <div className={`admin-page${['dashboard', 'forms', 'analytics', 'kyc', 'appointments', 'technician', 'users', 'audit-logs', 'sales-officers', 'so-dashboard', 'leads'].includes(activePage) ? ' admin-page-wide' : ''}`}>
           {children}
         </div>
       </div>
