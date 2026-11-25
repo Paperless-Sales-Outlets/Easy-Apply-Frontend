@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AdminNotice, { useAdminNotice } from '../components/AdminNotice';
 import BackupsTab from '../components/backup/BackupsTab';
-import ActivityLogTab from '../components/backup/ActivityLogTab';
 import StorageSettingsTab from '../components/backup/StorageSettingsTab';
 import CreateBackupModal from '../components/backup/CreateBackupModal';
 import BackupDetailsModal from '../components/backup/BackupDetailsModal';
@@ -23,7 +22,6 @@ const EMPTY_FILTERS = { search: '', status: '', type: '', from: '', to: '' };
 
 const TABS = [
   { key: 'backups', label: 'Backups' },
-  { key: 'activity', label: 'Activity log' },
   { key: 'storage', label: 'Storage & retention' },
 ];
 
@@ -40,7 +38,7 @@ const ICON_PLUS = (
 
 const signature = (b) => `${b.status}|${b.verifyResult?.status || ''}|${b.testRestoreResult?.status || ''}|${b.restoreResult?.status || ''}`;
 
-/** Backup Dashboard: summary, manual backups, history, activity log and storage settings. */
+/** Backup Dashboard: summary, manual backups, history and storage settings. */
 export default function BackupDashboardPage() {
   const [summary, setSummary] = useState(null);
   const [backups, setBackups] = useState([]);
@@ -290,7 +288,6 @@ export default function BackupDashboardPage() {
           onAction={handleAction}
         />
       )}
-      {tab === 'activity' && <ActivityLogTab />}
       {tab === 'storage' && <StorageSettingsTab summary={summary} />}
 
       {modal?.type === 'create' && (

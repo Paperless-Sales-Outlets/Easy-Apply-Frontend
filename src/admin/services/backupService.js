@@ -34,8 +34,6 @@ export const restoreBackup = async (id, { confirmation, password, deleteExtraDoc
 
 export const deleteBackup = async (id) => (await api.delete(`/admin/backups/${id}`)).data;
 
-export const getBackupAuditLog = async (params = {}) => (await api.get('/admin/backups/audit', { params })).data;
-
 /** Saves a Blob response as a file in the browser. */
 export function saveBlob(blob, fileName) {
   const url = URL.createObjectURL(blob);
@@ -57,12 +55,6 @@ export async function downloadBackup(id, password) {
   const response = await api.get(link.path, { responseType: 'blob', timeout: 0 });
   saveBlob(response.data, link.fileName || 'backup.sltbak');
   return link.fileName;
-}
-
-/** Exports the activity log (with the same filters) as a CSV file. */
-export async function exportBackupAuditCsv(params = {}) {
-  const response = await api.get('/admin/backups/audit/export', { params, responseType: 'blob' });
-  saveBlob(response.data, `backup-activity-${new Date().toISOString().slice(0, 10)}.csv`);
 }
 
 /**

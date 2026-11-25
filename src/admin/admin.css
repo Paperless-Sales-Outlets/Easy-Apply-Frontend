@@ -10133,8 +10133,6 @@ span.alog-caret { cursor: inherit; }
 .bk-table td { vertical-align: middle; }
 .bk-name { display: flex; align-items: center; gap: 0.4rem; }
 .bk-note { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
-.bk-note-wide { max-width: 320px; }
-.bk-filter-search { min-width: 200px; }
 
 .bk-actions { position: relative; display: flex; gap: 0.35rem; justify-content: flex-end; }
 .bk-details-btn, .bk-menu-btn { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
