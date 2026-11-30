@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import AdminNotice, { useAdminNotice } from '../components/AdminNotice';
 import BackupsTab from '../components/backup/BackupsTab';
-import StorageSettingsTab from '../components/backup/StorageSettingsTab';
 import CreateBackupModal from '../components/backup/CreateBackupModal';
 import BackupDetailsModal from '../components/backup/BackupDetailsModal';
 import PasswordDownloadModal from '../components/backup/PasswordDownloadModal';
@@ -20,11 +19,6 @@ const FAST_POLL_MS = 2500; // while something is running
 const IDLE_POLL_MS = 30000;
 const EMPTY_FILTERS = { search: '', status: '', type: '', from: '', to: '' };
 
-const TABS = [
-  { key: 'backups', label: 'Backups' },
-  { key: 'storage', label: 'Storage & retention' },
-];
-
 const ICON_DB = (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
     <ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5" /><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
@@ -38,7 +32,7 @@ const ICON_PLUS = (
 
 const signature = (b) => `${b.status}|${b.verifyResult?.status || ''}|${b.testRestoreResult?.status || ''}|${b.restoreResult?.status || ''}`;
 
-/** Backup Dashboard: summary, manual backups, history and storage settings. */
+/** Backup Dashboard: summary, manual backups and history. */
 export default function BackupDashboardPage() {
   const [summary, setSummary] = useState(null);
   const [backups, setBackups] = useState([]);
@@ -48,7 +42,6 @@ export default function BackupDashboardPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState('backups');
   const [modal, setModal] = useState(null); // { type, backup }
   const notice = useAdminNotice(8000);
 
@@ -255,40 +248,21 @@ export default function BackupDashboardPage() {
         </div>
       )}
 
-      <div className="um-tabs" role="tablist" style={{ '--tab-index': TABS.findIndex((t) => t.key === tab), '--tab-count': TABS.length }}>
-        <span className="um-tabs-indicator" aria-hidden="true" />
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            className={`um-tab${tab === t.key ? ' active' : ''}`}
-            onClick={() => setTab(t.key)}
-          >
-            <span className="um-tab-label">{t.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {tab === 'backups' && (
-        <BackupsTab
-          backups={backups}
-          pagination={pagination}
-          loading={loading}
-          error={error}
-          filters={filters}
-          searchInput={searchInput}
-          onSearchInput={setSearchInput}
-          onFilter={updateFilter}
-          onClear={clearFilters}
-          page={page}
-          onPage={setPage}
-          summary={summary}
-          onAction={handleAction}
-        />
-      )}
-      {tab === 'storage' && <StorageSettingsTab summary={summary} />}
+      <BackupsTab
+        backups={backups}
+        pagination={pagination}
+        loading={loading}
+        error={error}
+        filters={filters}
+        searchInput={searchInput}
+        onSearchInput={setSearchInput}
+        onFilter={updateFilter}
+        onClear={clearFilters}
+        page={page}
+        onPage={setPage}
+        summary={summary}
+        onAction={handleAction}
+      />
 
       {modal?.type === 'create' && (
         <CreateBackupModal
@@ -296,7 +270,6 @@ export default function BackupDashboardPage() {
           onClose={closeModal}
           onStarted={() => {
             closeModal();
-            setTab('backups');
             setPage(1);
             notice.info('Backup started. Progress is shown below.');
             load({ silent: true });

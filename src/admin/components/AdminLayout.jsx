@@ -96,6 +96,7 @@ const NAV_ICONS = {
 // Every sidebar entry, keyed by page. Module entries come from MODULE_ACCESS.
 const NAV_BY_KEY = {
   ...Object.fromEntries(MODULE_ACCESS.map((item) => [item.key, { ...item, icon: NAV_ICONS[item.key] }])),
+  technician: { ...MODULE_ACCESS.find((item) => item.key === 'technician'), label: 'Jobs', icon: NAV_ICONS.technician },
   users: { key: 'users', label: 'User Management', icon: NAV_ICONS.users },
   // Sales Officer Management — Admin can manage all officers + their QR codes
   'sales-officers': { key: 'sales-officers', label: 'QR Management', icon: NAV_ICONS['sales-officers'] },
@@ -107,14 +108,28 @@ const NAV_BY_KEY = {
   'so-dashboard': { key: 'so-dashboard', label: 'My Dashboard', icon: NAV_ICONS['so-dashboard'] },
 };
 
-// Sidebar sections, in the order set by the supervisor: the overview, the
-// admin's main tasks, the customer-facing operations, then field work.
-// A module that is not listed here (e.g. a new one) still shows, under "More".
+// Keep the main admin links in the requested workflow order. Backups and the
+// Sales Officer's personal dashboard remain available after the admin links.
 const NAV_SECTION_LAYOUT = [
-  { key: 'overview', label: 'Overview', items: ['dashboard', 'so-dashboard'] },
-  { key: 'administration', label: 'Administration', items: ['analytics', 'audit-logs', 'users', 'branches', 'backups'] },
-  { key: 'operations', label: 'Operations', items: ['sales-officers', 'kyc', 'leads', 'forms'] },
-  { key: 'field', label: 'Field Service', items: ['appointments', 'technician'] },
+  {
+    key: 'admin-menu',
+    label: 'Admin Menu',
+    items: [
+      'dashboard',
+      'users',
+      'branches',
+      'kyc',
+      'forms',
+      'leads',
+      'sales-officers',
+      'analytics',
+      'appointments',
+      'technician',
+      'audit-logs',
+      'backups',
+      'so-dashboard',
+    ],
+  },
 ];
 
 const LISTED_NAV_KEYS = new Set(NAV_SECTION_LAYOUT.flatMap((section) => section.items));

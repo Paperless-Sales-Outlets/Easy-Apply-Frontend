@@ -42,6 +42,9 @@ const ACTION_FILTERS = [
 ];
 
 const BACKUP_ACTIONS = new Set(['CREATED', 'VERIFIED', 'DOWNLOADED', 'TEST_RESTORED', 'RESTORED', 'DELETED', 'FAILED']);
+const BACKUP_ACTION_API_FALLBACKS = {
+  created: { action: 'CREATE', module: 'Backups' },
+};
 
 // Modules the backend records today; any other module seen in the results is added to the list.
 const KNOWN_MODULES = [
@@ -131,11 +134,13 @@ function normalizeLog(log, index) {
     ...(log.result != null ? { result: log.result } : {}),
     ...(log.ipAddress ? { ipAddress: log.ipAddress } : {}),
   };
-  const action = String(log.action || log.event || 'VIEW').toUpperCase();
-  const backupActivity = BACKUP_ACTIONS.has(action)
-    || /backup/i.test(String(log.module || log.resource || log.area || ''))
+  const rawAction = String(log.action || log.event || 'VIEW').toUpperCase();
+  const rawModule = log.module || log.resource || log.area || '';
+  const backupActivity = BACKUP_ACTIONS.has(rawAction)
+    || /backup/i.test(String(rawModule))
     || log.backupId != null
     || log.backupName != null;
+  const action = backupActivity && rawAction === 'CREATE' ? 'CREATED' : rawAction;
   const result = String(log.result || log.status || '').toLowerCase();
   const detailDescription = details
     ? [details.error, details.reason, details.note, details.stage && `During ${readableKey(details.stage)}`]
@@ -147,7 +152,7 @@ function normalizeLog(log, index) {
     timestamp: log.timestamp || log.createdAt || log.date || log.updatedAt,
     actor: actorName(log),
     action,
-    module: log.module || log.resource || log.area || (backupActivity ? 'Backups' : '—'),
+    module: rawModule || (backupActivity ? 'Backups' : '—'),
     target: log.reference || log.referenceNumber || log.target || log.targetId || log.entityId || log.backupName || log.backupId || '',
     description: log.description || log.message || (typeof log.details === 'string' ? log.details : '')
       || detailDescription
@@ -235,8 +240,17 @@ export default function AuditLogsPage() {
       if (filters.module) params.module = filters.module;
       if (filters.from) params.from = dayStartIso(filters.from);
       if (filters.to) params.to = dayEndIso(filters.to);
-      const response = await getAuditLogs(params);
-      const responseLogs = getLogsFromResponse(response);
+      let response = await getAuditLogs(params);
+      let responseLogs = getLogsFromResponse(response);
+      const fallback = BACKUP_ACTION_API_FALLBACKS[filters.action];
+      if (!responseLogs.length && fallback && (!filters.module || /backups?/i.test(filters.module))) {
+        response = await getAuditLogs({
+          ...params,
+          action: fallback.action,
+          module: filters.module || fallback.module,
+        });
+        responseLogs = getLogsFromResponse(response);
+      }
       setLogs(responseLogs.map(normalizeLog));
       setPagination(response?.pagination || null);
       setExpanded(null);
