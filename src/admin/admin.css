@@ -10109,7 +10109,6 @@ span.alog-caret { cursor: inherit; }
 .bk-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; word-break: break-all; }
 .bk-muted { color: #5b6b82; font-size: 0.84rem; margin: 0.35rem 0; }
 .bk-warn-text { color: var(--danger); font-size: 0.8rem; }
-.bk-ok-text { color: var(--green-deep); font-weight: 600; }
 
 .bk-banner {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem;
@@ -10172,15 +10171,6 @@ span.alog-caret { cursor: inherit; }
 .bk-activity { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; font-size: 0.85rem; }
 .bk-activity li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 
-.bk-settings-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
-.bk-settings { margin: 0; padding: 0 1.25rem 1rem; display: grid; gap: 0.7rem; }
-.bk-setting { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.88rem; }
-.bk-setting dt { color: #5b6b82; }
-.bk-setting dd { margin: 0; text-align: right; }
-.bk-setting small { display: block; color: #8593a8; font-size: 0.72rem; }
-.bk-settings-note { padding: 0 1.25rem 1rem; }
-.bk-meter { height: 8px; background: #e6edf6; border-radius: 99px; overflow: hidden; }
-.bk-meter > span { display: block; height: 100%; background: var(--blue); }
 
 @media (max-width: 640px) {
   .bk-facts > div { flex-direction: column; gap: 0.1rem; }
@@ -10206,8 +10196,6 @@ span.alog-caret { cursor: inherit; }
 
 @media (max-width: 900px) {
   .bk-page .um-hero-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bk-page .um-tab-label { display: inline; }
-  .bk-page .um-tab { gap: 0.4rem; font-size: 0.82rem; }
 }
 @media (max-width: 480px) {
   .bk-page .um-hero-tiles { grid-template-columns: minmax(0, 1fr); }

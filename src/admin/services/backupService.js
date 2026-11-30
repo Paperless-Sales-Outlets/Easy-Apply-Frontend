@@ -14,7 +14,6 @@ export const getBackupAccess = async () => {
 
 export const getBackupSummary = async () => (await api.get('/admin/backups/summary')).data;
 
-export const getBackupSettings = async () => (await api.get('/admin/backups/settings')).data;
 
 // GET /api/admin/backups — paginated, newest first. params: page, limit, status, type, search, from, to
 export const getBackups = async (params = {}) => (await api.get('/admin/backups', { params })).data;

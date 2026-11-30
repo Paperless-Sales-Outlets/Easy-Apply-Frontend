@@ -164,15 +164,7 @@ try {
   check('"no successful backup yet" warning is shown', await page.getByText('There is no successful backup yet.').isVisible());
   await shot(page, 'empty-state', { fullPage: true });
 
-  await page.getByRole('tab', { name: 'Storage & retention' }).click();
-  await page.getByText('Maximum backups kept').waitFor();
-  const storageText = await page.locator('.bk-settings-grid').innerText();
-  check('storage tab shows backend, location, space used/available and the maximum of 30', /Local filesystem/.test(storageText) && /Maximum backups kept\s*30/.test(storageText) && /Available/.test(storageText));
-  check('storage tab confirms a single instance and a direct DB connection', (await page.getByText('Single instance').count()) > 0 && (await page.getByText(/Direct \(/).count()) > 0);
-  await shot(page, 'storage-tab', { fullPage: true });
-
-  check('there is no separate activity tab (backup activity is in Audit Logs)', (await page.getByRole('tab', { name: 'Activity log' }).count()) === 0);
-  await page.getByRole('tab', { name: 'Backups' }).click();
+  check('the page has no tabs: only the backup list', (await page.getByRole('tab').count()) === 0);
 
   // Create dialog: one complete backup, no type to choose
   await page.getByRole('button', { name: 'Create backup' }).click();
