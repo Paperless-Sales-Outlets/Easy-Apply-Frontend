@@ -10150,16 +10150,6 @@ span.alog-caret { cursor: inherit; }
 .bk-modal { max-width: 560px; }
 .bk-modal-wide { max-width: 780px; }
 
-.bk-fieldset { border: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.6rem; }
-.bk-fieldset legend { font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem; }
-.bk-choice {
-  display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.75rem 0.9rem; cursor: pointer;
-  border: 1px solid var(--line); border-radius: 10px; background: #fff;
-}
-.bk-choice.is-selected { border-color: var(--blue); background: rgba(15,87,168,0.05); }
-.bk-choice strong { display: block; font-size: 0.9rem; }
-.bk-choice small { color: #5b6b82; }
-
 .bk-callout {
   display: flex; flex-direction: column; gap: 0.25rem; padding: 0.8rem 1rem; margin-bottom: 1rem;
   border-radius: 10px; border: 1px solid transparent; font-size: 0.85rem;
@@ -10269,3 +10259,7 @@ span.alog-caret { cursor: inherit; }
 @media (max-width: 640px) {
   .bk-d-file > div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
 }
+
+/* The backup icon lifts on hover; the shared hero button would rotate it, which only suits a "+". */
+.bk-page .um-hero-action:hover:not(:disabled) .um-hero-action-icon { transform: translateY(-2px); }
+.bk-includes { margin: 0.4rem 0 0.9rem; padding-left: 1.2rem; list-style: disc; }

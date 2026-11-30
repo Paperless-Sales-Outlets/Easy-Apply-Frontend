@@ -174,16 +174,12 @@ try {
   check('there is no separate activity tab (backup activity is in Audit Logs)', (await page.getByRole('tab', { name: 'Activity log' }).count()) === 0);
   await page.getByRole('tab', { name: 'Backups' }).click();
 
-  // Create dialog: both types, confirm step
+  // Create dialog: one complete backup, no type to choose
   await page.getByRole('button', { name: 'Create backup' }).click();
   await page.getByRole('dialog').waitFor();
+  check('create: there is no type to choose and no note field', (await page.getByRole('dialog').locator('input, textarea').count()) === 0);
+  check('create: the dialog lists what is included', (await page.getByRole('dialog').innerText()).includes('uploads folder'));
   await shot(page, 'create-dialog');
-  check('create: there is no note field', (await page.getByRole('dialog').locator('textarea').count()) === 0);
-  await page.getByRole('radio', { name: /Database \+ uploaded files/ }).check();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByText('You are about to create a backup:').waitFor();
-  check('create: a confirm step summarises the type', (await page.getByRole('dialog').innerText()).includes('Database + files'));
-  await shot(page, 'create-confirm');
   await page.getByRole('button', { name: 'Start backup' }).click();
 
   // Live progress (real: the review database has a large table, so this backup takes several seconds)
@@ -204,7 +200,6 @@ try {
   if (process.env.REVIEW_BULK === '1') psql('DROP TABLE IF EXISTS ui_review_bulk');
   await page.locator('.admin-notice-close').click().catch(() => {});
   await page.getByRole('button', { name: 'Create backup' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Start backup' }).click();
   await page.getByText('Backup started').waitFor({ timeout: 15000 });
   const bearer = await token(page);
@@ -212,7 +207,7 @@ try {
   await page.locator('tbody tr').nth(1).waitFor();
   await page.locator('tbody tr').first().getByText('Success', { exact: true }).waitFor({ timeout: 60000 });
   await waitSettled(page);
-  check('create: a "Full database" backup completes through the UI', (await page.locator('tbody tr').first().innerText()).includes('Full database'));
+  check('create: a backup made through the UI includes the files', (await page.locator('tbody tr').first().innerText()).includes('Database + files'));
 
   const seededIds = {};
   for (let n = 1; n <= 16; n += 1) {
@@ -430,7 +425,7 @@ try {
   await shot(page, 'limit-warning');
   await page.getByRole('button', { name: 'Create backup' }).click();
   await page.getByRole('dialog').getByText(/30-backup limit has been reached/).waitFor();
-  check('limit: the Create dialog explains it and cannot continue', await page.getByRole('button', { name: 'Continue' }).isDisabled());
+  check('limit: the Create dialog explains it and cannot start', await page.getByRole('button', { name: 'Start backup' }).isDisabled());
   await shot(page, 'limit-create-dialog');
   await page.getByRole('button', { name: 'Cancel' }).click();
   check('limit: nothing was deleted automatically', Number(psql(`SELECT count(*) FROM backups WHERE status = 'success'`)) >= 29);
@@ -448,7 +443,6 @@ try {
     ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, code: 'ENCRYPTION_NOT_CONFIGURED', message: 'Backup encryption is not configured. Ask the server administrator to set BACKUP_ENCRYPTION_KEY.' }) })
     : route.continue());
   await page.getByRole('button', { name: 'Create backup' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Start backup' }).click();
   await page.getByText(/Backup encryption is not configured/).waitFor();
   check('error: a refused backup shows the server\'s friendly message in the dialog', true);

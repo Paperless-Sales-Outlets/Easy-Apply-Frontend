@@ -30,9 +30,10 @@ const ICON_DB = (
     <ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5" /><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
   </svg>
 );
-const ICON_PLUS = (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M12 5v14M5 12h14" />
+const ICON_BACKUP = (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M16 16l-4-4-4 4M12 12v9" />
+    <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" />
   </svg>
 );
 
@@ -204,7 +205,7 @@ export default function BackupDashboardPage() {
             disabled={createDisabled}
             title={createDisabled ? 'Another backup or restore is running.' : undefined}
           >
-            <span className="um-hero-action-icon">{ICON_PLUS}</span>
+            <span className="um-hero-action-icon">{ICON_BACKUP}</span>
             Create backup
           </button>
         </div>
