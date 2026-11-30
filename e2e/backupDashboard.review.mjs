@@ -270,8 +270,9 @@ try {
   // Details (good and failed). The older backups are on page 2, so find them with search / filter.
   await showOnly(page, targetId);
   await page.locator('tbody tr').first().getByRole('button', { name: 'Details' }).click();
-  await page.getByRole('dialog').getByText('SHA-256 checksum').waitFor();
-  check('details: show the full checksum, location and what the backup contains', (await page.getByRole('dialog').innerText()).includes('uploads folder'));
+  await page.getByRole('dialog').getByText('File information').waitFor();
+  const detailsText = await page.getByRole('dialog').innerText();
+  check('details: show the location and what the backup contains, and no checksum', detailsText.includes('uploads folder') && /location/i.test(detailsText) && !/SHA-256|[0-9a-f]{64}/i.test(detailsText));
   await shot(page, 'details');
   await page.getByRole('button', { name: 'Close' }).last().click();
   await page.getByRole('button', { name: 'Clear' }).click();

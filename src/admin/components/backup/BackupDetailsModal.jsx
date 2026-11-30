@@ -2,16 +2,19 @@ import React, { useEffect, useState } from 'react';
 import BackupModal from './BackupModal';
 import { getBackupDetails } from '../../services/backupService';
 import {
-  AUDIT_ACTION_LABELS, RESTORE_STAGE_LABELS, STAGE_LABELS, STATUS_BADGE, STATUS_LABELS, TYPE_LABELS,
+  AUDIT_ACTION_LABELS, RESTORE_STAGE_LABELS, STAGE_LABELS, STATUS_LABELS, TYPE_LABELS,
   describeContents, formatBytes, formatDateTime, formatDuration,
 } from '../../utils/backupUtils';
 
 const RESULT_BADGE = { passed: 'approved', success: 'approved', failed: 'rejected', running: 'in-progress' };
 const RESULT_LABEL = { passed: 'Passed', success: 'Succeeded', failed: 'Failed', running: 'Running…' };
+const STATUS_ICON = { success: '✓', failed: '!', in_progress: '…' };
+const CHECK_LABELS = { 'SHA-256 checksum matches': 'File is unchanged since it was made' };
+const SIZE_ISSUES = { changed: 'File changed since it was made', missing: 'File missing from storage' };
 
 function ResultBlock({ title, result, children }) {
   return (
-    <section className="bk-section">
+    <section className="bk-d-card">
       <h4>
         {title}
         {result && <span className={`admin-badge ${RESULT_BADGE[result.status] || ''}`}>{RESULT_LABEL[result.status] || result.status}</span>}
@@ -57,24 +60,46 @@ export default function BackupDetailsModal({ backup, onClose }) {
       wide
       footer={<button type="button" className="admin-btn ghost" onClick={onClose}>Close</button>}
     >
-      <dl className="bk-facts bk-facts-grid">
-        <div><dt>Status</dt><dd><span className={`admin-badge ${STATUS_BADGE[backup.status] || ''}`}>{STATUS_LABELS[backup.status] || backup.status}</span>{backup.status === 'in_progress' && backup.stage ? ` ${STAGE_LABELS[backup.stage] || ''}` : ''}</dd></div>
-        <div><dt>Type</dt><dd>{TYPE_LABELS[backup.type] || backup.type}{backup.purpose === 'pre_restore' ? ' (automatic, before a restore)' : ''}</dd></div>
-        <div><dt>Created by</dt><dd>{backup.createdByName || '—'}</dd></div>
-        <div><dt>Started</dt><dd>{formatDateTime(backup.startedAt)}</dd></div>
-        <div><dt>Finished</dt><dd>{formatDateTime(backup.finishedAt)}</dd></div>
+      <div className={`bk-d-hero is-${backup.status}`}>
+        <span className="bk-d-icon" aria-hidden="true">{STATUS_ICON[backup.status]}</span>
+        <div>
+          <strong>
+            {STATUS_LABELS[backup.status] || backup.status}
+            {backup.status === 'in_progress' && backup.stage ? ` · ${STAGE_LABELS[backup.stage] || ''}` : ''}
+          </strong>
+          <span>{TYPE_LABELS[backup.type] || backup.type}{backup.purpose === 'pre_restore' ? ' · automatic, before a restore' : ''}</span>
+          {backup.status === 'success' && <span>Contains: {describeContents(backup)}</span>}
+        </div>
+      </div>
+
+      <dl className="bk-d-stats">
+        <div>
+          <dt>Size</dt>
+          <dd>{formatBytes(backup.sizeBytes)}</dd>
+          {backup.sizeIssue && <dd className="bk-d-warn">{SIZE_ISSUES[backup.sizeIssue]}</dd>}
+        </div>
         <div><dt>Duration</dt><dd>{formatDuration(backup.durationMs)}</dd></div>
-        <div><dt>Size</dt><dd>{formatBytes(backup.sizeBytes)}</dd></div>
-        {backup.status === 'success' && <div className="bk-wide"><dt>Contains</dt><dd>{describeContents(backup)}</dd></div>}
-        <div className="bk-wide"><dt>Backup ID</dt><dd className="bk-mono">{backup.id}</dd></div>
-        <div className="bk-wide"><dt>File name</dt><dd className="bk-mono">{backup.fileName}</dd></div>
-        <div className="bk-wide"><dt>SHA-256 checksum</dt><dd className="bk-mono">{backup.checksum || '—'}</dd></div>
-        <div><dt>Storage</dt><dd>{backup.storageBackend === 's3' ? 'S3-compatible object storage' : 'Local filesystem'}</dd></div>
-        <div className="bk-wide"><dt>Location</dt><dd className="bk-mono">{backup.storagePath || '—'}</dd></div>
+        <div><dt>Created by</dt><dd>{backup.createdByName || '—'}</dd></div>
       </dl>
 
+      <dl className="bk-d-times">
+        <div><dt>Started</dt><dd>{formatDateTime(backup.startedAt)}</dd></div>
+        <span aria-hidden="true">→</span>
+        <div><dt>Finished</dt><dd>{formatDateTime(backup.finishedAt)}</dd></div>
+      </dl>
+
+      <section className="bk-d-card">
+        <h4>File information</h4>
+        <dl className="bk-d-file">
+          <div><dt>Backup ID</dt><dd className="bk-mono">{backup.id}</dd></div>
+          <div><dt>File name</dt><dd className="bk-mono">{backup.fileName}</dd></div>
+          <div><dt>Storage</dt><dd>{backup.storageBackend === 's3' ? 'S3-compatible object storage' : 'Local filesystem'}</dd></div>
+          <div><dt>Location</dt><dd className="bk-mono">{backup.storagePath || '—'}</dd></div>
+        </dl>
+      </section>
+
       {backup.status === 'failed' && (
-        <section className="bk-section">
+        <section className="bk-d-card">
           <h4>Error</h4>
           <div className="admin-error-banner" role="alert">{backup.errorMessage || 'The backup failed.'}</div>
           <p className="bk-muted">Technical details are in the server log. Nothing was stored for this backup.</p>
@@ -87,7 +112,10 @@ export default function BackupDetailsModal({ backup, onClose }) {
             {backup.verifyResult?.checks?.length > 0 && (
               <ul className="bk-checks">
                 {backup.verifyResult.checks.map((check) => (
-                  <li key={check.name}><span aria-hidden="true">✓</span> {check.name}{check.detail ? <small> — {check.detail}</small> : null}</li>
+                  <li key={check.name}>
+                    <span aria-hidden="true">✓</span> {CHECK_LABELS[check.name] || check.name}
+                    {check.detail && !CHECK_LABELS[check.name] ? <small> — {check.detail}</small> : null}
+                  </li>
                 ))}
               </ul>
             )}
@@ -124,7 +152,7 @@ export default function BackupDetailsModal({ backup, onClose }) {
         </>
       )}
 
-      <section className="bk-section">
+      <section className="bk-d-card">
         <h4>Recent activity</h4>
         {loadError && <p className="bk-muted">{loadError}</p>}
         {!loadError && activity.length === 0 && <p className="bk-muted">No activity recorded.</p>}
