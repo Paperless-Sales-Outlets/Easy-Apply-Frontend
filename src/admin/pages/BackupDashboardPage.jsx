@@ -196,7 +196,6 @@ export default function BackupDashboardPage() {
           <div className="um-hero-text">
             <span className="um-hero-eyebrow">{ICON_DB} Admin · Data protection</span>
             <h1>Backups</h1>
-            <p>Create, check and restore encrypted database backups. Backups are only made when you start one — there is no schedule.</p>
           </div>
           <button
             type="button"
