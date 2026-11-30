@@ -20,6 +20,20 @@ const ICON_DB = (
 
 const SIZE_ISSUES = { changed: 'File changed', missing: 'File missing' };
 
+// Eye = look at the details; down arrow = open the list of actions.
+const ICON_VIEW = (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+
+const ICON_ACTIONS = (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+
 function runningLabel(backup) {
   if (backup.status === 'in_progress') return STAGE_LABELS[backup.stage] || 'Working';
   if (backup.restoreResult?.status === 'running') return RESTORE_STAGE_LABELS[backup.restoreResult.stage] || 'Restoring';
@@ -82,16 +96,17 @@ function RowActions({ backup, summary, onAction }) {
 
   return (
     <div className="bk-actions" ref={ref}>
-      <button type="button" className="admin-btn ghost bk-details-btn" onClick={() => onAction('details', backup)}>Details</button>
+      <button type="button" className="admin-btn ghost bk-details-btn" aria-label="Details" title="View details" onClick={() => onAction('details', backup)}>{ICON_VIEW}</button>
       <button
         type="button"
         className="admin-btn ghost bk-menu-btn"
         aria-haspopup="menu"
         aria-expanded={open}
+        title="More actions"
         aria-label={`More actions for the backup of ${formatDateTime(backup.startedAt)}`}
         onClick={toggle}
       >
-        ⋯
+        {ICON_ACTIONS}
       </button>
       {open && pos && createPortal(
         <div className="bk-menu" role="menu" ref={menuRef} style={{ position: 'fixed', ...pos }}>

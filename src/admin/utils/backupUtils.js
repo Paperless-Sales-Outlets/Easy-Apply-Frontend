@@ -75,8 +75,11 @@ export const RESTORE_STAGE_LABELS = {
 export function describeContents(backup) {
   const parts = ['Database'];
   if (backup?.contents?.files) parts.push('uploads folder');
-  for (const doc of backup?.contents?.documents || []) {
-    parts.push(`storage bucket ${doc.bucket} (${doc.count} file${doc.count === 1 ? '' : 's'}, ${formatBytes(doc.bytes)})`);
+  const documents = backup?.contents?.documents || [];
+  if (documents.length) {
+    const count = documents.reduce((sum, doc) => sum + doc.count, 0);
+    const bytes = documents.reduce((sum, doc) => sum + doc.bytes, 0);
+    parts.push(`${count} customer document${count === 1 ? '' : 's'} (${formatBytes(bytes)})`);
   }
   return parts.join(', ');
 }

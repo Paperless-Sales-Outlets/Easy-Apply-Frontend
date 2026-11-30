@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { canOpenPage, landingPage } from '../../../admin/utils/pageAccess.js';
 import {
-  formatBytes, formatDuration, hasRunningWork, actionBlockedReason, deleteBlockedReason,
+  formatBytes, formatDuration, describeContents, hasRunningWork, actionBlockedReason, deleteBlockedReason,
 } from '../../../admin/utils/backupUtils.js';
 
 describe('Backups menu item and page: the server decides, not a role name', () => {
@@ -48,6 +48,14 @@ describe('Backup formatting helpers', () => {
     assert.equal(formatBytes(1536), '1.50 KB');
     assert.equal(formatBytes(5 * 1024 * 1024), '5.00 MB');
     assert.equal(formatBytes(250 * 1024 ** 3), '250 GB');
+  });
+
+  test('describeContents says what a backup holds in plain words', () => {
+    assert.equal(describeContents({}), 'Database');
+    assert.equal(
+      describeContents({ contents: { files: true, documents: [{ bucket: 'kyc-documents', count: 38, bytes: 3_345_000 }] } }),
+      'Database, uploads folder, 38 customer documents (3.19 MB)'
+    );
   });
 
   test('formatDuration', () => {

@@ -10133,7 +10133,7 @@ span.alog-caret { cursor: inherit; }
 .bk-num { text-align: right; white-space: nowrap; }
 
 .bk-actions { position: relative; display: flex; gap: 0.35rem; justify-content: flex-end; }
-.bk-details-btn, .bk-menu-btn { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+.bk-details-btn, .bk-menu-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; }
 .bk-menu {
   position: fixed; z-index: 1200; min-width: 180px;
   background: #fff; border: 1px solid var(--line); border-radius: 10px;
