@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { canOpenPage, landingPage } from '../../../admin/utils/pageAccess.js';
 import {
-  formatBytes, formatDuration, shortChecksum, hasRunningWork, actionBlockedReason, deleteBlockedReason,
+  formatBytes, formatDuration, hasRunningWork, actionBlockedReason, deleteBlockedReason,
 } from '../../../admin/utils/backupUtils.js';
 
 describe('Backups menu item and page: the server decides, not a role name', () => {
@@ -45,8 +45,8 @@ describe('Backup formatting helpers', () => {
   test('formatBytes', () => {
     assert.equal(formatBytes(null), '—');
     assert.equal(formatBytes(512), '512 B');
-    assert.equal(formatBytes(1536), '1.5 KB');
-    assert.equal(formatBytes(5 * 1024 * 1024), '5.0 MB');
+    assert.equal(formatBytes(1536), '1.50 KB');
+    assert.equal(formatBytes(5 * 1024 * 1024), '5.00 MB');
     assert.equal(formatBytes(250 * 1024 ** 3), '250 GB');
   });
 
@@ -58,10 +58,6 @@ describe('Backup formatting helpers', () => {
     assert.equal(formatDuration(3_900_000), '1 h 5 min');
   });
 
-  test('shortChecksum keeps both ends', () => {
-    assert.equal(shortChecksum(null), '—');
-    assert.equal(shortChecksum('a'.repeat(64)), 'aaaaaaaa…aaaa');
-  });
 });
 
 describe('Backup row rules', () => {

@@ -12,7 +12,9 @@ export function formatBytes(value) {
     size /= 1024;
     unit += 1;
   } while (size >= 1024 && unit < units.length - 1);
-  return `${size >= 100 ? size.toFixed(0) : size.toFixed(1)} ${units[unit]}`;
+  // Three significant digits, as Windows shows file sizes, so the rows add up to the total.
+  const decimals = size >= 100 ? 0 : size >= 10 ? 1 : 2;
+  return `${size.toFixed(decimals)} ${units[unit]}`;
 }
 
 export function formatDuration(ms) {
@@ -40,12 +42,6 @@ export function formatDateTime(value) {
     minute: '2-digit',
     hour12: false,
   });
-}
-
-/** "a1b2c3d4…e5f6" — enough to compare by eye; the full value is in the details. */
-export function shortChecksum(value) {
-  if (!value) return '—';
-  return value.length > 14 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value;
 }
 
 export const STATUS_LABELS = { success: 'Success', failed: 'Failed', in_progress: 'In progress' };

@@ -10110,7 +10110,6 @@ span.alog-caret { cursor: inherit; }
 .bk-muted { color: #5b6b82; font-size: 0.84rem; margin: 0.35rem 0; }
 .bk-warn-text { color: var(--danger); font-size: 0.8rem; }
 .bk-ok-text { color: var(--green-deep); font-weight: 600; }
-.bk-num { text-align: right; white-space: nowrap; }
 
 .bk-banner {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem;
@@ -10131,7 +10130,7 @@ span.alog-caret { cursor: inherit; }
 
 .bk-progress-text { display: block; margin-top: 0.25rem; color: var(--blue); font-size: 0.74rem; }
 .bk-table td { vertical-align: middle; }
-.bk-note { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.bk-num { text-align: right; white-space: nowrap; }
 
 .bk-actions { position: relative; display: flex; gap: 0.35rem; justify-content: flex-end; }
 .bk-details-btn, .bk-menu-btn { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
@@ -10197,7 +10196,6 @@ span.alog-caret { cursor: inherit; }
 .bk-meter > span { display: block; height: 100%; background: var(--blue); }
 
 @media (max-width: 640px) {
-  .bk-note { max-width: 140px; }
   .bk-facts > div { flex-direction: column; gap: 0.1rem; }
 }
 
@@ -10210,7 +10208,6 @@ span.alog-caret { cursor: inherit; }
 
 /* Review fixes (browser review): keep the row actions reachable, single-line rows, usable on phones. */
 .bk-table td { white-space: nowrap; }
-.bk-table td:nth-child(2) { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 .bk-table tbody tr { background: #fff; }
 .bk-table tbody tr:nth-child(even) { background: #f4f8fd; }
 .bk-table tbody tr:hover { background: #e9f1fb; }
@@ -10230,17 +10227,16 @@ span.alog-caret { cursor: inherit; }
   .bk-page .bk-tile-value { font-size: 1.15rem; }
 }
 
-/* Review fixes, round 2: show the Status column fully next to the pinned actions; plain scrolling on phones. */
-.bk-table .bk-note { max-width: 170px; }
-.bk-table td:nth-child(2) { max-width: 110px; }
-.bk-table td:nth-child(8) .bk-note { max-width: 120px; }
+/* Review fixes, round 2: plain scrolling on phones. */
 @media (max-width: 640px) {
   .bk-table th:last-child, .bk-table td:last-child { position: static; box-shadow: none; }
 }
 
 /* Review fixes, round 3: tighter cells so Status is never hidden under the pinned actions at 1440 px. */
 .bk-table th, .bk-table td { padding-left: 0.6rem; padding-right: 0.6rem; }
-.bk-table .bk-note { max-width: 150px; }
-.bk-table td:nth-child(2) { max-width: 100px; }
+
+/* One left edge for each heading and its values; the actions column only takes the room it needs. */
+.bk-table th:last-child, .bk-table td:last-child { width: 1%; }
 
 .bk-table td .bk-progress-text { white-space: normal; max-width: 130px; }
+.bk-table td .bk-warn-text { display: block; }

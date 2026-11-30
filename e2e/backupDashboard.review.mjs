@@ -231,7 +231,7 @@ try {
   const firstPageRows = await page.locator('tbody tr').count();
   check('table: sorted newest first, 15 rows per page', firstPageRows === 15, `${firstPageRows} rows`);
   const columns = (await page.locator('thead th').allInnerTexts()).map((text) => text.trim().toLowerCase()).filter(Boolean);
-  const expected = ['Date & time', 'Created by', 'Type', 'Size', 'Duration', 'Status', 'Checksum', 'Storage'].map((name) => name.toLowerCase());
+  const expected = ['Date & time', 'Created by', 'Type', 'Size', 'Duration', 'Status'].map((name) => name.toLowerCase());
   check('table: shows exactly the expected columns', columns.join('|') === expected.join('|'), columns.join(', '));
   await shot(page, 'table-page-1', { fullPage: true });
   await page.getByRole('button', { name: '2', exact: true }).click();
@@ -394,6 +394,19 @@ try {
   }
   check('activity: records who did it', activity.includes('Admin Reviewer'));
   check('activity: records the failed download attempt', psql(`SELECT count(*) FROM audit_logs WHERE action ILIKE '%download%' AND to_jsonb(audit_logs)::text ILIKE '%fail%'`) !== '0');
+
+  // Sizes are the real file sizes (local storage only: the script must be able to reach the files)
+  const newestFile = psql(`SELECT storage_path FROM backups WHERE status = 'success' ORDER BY started_at DESC LIMIT 1`);
+  if (fs.existsSync(newestFile)) {
+    const originalSize = fs.statSync(newestFile).size;
+    fs.appendFileSync(newestFile, Buffer.alloc(5 * 1024 * 1024));
+    await openBackups(page);
+    await page.locator('tbody tr').first().getByText('File changed').waitFor({ timeout: 15000 });
+    const grown = (originalSize + 5 * 1024 * 1024) / 1024 / 1024;
+    check('size: a file that changed on disk shows its real size and a warning', (await page.locator('tbody tr').first().innerText()).includes(`${grown.toFixed(2)} MB`));
+    await shot(page, 'size-file-changed');
+    fs.truncateSync(newestFile, originalSize);
+  }
 
   // Stale-backup warning
   psql(`UPDATE backups SET finished_at = NOW() - interval '10 days' WHERE status = 'success'`);

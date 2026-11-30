@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Pager } from '../AdminVisuals';
 import {
   STAGE_LABELS, RESTORE_STAGE_LABELS, STATUS_BADGE, STATUS_LABELS, TYPE_LABELS,
-  actionBlockedReason, deleteBlockedReason, formatBytes, formatDateTime, formatDuration, isOperationRunning, shortChecksum,
+  actionBlockedReason, deleteBlockedReason, formatBytes, formatDateTime, formatDuration, isOperationRunning,
 } from '../../utils/backupUtils';
 
 const ICON_SEARCH = (
@@ -17,6 +17,8 @@ const ICON_DB = (
     <ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5" /><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
   </svg>
 );
+
+const SIZE_ISSUES = { changed: 'File changed', missing: 'File missing' };
 
 function runningLabel(backup) {
   if (backup.status === 'in_progress') return STAGE_LABELS[backup.stage] || 'Working';
@@ -179,11 +181,9 @@ export default function BackupsTab({
                 <th>Date &amp; time</th>
                 <th>Created by</th>
                 <th>Type</th>
-                <th className="bk-num">Size</th>
+                <th>Size</th>
                 <th>Duration</th>
                 <th>Status</th>
-                <th>Checksum</th>
-                <th>Storage</th>
                 <th aria-label="Actions" />
               </tr>
             </thead>
@@ -198,7 +198,10 @@ export default function BackupsTab({
                       {TYPE_LABELS[backup.type] || backup.type}
                       {backup.purpose === 'pre_restore' && <> <span className="admin-badge scheduled">Auto</span></>}
                     </td>
-                    <td className="bk-num">{formatBytes(backup.sizeBytes)}</td>
+                    <td>
+                      {formatBytes(backup.sizeBytes)}
+                      {backup.sizeIssue && <small className="bk-warn-text">{SIZE_ISSUES[backup.sizeIssue]}</small>}
+                    </td>
                     <td>{backup.status === 'in_progress' ? '…' : formatDuration(backup.durationMs)}</td>
                     <td>
                       <span className={`admin-badge ${STATUS_BADGE[backup.status] || ''}`}>{STATUS_LABELS[backup.status] || backup.status}</span>
@@ -206,8 +209,6 @@ export default function BackupsTab({
                       {!progress && backup.status === 'success' && backup.verifyResult?.status === 'failed' && <small className="bk-warn-text">Verify failed</small>}
                       {!progress && backup.status === 'success' && backup.restoreResult?.status === 'failed' && <small className="bk-warn-text">Restore failed</small>}
                     </td>
-                    <td><span className="bk-mono" title={backup.checksum || ''}>{shortChecksum(backup.checksum)}</span></td>
-                    <td><span className="bk-note" title={backup.storagePath || ''}>{backup.storageBackend === 's3' ? 'S3' : 'Local'}{backup.storagePath ? ` · ${backup.storagePath}` : ''}</span></td>
                     <td>
                       <RowActions backup={backup} summary={summary} onAction={onAction} />
                       {isOperationRunning(backup) && <span className="sr-only">An operation is running</span>}
