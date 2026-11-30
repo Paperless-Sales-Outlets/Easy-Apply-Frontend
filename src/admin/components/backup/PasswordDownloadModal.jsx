@@ -49,7 +49,6 @@ export default function PasswordDownloadModal({ backup, onClose, onDone }) {
         <span>It is encrypted, but store it securely, do not share it, and delete your copy when it is no longer needed. This download is recorded in the activity log.</span>
       </div>
       <dl className="bk-facts">
-        <div><dt>Backup</dt><dd>{backup.note}</dd></div>
         <div><dt>Created</dt><dd>{formatDateTime(backup.startedAt)}</dd></div>
         <div><dt>Size</dt><dd>{formatBytes(backup.sizeBytes)}</dd></div>
       </dl>

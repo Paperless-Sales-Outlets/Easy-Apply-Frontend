@@ -86,7 +86,7 @@ function RowActions({ backup, summary, onAction }) {
         className="admin-btn ghost bk-menu-btn"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`More actions for ${backup.note}`}
+        aria-label={`More actions for the backup of ${formatDateTime(backup.startedAt)}`}
         onClick={toggle}
       >
         ⋯
@@ -137,7 +137,7 @@ export default function BackupsTab({
             <input
               type="search"
               value={searchInput}
-              placeholder="Search note or backup ID"
+              placeholder="Search backup ID"
               aria-label="Search backups"
               onChange={(event) => onSearchInput(event.target.value)}
             />
@@ -176,11 +176,9 @@ export default function BackupsTab({
           <table className="admin-table um-table bk-table">
             <thead>
               <tr>
-                <th>Backup</th>
                 <th>Date &amp; time</th>
                 <th>Created by</th>
                 <th>Type</th>
-                <th>Note</th>
                 <th className="bk-num">Size</th>
                 <th>Duration</th>
                 <th>Status</th>
@@ -194,16 +192,12 @@ export default function BackupsTab({
                 const progress = runningLabel(backup);
                 return (
                   <tr key={backup.id}>
-                    <td>
-                      <div className="bk-name" title={backup.fileName}>
-                        <strong className="bk-mono">{backup.id.slice(0, 8)}</strong>
-                        {backup.purpose === 'pre_restore' && <span className="admin-badge scheduled">Auto</span>}
-                      </div>
-                    </td>
                     <td className="bk-date">{formatDateTime(backup.startedAt)}</td>
                     <td>{backup.createdByName || '—'}</td>
-                    <td>{TYPE_LABELS[backup.type] || backup.type}</td>
-                    <td><span className="bk-note" title={backup.note}>{backup.note}</span></td>
+                    <td>
+                      {TYPE_LABELS[backup.type] || backup.type}
+                      {backup.purpose === 'pre_restore' && <> <span className="admin-badge scheduled">Auto</span></>}
+                    </td>
                     <td className="bk-num">{formatBytes(backup.sizeBytes)}</td>
                     <td>{backup.status === 'in_progress' ? '…' : formatDuration(backup.durationMs)}</td>
                     <td>

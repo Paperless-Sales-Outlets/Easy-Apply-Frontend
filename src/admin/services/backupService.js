@@ -23,7 +23,7 @@ export const getBackups = async (params = {}) => (await api.get('/admin/backups'
 export const getBackupDetails = async (id) => (await api.get(`/admin/backups/${id}`)).data;
 
 // POST /api/admin/backups — starts a backup in the background (202)
-export const createBackup = async ({ type, note }) => (await api.post('/admin/backups', { type, note })).data;
+export const createBackup = async ({ type }) => (await api.post('/admin/backups', { type })).data;
 
 export const verifyBackup = async (id) => (await api.post(`/admin/backups/${id}/verify`)).data;
 

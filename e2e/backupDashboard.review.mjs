@@ -115,11 +115,19 @@ const openBackups = async (page) => {
   await page.goto(`${BASE}/admin/backups`);
   await page.getByRole('heading', { name: 'Backups', level: 1 }).waitFor({ timeout: 20000 });
 };
-const openMenu = async (page, rowText) => {
-  const row = page.locator('tbody tr', { hasText: rowText }).first();
-  await row.getByRole('button', { name: /More actions/ }).click();
-  return row;
+// Rows show no ID, so one backup is picked out by searching for its ID.
+const showOnly = async (page, id) => {
+  await page.getByLabel('Search backups').fill(id);
+  await page.waitForTimeout(900);
 };
+const openMenu = async (page) => {
+  await page.locator('tbody tr').first().getByRole('button', { name: /More actions/ }).click();
+};
+const newestBackupId = () => psql('SELECT id FROM backups ORDER BY started_at DESC LIMIT 1');
+const createViaApi = (page, bearer, type) => page.evaluate(async ({ type, bearer, api }) => {
+  const res = await fetch(`${api}/admin/backups`, { method: 'POST', headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ type }) });
+  return { status: res.status, id: (await res.json()).backup?.id };
+}, { type, bearer, api: API });
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 
@@ -134,7 +142,7 @@ try {
     await page.waitForTimeout(1500);
     check(`${key}: opening /admin/backups shows no backup page`, (await page.getByRole('heading', { name: 'Backups', level: 1 }).count()) === 0);
     check(`${key}: the API answers 403 to the summary`, (await apiStatus(page, 'GET', `${API}/admin/backups/summary`)) === 403);
-    check(`${key}: the API answers 403 to creating a backup`, (await apiStatus(page, 'POST', `${API}/admin/backups`, { type: 'database', note: 'should not work' })) === 403);
+    check(`${key}: the API answers 403 to creating a backup`, (await apiStatus(page, 'POST', `${API}/admin/backups`, { type: 'database' })) === 403);
     check(`${key}: the API answers 403 to the activity log`, (await apiStatus(page, 'GET', `${API}/admin/backups/audit`)) === 403);
     check(`${key}: GET /access tells the frontend "not allowed"`, (await accessAnswer(page)) === false);
     if (key === 'manager') await shot(page, 'manager-has-no-backups-menu');
@@ -163,23 +171,18 @@ try {
   check('storage tab confirms a single instance and a direct DB connection', (await page.getByText('Single instance').count()) > 0 && (await page.getByText(/Direct \(/).count()) > 0);
   await shot(page, 'storage-tab', { fullPage: true });
 
-  await page.getByRole('tab', { name: 'Activity log' }).click();
-  await page.getByText('No activity yet').waitFor();
-  await shot(page, 'activity-empty');
+  check('there is no separate activity tab (backup activity is in Audit Logs)', (await page.getByRole('tab', { name: 'Activity log' }).count()) === 0);
   await page.getByRole('tab', { name: 'Backups' }).click();
 
-  // Create dialog: validation, both types, confirm step
+  // Create dialog: both types, confirm step
   await page.getByRole('button', { name: 'Create backup' }).click();
   await page.getByRole('dialog').waitFor();
   await shot(page, 'create-dialog');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  check('create: a note is required', await page.getByText(/note or reason is required/i).isVisible());
-  await shot(page, 'create-validation');
-  await page.getByLabel(/Note or reason/).fill('Before release v2.3 (database and files)');
+  check('create: there is no note field', (await page.getByRole('dialog').locator('textarea').count()) === 0);
   await page.getByRole('radio', { name: /Database \+ uploaded files/ }).check();
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByText('You are about to create a backup:').waitFor();
-  check('create: a confirm step summarises type and note', (await page.getByRole('dialog').innerText()).includes('Database + files'));
+  check('create: a confirm step summarises the type', (await page.getByRole('dialog').innerText()).includes('Database + files'));
   await shot(page, 'create-confirm');
   await page.getByRole('button', { name: 'Start backup' }).click();
 
@@ -195,40 +198,41 @@ try {
   check('progress: the row ends as Success', (await page.locator('tbody tr').first().innerText()).includes('Success'));
   check('summary: last successful backup shows who ran it', (await page.locator('.um-hero-tiles').innerText()).includes('Admin Reviewer'));
   await shot(page, 'first-backup-success', { fullPage: true });
+  const targetId = newestBackupId(); // database + files; the later checks act on this one
 
   // Drop the big table so further backups are quick, then create the rest through the UI and the API
   if (process.env.REVIEW_BULK === '1') psql('DROP TABLE IF EXISTS ui_review_bulk');
   await page.locator('.admin-notice-close').click().catch(() => {});
   await page.getByRole('button', { name: 'Create backup' }).click();
-  await page.getByLabel(/Note or reason/).fill('Database only, quick');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Start backup' }).click();
-  await page.locator('tbody tr', { hasText: 'Database only, quick' }).getByText('Success', { exact: true }).waitFor({ timeout: 60000 });
-  await waitSettled(page);
-  check('create: a "Full database" backup completes through the UI', (await page.locator('tbody tr', { hasText: 'Database only, quick' }).innerText()).includes('Full database'));
-
+  await page.getByText('Backup started').waitFor({ timeout: 15000 });
   const bearer = await token(page);
+  await waitNoActiveJob(page, bearer);
+  await page.locator('tbody tr').nth(1).waitFor();
+  await page.locator('tbody tr').first().getByText('Success', { exact: true }).waitFor({ timeout: 60000 });
+  await waitSettled(page);
+  check('create: a "Full database" backup completes through the UI', (await page.locator('tbody tr').first().innerText()).includes('Full database'));
+
+  const seededIds = {};
   for (let n = 1; n <= 16; n += 1) {
-    const created = await page.evaluate(async ({ n, bearer, api }) => {
-      const res = await fetch(`${api}/admin/backups`, { method: 'POST', headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: n % 3 ? 'database' : 'database_files', note: `Seeded backup number ${n}` }) });
-      return res.status;
-    }, { n, bearer, api: API });
-    if (created !== 202) throw new Error(`seeding backup ${n} returned ${created}`);
+    const created = await createViaApi(page, bearer, n % 3 ? 'database' : 'database_files');
+    if (created.status !== 202) throw new Error(`seeding backup ${n} returned ${created.status}`);
+    seededIds[n] = created.id;
     await waitNoActiveJob(page, bearer);
   }
   // a failed backup record, for the failed state, its filter and its details
   psql(`INSERT INTO backups (file_name, backup_type, note, created_by_name, started_at, finished_at, duration_ms, status, error_message, storage_backend)
-        VALUES ('slt-backup-failed.db.sltbak', 'database', 'Run that failed (seeded record)', 'Admin Reviewer', NOW() - interval '1 hour', NOW() - interval '59 minutes', 4200, 'failed',
+        VALUES ('slt-backup-failed.db.sltbak', 'database', '', 'Admin Reviewer', NOW() - interval '1 hour', NOW() - interval '59 minutes', 4200, 'failed',
                 'Failed while dumping database: The database dump failed. See the server log for details.', 'local')`);
 
   // Table, pagination, filters
   await openBackups(page);
   const firstPageRows = await page.locator('tbody tr').count();
   check('table: sorted newest first, 15 rows per page', firstPageRows === 15, `${firstPageRows} rows`);
-  const columns = (await page.locator('thead').innerText()).replace(/\s+/g, ' ').toLowerCase();
-  for (const column of ['Backup', 'Date & time', 'Created by', 'Type', 'Note', 'Size', 'Duration', 'Status', 'Checksum', 'Storage']) {
-    check(`table: has the "${column}" column`, columns.includes(column.toLowerCase()));
-  }
+  const columns = (await page.locator('thead th').allInnerTexts()).map((text) => text.trim().toLowerCase()).filter(Boolean);
+  const expected = ['Date & time', 'Created by', 'Type', 'Size', 'Duration', 'Status', 'Checksum', 'Storage'].map((name) => name.toLowerCase());
+  check('table: shows exactly the expected columns', columns.join('|') === expected.join('|'), columns.join(', '));
   await shot(page, 'table-page-1', { fullPage: true });
   await page.getByRole('button', { name: '2', exact: true }).click();
   await page.waitForTimeout(800);
@@ -245,9 +249,11 @@ try {
   await page.waitForTimeout(800);
   check('filter: type = Database + files', (await page.locator('tbody tr').count()) >= 5 && !(await page.locator('tbody').innerText()).includes('Full database'));
   await page.getByRole('button', { name: 'Clear' }).click();
-  await page.getByLabel('Search backups').fill('number 7');
-  await page.waitForTimeout(900);
-  check('search: finds a backup by its note', (await page.locator('tbody tr').count()) === 1 && (await page.locator('tbody').innerText()).includes('Seeded backup number 7'));
+  await showOnly(page, seededIds[7]);
+  const matches = await page.locator('tbody tr').count();
+  await page.locator('tbody tr').first().getByRole('button', { name: 'Details' }).click();
+  check('search: finds a backup by its ID', matches === 1 && (await page.getByRole('dialog').innerText()).includes(seededIds[7]), `${matches} rows`);
+  await page.getByRole('button', { name: 'Close' }).last().click();
   await page.getByRole('button', { name: 'Clear' }).click();
   const today = new Date().toISOString().slice(0, 10);
   await page.getByLabel('From date').fill('2999-01-01');
@@ -262,10 +268,8 @@ try {
   await page.waitForTimeout(500);
 
   // Details (good and failed). The older backups are on page 2, so find them with search / filter.
-  await page.getByLabel('Search backups').fill('Before release v2.3');
-  await page.waitForTimeout(900);
-  const goodRow = page.locator('tbody tr', { hasText: 'Before release v2.3' }).first();
-  await goodRow.getByRole('button', { name: 'Details' }).click();
+  await showOnly(page, targetId);
+  await page.locator('tbody tr').first().getByRole('button', { name: 'Details' }).click();
   await page.getByRole('dialog').getByText('SHA-256 checksum').waitFor();
   check('details: show the full checksum, location and what the backup contains', (await page.getByRole('dialog').innerText()).includes('uploads folder'));
   await shot(page, 'details');
@@ -273,32 +277,30 @@ try {
   await page.getByRole('button', { name: 'Clear' }).click();
   await page.getByLabel('Filter by status').selectOption('failed');
   await page.waitForTimeout(800);
-  await page.locator('tbody tr', { hasText: 'Run that failed' }).getByRole('button', { name: 'Details' }).click();
+  await page.locator('tbody tr').first().getByRole('button', { name: 'Details' }).click();
   check('details: a failed backup shows its error message', await page.getByRole('dialog').getByText(/The database dump failed/).isVisible());
   await shot(page, 'details-failed');
   await page.getByRole('button', { name: 'Close' }).last().click();
   await page.getByRole('button', { name: 'Clear' }).click();
-  await page.getByLabel('Search backups').fill('Before release v2.3');
-  await page.waitForTimeout(900);
+  await showOnly(page, targetId);
 
   // Verify and test restore
-  const targetNote = 'Before release v2.3';
-  await openMenu(page, targetNote);
+  await openMenu(page);
   await page.getByRole('menuitem', { name: 'Verify integrity' }).click();
   await page.getByText('Integrity check passed').waitFor({ timeout: 60000 });
   check('verify: the integrity check passes', true);
-  await openMenu(page, targetNote);
+  await openMenu(page);
   await page.getByRole('menuitem', { name: 'Test restore' }).click();
   await page.getByText('Test restore passed').waitFor({ timeout: 90000 });
   check('test restore: passes and the temporary database is dropped', psql(`SELECT count(*) FROM pg_database WHERE datname LIKE 'slt_backup_test_%'`) === '0');
-  await page.locator('tbody tr', { hasText: targetNote }).getByRole('button', { name: 'Details' }).click();
+  await page.locator('tbody tr').first().getByRole('button', { name: 'Details' }).click();
   await page.getByRole('dialog').getByText('Rows restored').waitFor();
   check('test restore: details list the row counts per table', (await page.getByRole('dialog').innerText()).includes('applications'));
   await shot(page, 'details-verify-and-test-restore', { fullPage: true });
   await page.getByRole('button', { name: 'Close' }).last().click();
 
   // Download: password re-entry
-  await openMenu(page, targetNote);
+  await openMenu(page);
   await page.getByRole('menuitem', { name: /Download/ }).click();
   await page.getByRole('dialog').getByText('This file contains customer personal data').waitFor();
   await shot(page, 'download-modal');
@@ -330,21 +332,22 @@ try {
   check('menu: all five actions are fully visible and clickable (not clipped or covered)', menuVisible);
   await shot(page, 'delete-disabled-for-latest');
   await page.keyboard.press('Escape');
-  await openMenu(page, 'Seeded backup number 2');
+  await showOnly(page, seededIds[2]);
+  await openMenu(page);
   await page.getByRole('menuitem', { name: /Delete/ }).click();
   await page.getByRole('dialog').getByText('This cannot be undone').waitFor();
   await shot(page, 'delete-modal');
   await page.getByRole('button', { name: 'Delete permanently' }).click();
   await page.getByText('Backup deleted.').waitFor();
-  check('delete: an older backup is deleted after confirmation', (await page.locator('tbody tr', { hasText: 'Seeded backup number 2' }).count()) === 0);
+  await page.getByText('No matching backups').waitFor();
+  check('delete: an older backup is deleted after confirmation', true);
 
   // Restore (high risk)
   const before = dataFingerprint();
   psql(`UPDATE customers SET name = 'CHANGED AFTER BACKUP' WHERE phone LIKE '%7'; DELETE FROM applications WHERE reference_number LIKE '%5'; INSERT INTO products (id, name, category) VALUES ('P7777', 'Added after backup', 'Fibre')`);
   check('restore: data was changed before restoring', dataFingerprint() !== before);
-  await page.getByLabel('Search backups').fill(targetNote);
-  await page.waitForTimeout(900);
-  await openMenu(page, targetNote);
+  await showOnly(page, targetId);
+  await openMenu(page);
   await page.getByRole('menuitem', { name: /Restore/ }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByText('Restoring replaces ALL current data').waitFor();
@@ -370,26 +373,27 @@ try {
   check('restore: the data matches the backup exactly afterwards', dataFingerprint() === before);
   await page.getByRole('button', { name: 'Clear' }).click();
   await page.waitForTimeout(800);
-  check('restore: an "Auto pre-restore backup" was created', (await page.locator('tbody tr', { hasText: 'Auto pre-restore backup' }).count()) >= 1);
+  check('restore: a safety backup marked "Auto" was created', (await page.locator('tbody tr .admin-badge', { hasText: 'Auto' }).count()) >= 1);
   check('restore: the backup history was not rolled back', Number(psql('SELECT count(*) FROM backups')) >= 19);
   await shot(page, 'restore-done', { fullPage: true });
 
-  // Activity log and CSV export
-  await page.getByRole('tab', { name: 'Activity log' }).click();
-  await page.getByRole('cell', { name: 'Restored' }).first().waitFor();
-  const activity = await page.locator('tbody').innerText();
-  for (const action of ['Created', 'Verified', 'Test restored', 'Downloaded', 'Deleted', 'Restored']) check(`activity: records "${action}"`, activity.includes(action));
-  check('activity: records the failed download attempt', /Failure/.test(activity));
-  check('activity: records who and from which IP', /Admin Reviewer/.test(activity) && /(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)/.test(activity));
+  // Backup activity, on the Audit Logs page
+  await page.goto(`${BASE}/admin/audit-logs`);
+  await page.getByRole('heading', { name: 'Audit Logs', level: 1 }).waitFor({ timeout: 20000 });
+  await page.getByLabel('Filter by module').selectOption('Backups');
+  await page.waitForTimeout(1200);
   await shot(page, 'activity-log', { fullPage: true });
-  await page.getByLabel('Filter by action').selectOption('downloaded');
-  await page.waitForTimeout(800);
-  check('activity: the action filter works', (await page.locator('tbody tr').count()) >= 2 && !(await page.locator('tbody').innerText()).includes('Restored'));
-  await shot(page, 'activity-filtered');
-  const [csv] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.getByRole('button', { name: 'Export CSV' }).click()]);
-  const csvText = fs.readFileSync(await csv.path(), 'utf8');
-  check('activity: CSV export downloads with a header and rows', csvText.includes('Time (UTC)') && csvText.split('\n').length > 3, `${csv.suggestedFilename()}`);
-  await page.getByRole('button', { name: 'Clear' }).click();
+  let activity = await page.locator('tbody').innerText();
+  for (let p = 2; (await page.getByRole('button', { name: String(p), exact: true }).count()) === 1; p += 1) {
+    await page.getByRole('button', { name: String(p), exact: true }).click();
+    await page.waitForTimeout(900);
+    activity += await page.locator('tbody').innerText();
+  }
+  for (const action of ['created', 'verified', 'test restored', 'downloaded', 'deleted', 'restored']) {
+    check(`activity: Audit Logs records "backup ${action}"`, activity.toLowerCase().includes(`backup ${action}`));
+  }
+  check('activity: records who did it', activity.includes('Admin Reviewer'));
+  check('activity: records the failed download attempt', psql(`SELECT count(*) FROM audit_logs WHERE action ILIKE '%download%' AND to_jsonb(audit_logs)::text ILIKE '%fail%'`) !== '0');
 
   // Stale-backup warning
   psql(`UPDATE backups SET finished_at = NOW() - interval '10 days' WHERE status = 'success'`);
@@ -401,10 +405,9 @@ try {
 
   // 30-backup limit (real: create backups until 30 are stored)
   const stored = Number(psql(`SELECT count(*) FROM backups WHERE status IN ('success','in_progress')`));
+  const fillerIds = [];
   for (let n = stored; n < 30; n += 1) {
-    await page.evaluate(async ({ n, bearer, api }) => {
-      await fetch(`${api}/admin/backups`, { method: 'POST', headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'database', note: `Filler backup ${n}` }) });
-    }, { n, bearer, api: API });
+    fillerIds.push((await createViaApi(page, bearer, 'database')).id);
     await waitNoActiveJob(page, bearer);
   }
   await openBackups(page);
@@ -425,13 +428,12 @@ try {
   check('error: a failed load shows a readable message', true);
   await shot(page, 'error-load-failed');
   await page.unroute('**/api/admin/backups/summary');
-  psql(`DELETE FROM backups WHERE note LIKE 'Filler backup%'`);
+  psql(`DELETE FROM backups WHERE id IN (${fillerIds.map((id) => `'${id}'`).join(',')})`);
   await openBackups(page);
   await page.route('**/api/admin/backups', (route, request) => request.method() === 'POST'
     ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, code: 'ENCRYPTION_NOT_CONFIGURED', message: 'Backup encryption is not configured. Ask the server administrator to set BACKUP_ENCRYPTION_KEY.' }) })
     : route.continue());
   await page.getByRole('button', { name: 'Create backup' }).click();
-  await page.getByLabel(/Note or reason/).fill('This will fail');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Start backup' }).click();
   await page.getByText(/Backup encryption is not configured/).waitFor();

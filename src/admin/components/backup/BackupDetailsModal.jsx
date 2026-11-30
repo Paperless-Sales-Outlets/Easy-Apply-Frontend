@@ -52,7 +52,7 @@ export default function BackupDetailsModal({ backup, onClose }) {
   return (
     <BackupModal
       title="Backup details"
-      subtitle={backup.note}
+      subtitle={formatDateTime(backup.startedAt)}
       onClose={onClose}
       wide
       footer={<button type="button" className="admin-btn ghost" onClick={onClose}>Close</button>}

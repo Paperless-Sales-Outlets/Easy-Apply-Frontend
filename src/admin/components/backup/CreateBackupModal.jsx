@@ -16,27 +16,19 @@ const TYPES = [
   },
 ];
 
-const NOTE_MIN = 3;
-const NOTE_MAX = 500;
-
-/** Two steps: choose type and give a reason, then confirm. The backup itself runs in the background. */
+/** Two steps: choose the type, then confirm. The backup itself runs in the background. */
 export default function CreateBackupModal({ summary, onClose, onStarted }) {
   const [step, setStep] = useState('form');
   const [type, setType] = useState('database');
-  const [note, setNote] = useState('');
-  const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const cleanNote = note.trim();
-  const noteError = cleanNote.length < NOTE_MIN ? 'A note or reason is required, e.g. "Before release v2.3".' : '';
   const limitReached = Boolean(summary?.limitReached);
   const busyElsewhere = Boolean(summary?.activeJob);
 
   const goConfirm = (event) => {
     event.preventDefault();
-    setTouched(true);
-    if (noteError || limitReached || busyElsewhere) return;
+    if (limitReached || busyElsewhere) return;
     setStep('confirm');
   };
 
@@ -44,7 +36,7 @@ export default function CreateBackupModal({ summary, onClose, onStarted }) {
     setSaving(true);
     setError('');
     try {
-      const response = await createBackup({ type, note: cleanNote });
+      const response = await createBackup({ type });
       onStarted(response.backup);
     } catch (err) {
       setError(await backupErrorMessage(err, 'The backup could not be started.'));
@@ -103,32 +95,12 @@ export default function CreateBackupModal({ summary, onClose, onStarted }) {
               </label>
             ))}
           </fieldset>
-
-          <label className="um-field">
-            <span>Note or reason *</span>
-            <textarea
-              className={`um-input bk-textarea${touched && noteError ? ' invalid' : ''}`}
-              rows={3}
-              maxLength={NOTE_MAX}
-              value={note}
-              placeholder="e.g. Before release v2.3"
-              disabled={limitReached}
-              aria-invalid={touched && noteError ? true : undefined}
-              onChange={(event) => setNote(event.target.value)}
-              onBlur={() => setTouched(true)}
-              autoFocus
-            />
-            {touched && noteError
-              ? <span className="um-field-error" role="alert">{noteError}</span>
-              : <span className="um-field-hint">{cleanNote.length}/{NOTE_MAX}. Shown in the backup list and the activity log.</span>}
-          </label>
         </form>
       ) : (
         <div className="bk-confirm">
           <p>You are about to create a backup:</p>
           <dl className="bk-facts">
             <div><dt>Type</dt><dd>{TYPE_LABELS[type]}</dd></div>
-            <div><dt>Note</dt><dd>{cleanNote}</dd></div>
           </dl>
           <p className="bk-muted">
             The backup is encrypted and runs in the background. You can keep using the portal; this page shows its progress.

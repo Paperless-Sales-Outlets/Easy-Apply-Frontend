@@ -65,11 +65,10 @@ export default function RestoreModal({ backup, onClose, onStarted }) {
 
       <div className="bk-callout bk-callout-info">
         <strong>A safety backup is taken first.</strong>
-        <span>The current data is saved as “Auto pre-restore backup”. If that safety backup fails, nothing is restored. It counts towards the backup limit and is never deleted automatically.</span>
+        <span>The current data is saved as a backup marked “Auto”. If that safety backup fails, nothing is restored. It counts towards the backup limit and is never deleted automatically.</span>
       </div>
 
       <dl className="bk-facts">
-        <div><dt>Restoring</dt><dd>{backup.note}</dd></div>
         <div><dt>Created</dt><dd>{formatDateTime(backup.startedAt)} by {backup.createdByName || 'unknown'}</dd></div>
         <div><dt>Type</dt><dd>{TYPE_LABELS[backup.type] || backup.type}</dd></div>
         <div><dt>Size</dt><dd>{formatBytes(backup.sizeBytes)}</dd></div>

@@ -43,7 +43,6 @@ export default function DeleteBackupModal({ backup, onClose, onDeleted }) {
           : 'The backup file will be permanently removed from storage.'}
       </p>
       <dl className="bk-facts">
-        <div><dt>Backup</dt><dd>{backup.note}</dd></div>
         <div><dt>Created</dt><dd>{formatDateTime(backup.startedAt)}</dd></div>
         {backup.sizeBytes != null && <div><dt>Size</dt><dd>{formatBytes(backup.sizeBytes)}</dd></div>}
       </dl>

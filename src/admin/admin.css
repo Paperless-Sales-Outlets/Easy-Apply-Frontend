@@ -10131,7 +10131,6 @@ span.alog-caret { cursor: inherit; }
 
 .bk-progress-text { display: block; margin-top: 0.25rem; color: var(--blue); font-size: 0.74rem; }
 .bk-table td { vertical-align: middle; }
-.bk-name { display: flex; align-items: center; gap: 0.4rem; }
 .bk-note { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 
 .bk-actions { position: relative; display: flex; gap: 0.35rem; justify-content: flex-end; }
@@ -10151,7 +10150,6 @@ span.alog-caret { cursor: inherit; }
 
 .bk-modal { max-width: 560px; }
 .bk-modal-wide { max-width: 780px; }
-.bk-textarea { resize: vertical; min-height: 76px; font-family: inherit; }
 
 .bk-fieldset { border: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.6rem; }
 .bk-fieldset legend { font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem; }
@@ -10208,11 +10206,11 @@ span.alog-caret { cursor: inherit; }
 
 /* Review fixes: readable badge on the dark summary tiles, no awkward wrapping of IDs and dates. */
 .bk-tile-value .admin-badge { background: rgba(255, 255, 255, 0.92); font-size: 0.85rem; }
-.bk-name strong, .bk-date { white-space: nowrap; }
+.bk-date { white-space: nowrap; }
 
 /* Review fixes (browser review): keep the row actions reachable, single-line rows, usable on phones. */
 .bk-table td { white-space: nowrap; }
-.bk-table td:nth-child(3) { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.bk-table td:nth-child(2) { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 .bk-table tbody tr { background: #fff; }
 .bk-table tbody tr:nth-child(even) { background: #f4f8fd; }
 .bk-table tbody tr:hover { background: #e9f1fb; }
@@ -10234,8 +10232,8 @@ span.alog-caret { cursor: inherit; }
 
 /* Review fixes, round 2: show the Status column fully next to the pinned actions; plain scrolling on phones. */
 .bk-table .bk-note { max-width: 170px; }
-.bk-table td:nth-child(3) { max-width: 110px; }
-.bk-table td:nth-child(10) .bk-note { max-width: 120px; }
+.bk-table td:nth-child(2) { max-width: 110px; }
+.bk-table td:nth-child(8) .bk-note { max-width: 120px; }
 @media (max-width: 640px) {
   .bk-table th:last-child, .bk-table td:last-child { position: static; box-shadow: none; }
 }
@@ -10243,6 +10241,6 @@ span.alog-caret { cursor: inherit; }
 /* Review fixes, round 3: tighter cells so Status is never hidden under the pinned actions at 1440 px. */
 .bk-table th, .bk-table td { padding-left: 0.6rem; padding-right: 0.6rem; }
 .bk-table .bk-note { max-width: 150px; }
-.bk-table td:nth-child(3) { max-width: 100px; }
+.bk-table td:nth-child(2) { max-width: 100px; }
 
 .bk-table td .bk-progress-text { white-space: normal; max-width: 130px; }
