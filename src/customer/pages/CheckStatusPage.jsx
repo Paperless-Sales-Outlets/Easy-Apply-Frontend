@@ -149,11 +149,11 @@ export default function CheckStatusPage() {
             {/* Header Badge & Title */}
             <div style={{ marginBottom: '1.5rem', textAlign: 'center' }}>
               <h1 style={{ fontSize: 'var(--text-3xl)', margin: '0 0 0.5rem 0' }}>
-                Check Application Status
+                {t('checkStatusPage.title', 'Check Application Status')}
               </h1>
 
               <p style={{ fontSize: 'var(--text-base)', color: 'var(--grey-600)', margin: 0 }}>
-                Track live status updates and timeline for your SLTMobitel request.
+                {t('checkStatusPage.subtitle', 'Track live status updates and timeline for your SLTMobitel request.')}
               </p>
             </div>
 
@@ -164,10 +164,10 @@ export default function CheckStatusPage() {
                   <input
                     id="reference"
                     type="text"
-                    aria-label="Application reference number"
+                    aria-label={t('checkStatusPage.refAria', 'Application reference number')}
                     value={reference}
                     onChange={(e) => setReference(e.target.value)}
-                    placeholder="Enter Reference Number (e.g. REQ-36670371)"
+                    placeholder={t('checkStatusPage.refPlaceholder', 'Enter Reference Number (e.g. REQ-36670371)')}
                     style={{
                       width: '100%',
                       padding: '0.9rem 2.75rem 0.9rem 1.15rem',
@@ -206,11 +206,11 @@ export default function CheckStatusPage() {
                   {isLoading ? (
                     <>
                       <FiRefreshCw className="spin" size={18} />
-                      <span>Checking...</span>
+                      <span>{t('checkStatusPage.checking', 'Checking...')}</span>
                     </>
                   ) : (
                     <>
-                      <span>Check Status</span>
+                      <span>{t('checkStatusPage.checkBtn', 'Check Status')}</span>
                       <FiArrowRight size={18} />
                     </>
                   )}
@@ -247,20 +247,20 @@ export default function CheckStatusPage() {
                     </div>
                     <div>
                       <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#b42318' }}>
-                        No Record Found
+                        {t('checkStatusPage.notFoundTitle', 'No Record Found')}
                       </h3>
                       <span style={{ fontSize: '0.84rem', color: '#b42318', fontWeight: 600 }}>
-                        Reference ID: <strong>{result.referenceNumber}</strong>
+                        {t('checkStatusPage.refId', 'Reference ID')}: <strong>{result.referenceNumber}</strong>
                       </span>
                     </div>
                   </div>
 
                   <p style={{ color: '#3b4a61', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: '1.25rem' }}>
-                    {result.message} Please make sure you typed the exact reference code from your SMS acknowledgement or application confirmation slip.
+                    {result.message} {t('checkStatusPage.notFoundHint', 'Please make sure you typed the exact reference code from your SMS acknowledgement or application confirmation slip.')}
                   </p>
 
                   <div style={{ backgroundColor: '#f6f8fb', padding: '1rem 1.25rem', borderRadius: 'var(--radius-lg)', border: '1px solid #dfe5ee', fontSize: '0.84rem', color: '#52627a' }}>
-                    <strong>Need Help?</strong> Contact SLTMobitel Customer Care at <strong>1212</strong> or visit your nearest SLT Teleshop for assistance.
+                    <strong>{t('checkStatusPage.needHelp', 'Need Help?')}</strong> {t('checkStatusPage.contactCare', 'Contact SLTMobitel Customer Care at 1212 or visit your nearest SLT Teleshop for assistance.')}
                   </div>
                 </div>
               ) : (
@@ -296,7 +296,7 @@ export default function CheckStatusPage() {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.25rem' }}>
                         <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#52627a', letterSpacing: '0.06em' }}>
-                          Reference Number
+                          {t('checkStatusPage.referenceNumber', 'Reference Number')}
                         </span>
                         <button
                           onClick={handleCopy}
@@ -314,7 +314,7 @@ export default function CheckStatusPage() {
                           }}
                         >
                           <FiCopy size={13} />
-                          <span>{copied ? 'Copied!' : 'Copy'}</span>
+                          <span>{copied ? t('checkStatusPage.copied', 'Copied!') : t('checkStatusPage.copy', 'Copy')}</span>
                         </button>
                       </div>
 
@@ -339,7 +339,7 @@ export default function CheckStatusPage() {
                         }}
                       >
                         <FiCheckCircle size={17} />
-                        <span>Under Review</span>
+                        <span>{t('checkStatusPage.underReview', 'Under Review')}</span>
                       </span>
                     </div>
                   </div>
@@ -361,7 +361,7 @@ export default function CheckStatusPage() {
                     >
                       <div>
                         <span style={{ display: 'block', fontSize: '0.75rem', color: '#0a4b8c', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.2rem' }}>
-                          Application Type
+                          {t('checkStatusPage.appType', 'Application Type')}
                         </span>
                         <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#131f33' }}>
                           {getServiceTypeLabel(result.serviceType)}
@@ -370,7 +370,7 @@ export default function CheckStatusPage() {
 
                       <div>
                         <span style={{ display: 'block', fontSize: '0.75rem', color: '#0a4b8c', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.2rem' }}>
-                          Registered Phone
+                          {t('checkStatusPage.registeredPhone', 'Registered Phone')}
                         </span>
                         <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#131f33' }}>
                           {result.telephone}
@@ -379,7 +379,7 @@ export default function CheckStatusPage() {
 
                       <div>
                         <span style={{ display: 'block', fontSize: '0.75rem', color: '#0a4b8c', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.2rem' }}>
-                          Submission Date
+                          {t('checkStatusPage.submissionDate', 'Submission Date')}
                         </span>
                         <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#131f33' }}>
                           {result.createdAt}
@@ -388,10 +388,10 @@ export default function CheckStatusPage() {
 
                       <div>
                         <span style={{ display: 'block', fontSize: '0.75rem', color: '#0a4b8c', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.2rem' }}>
-                          Estimated SLA
+                          {t('checkStatusPage.estimatedSla', 'Estimated SLA')}
                         </span>
                         <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f7a4d' }}>
-                          24 – 48 Hours
+                          {t('checkStatusPage.slaTime', '24 – 48 Hours')}
                         </span>
                       </div>
                     </div>
@@ -399,7 +399,7 @@ export default function CheckStatusPage() {
                     {/* Progress Stepper Timeline */}
                     <div style={{ marginBottom: '1.75rem' }}>
                       <h4 style={{ margin: '0 0 1rem 0', color: '#131f33', fontSize: '1rem', fontWeight: 700 }}>
-                        Live Application Progress
+                        {t('checkStatusPage.liveProgress', 'Live Application Progress')}
                       </h4>
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -409,11 +409,11 @@ export default function CheckStatusPage() {
                             <FiCheck size={14} />
                           </div>
                           <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#131f33', fontSize: '0.92rem' }}>Application Submitted & Received</div>
-                            <div style={{ fontSize: '0.78rem', color: '#52627a' }}>Reference ID generated and logged in database</div>
+                            <div style={{ fontWeight: 700, color: '#131f33', fontSize: '0.92rem' }}>{t('checkStatusPage.step1Title', 'Application Submitted & Received')}</div>
+                            <div style={{ fontSize: '0.78rem', color: '#52627a' }}>{t('checkStatusPage.step1Desc', 'Reference ID generated and logged in database')}</div>
                           </div>
                           <span style={{ fontSize: '0.75rem', fontWeight: 700, backgroundColor: '#e2f4e3', color: '#0f7a4d', padding: '0.2rem 0.65rem', borderRadius: '9999px' }}>
-                            Completed
+                            {t('checkStatusPage.completedBadge', 'Completed')}
                           </span>
                         </div>
 
@@ -423,11 +423,11 @@ export default function CheckStatusPage() {
                             {result.feedback || result.status === 'completed' ? <FiCheck size={14} /> : <FiClock size={14} />}
                           </div>
                           <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: '#131f33', fontSize: '0.92rem' }}>Technical Feasibility & Document Review</div>
-                            <div style={{ fontSize: '0.78rem', color: '#52627a' }}>Verifying DP feasibility and uploaded credentials</div>
+                            <div style={{ fontWeight: 700, color: '#131f33', fontSize: '0.92rem' }}>{t('checkStatusPage.step2Title', 'Technical Feasibility & Document Review')}</div>
+                            <div style={{ fontSize: '0.78rem', color: '#52627a' }}>{t('checkStatusPage.step2Desc', 'Verifying DP feasibility and uploaded credentials')}</div>
                           </div>
                           <span style={{ fontSize: '0.75rem', fontWeight: 700, backgroundColor: result.feedback || result.status === 'completed' ? '#e2f4e3' : '#e3effc', color: result.feedback || result.status === 'completed' ? '#0f7a4d' : '#0a4b8c', padding: '0.2rem 0.65rem', borderRadius: '9999px' }}>
-                            {result.feedback || result.status === 'completed' ? 'Completed' : 'In Progress'}
+                            {result.feedback || result.status === 'completed' ? t('checkStatusPage.completedBadge', 'Completed') : t('checkStatusPage.inProgressBadge', 'In Progress')}
                           </span>
                         </div>
 
@@ -438,16 +438,16 @@ export default function CheckStatusPage() {
                           </div>
                           <div style={{ flex: 1 }}>
                             <div style={{ fontWeight: 700, color: result.feedback || result.status === 'completed' ? '#131f33' : '#52627a', fontSize: '0.92rem' }}>
-                              Field Technician Dispatch & Line Installation
+                              {t('checkStatusPage.step3Title', 'Field Technician Dispatch & Line Installation')}
                             </div>
                             <div style={{ fontSize: '0.78rem', color: result.feedback || result.status === 'completed' ? '#0f7a4d' : '#94a1b5', fontWeight: 600 }}>
                               {result.feedback || result.status === 'completed'
-                                ? 'Technician assigned & physical line installation completed'
-                                : 'Assigned by regional technical office for physical cabling & setup'}
+                                ? t('checkStatusPage.step3DoneDesc', 'Technician assigned & physical line installation completed')
+                                : t('checkStatusPage.step3PendingDesc', 'Assigned by regional technical office for physical cabling & setup')}
                             </div>
                           </div>
                           <span style={{ fontSize: '0.75rem', fontWeight: 700, backgroundColor: result.feedback || result.status === 'completed' ? '#e2f4e3' : '#eef2f7', color: result.feedback || result.status === 'completed' ? '#0f7a4d' : '#52627a', padding: '0.2rem 0.65rem', borderRadius: '9999px' }}>
-                            {result.feedback || result.status === 'completed' ? 'Completed' : 'Pending'}
+                            {result.feedback || result.status === 'completed' ? t('checkStatusPage.completedBadge', 'Completed') : t('checkStatusPage.pendingBadge', 'Pending')}
                           </span>
                         </div>
 
@@ -458,13 +458,13 @@ export default function CheckStatusPage() {
                             {result.feedback ? <FiCheck size={14} /> : '4'}
                           </div>
                           <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: 700, color: result.feedback ? '#131f33' : '#52627a', fontSize: '0.92rem' }}>Final Line Activation & Speed Test</div>
+                            <div style={{ fontWeight: 700, color: result.feedback ? '#131f33' : '#52627a', fontSize: '0.92rem' }}>{t('checkStatusPage.step4Title', 'Final Line Activation & Speed Test')}</div>
                             <div style={{ fontSize: '0.78rem', color: result.feedback ? '#0f7a4d' : '#94a1b5' }}>
-                              {result.feedback ? 'Verified 104.2 Mbps • Connection Live' : 'Technician verification & sign-off required'}
+                              {result.feedback ? t('checkStatusPage.step4DoneDesc', 'Verified 104.2 Mbps • Connection Live') : t('checkStatusPage.step4PendingDesc', 'Technician verification & sign-off required')}
                             </div>
                           </div>
                           <span style={{ fontSize: '0.75rem', fontWeight: 700, backgroundColor: result.feedback ? '#e2f4e3' : '#eef2f7', color: result.feedback ? '#0f7a4d' : '#52627a', padding: '0.2rem 0.65rem', borderRadius: '9999px' }}>
-                            {result.feedback ? 'Active' : 'Pending'}
+                            {result.feedback ? t('checkStatusPage.activeBadge', 'Active') : t('checkStatusPage.pendingBadge', 'Pending')}
                           </span>
                         </div>
                       </div>
@@ -660,7 +660,7 @@ export default function CheckStatusPage() {
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', color: '#3b4a61', fontWeight: 600 }}>
                         <FiPhoneCall size={15} style={{ color: '#0056a2' }} />
-                        <span>Helpline: <strong>1212</strong> (Toll Free)</span>
+                        <span>{t('checkStatusPage.helplineLabel', 'Helpline:')} <strong>1212</strong> ({t('checkStatusPage.tollFree', 'Toll Free')})</span>
                       </div>
 
                       <button
@@ -677,7 +677,7 @@ export default function CheckStatusPage() {
                           cursor: 'pointer',
                         }}
                       >
-                        Return to Dashboard
+                        {t('completion.backToDashboard', 'Return to Dashboard')}
                       </button>
                     </div>
                   </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiUser,
@@ -189,6 +190,7 @@ function EditableField({ label, name, value, onChange, type = 'text' }) {
 
 /* ── Main Page ────────────────────────────────────────────────────────────── */
 export default function MyProfilePage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { mobileNumber, customerExists, selectedAccount, accountsList, switchAccount } = useVerifiedContext();
@@ -498,7 +500,7 @@ export default function MyProfilePage() {
                 <div style={{ background: 'var(--brand-gradient)', width: '34px', height: '34px', borderRadius: '8px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <FiUser size={18} />
                 </div>
-                Personal Details
+                {t('profile.personalDetails', 'Personal Details')}
               </h3>
 
               {/* Edit Buttons Header */}
@@ -520,7 +522,7 @@ export default function MyProfilePage() {
                     transition: 'all 0.2s',
                   }}
                 >
-                  <FiEdit3 size={16} /> Edit
+                  <FiEdit3 size={16} /> {t('common.edit', 'Edit')}
                 </button>
               ) : (
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -540,7 +542,7 @@ export default function MyProfilePage() {
                       cursor: 'pointer',
                     }}
                   >
-                    <FiSave size={15} /> Save
+                    <FiSave size={15} /> {t('common.save', 'Save')}
                   </button>
                   <button
                     onClick={handleCancel}
@@ -558,7 +560,7 @@ export default function MyProfilePage() {
                       cursor: 'pointer',
                     }}
                   >
-                    <FiX size={15} /> Cancel
+                    <FiX size={15} /> {t('common.cancel', 'Cancel')}
                   </button>
                 </div>
               )}
@@ -574,42 +576,41 @@ export default function MyProfilePage() {
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 {/* Verified identity — shown for context, not editable here */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.5rem 1.5rem' }}>
-                  <InfoField label="Full Name" value={profile.fullName} />
-                  <InfoField label="NIC / Passport" value={profile.nic} />
-                  <InfoField label="Date of Birth" value={profile.dob} />
-                  <InfoField label="Mobile Number" value={profile.phone} />
+                  <InfoField label={t('wizard.review.fullName', 'Full Name')} value={profile.fullName} />
+                  <InfoField label={t('profile.nicPassport', 'NIC / Passport')} value={profile.nic} />
+                  <InfoField label={t('wizard.review.dob', 'Date of Birth')} value={profile.dob} />
+                  <InfoField label={t('wizard.review.mobile', 'Mobile Number')} value={profile.phone} />
                 </div>
                 <p style={{ margin: '0 0 1.25rem 0', fontSize: '0.78rem', color: '#5b6472', fontWeight: 600 }}>
-                  Your name, NIC, date of birth and verified mobile number can't be changed here —
-                  contact SLT support if any of these are wrong.
+                  {t('profile.lockedIdentityHint', "Your name, NIC, date of birth and verified mobile number can't be changed here — contact SLT support if any of these are wrong.")}
                 </p>
 
-                <EditableField label="Email" name="email" value={editDraft.email} onChange={handleEditChange} type="email" />
-                <EditableField label="Contact Number" name="contactNumber" value={editDraft.contactNumber} onChange={handleEditChange} type="tel" />
-                <EditableField label="Address Line 1" name="addressLine1" value={editDraft.addressLine1} onChange={handleEditChange} />
-                <EditableField label="Address Line 2" name="addressLine2" value={editDraft.addressLine2} onChange={handleEditChange} />
-                <EditableField label="City" name="city" value={editDraft.city} onChange={handleEditChange} />
-                <EditableField label="District" name="district" value={editDraft.district} onChange={handleEditChange} />
-                <EditableField label="Postal Code" name="postalCode" value={editDraft.postalCode} onChange={handleEditChange} />
-                <EditableField label="Preferred Contact Method" name="preferredContact" value={editDraft.preferredContact} onChange={handleEditChange} />
+                <EditableField label={t('wizard.review.email', 'Email')} name="email" value={editDraft.email} onChange={handleEditChange} type="email" />
+                <EditableField label={t('profile.contactNumber', 'Contact Number')} name="contactNumber" value={editDraft.contactNumber} onChange={handleEditChange} type="tel" />
+                <EditableField label={t('wizard.review.addressLine1', 'Address Line 1')} name="addressLine1" value={editDraft.addressLine1} onChange={handleEditChange} />
+                <EditableField label={t('wizard.review.addressLine2', 'Address Line 2')} name="addressLine2" value={editDraft.addressLine2} onChange={handleEditChange} />
+                <EditableField label={t('wizard.review.city', 'City')} name="city" value={editDraft.city} onChange={handleEditChange} />
+                <EditableField label={t('profile.district', 'District')} name="district" value={editDraft.district} onChange={handleEditChange} />
+                <EditableField label={t('profile.postalCode', 'Postal Code')} name="postalCode" value={editDraft.postalCode} onChange={handleEditChange} />
+                <EditableField label={t('profile.preferredContact', 'Preferred Contact Method')} name="preferredContact" value={editDraft.preferredContact} onChange={handleEditChange} />
               </motion.div>
             ) : (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.5rem 1.5rem' }}>
-                  <InfoField label="Full Name" value={profile.fullName} />
-                  <InfoField label="NIC / Passport" value={profile.nic} />
-                  <InfoField label="Date of Birth" value={profile.dob} />
-                  <InfoField label="Gender" value={profile.gender} />
-                  <InfoField label="Nationality" value={profile.nationality} />
-                  <InfoField label="Mobile Number" value={profile.phone} />
-                  <InfoField label="Email" value={profile.email} />
-                  <InfoField label="Contact Number" value={profile.contactNumber} />
-                  <InfoField label="Address Line 1" value={profile.addressLine1} />
-                  <InfoField label="Address Line 2" value={profile.addressLine2} />
-                  <InfoField label="City" value={profile.city} />
-                  <InfoField label="District" value={profile.district} />
-                  <InfoField label="Postal Code" value={profile.postalCode} />
-                  <InfoField label="Preferred Contact Method" value={profile.preferredContact} />
+                  <InfoField label={t('wizard.review.fullName', 'Full Name')} value={profile.fullName} />
+                  <InfoField label={t('profile.nicPassport', 'NIC / Passport')} value={profile.nic} />
+                  <InfoField label={t('wizard.review.dob', 'Date of Birth')} value={profile.dob} />
+                  <InfoField label={t('wizard.review.gender', 'Gender')} value={profile.gender} />
+                  <InfoField label={t('profile.nationality', 'Nationality')} value={profile.nationality} />
+                  <InfoField label={t('wizard.review.mobile', 'Mobile Number')} value={profile.phone} />
+                  <InfoField label={t('wizard.review.email', 'Email')} value={profile.email} />
+                  <InfoField label={t('profile.contactNumber', 'Contact Number')} value={profile.contactNumber} />
+                  <InfoField label={t('wizard.review.addressLine1', 'Address Line 1')} value={profile.addressLine1} />
+                  <InfoField label={t('wizard.review.addressLine2', 'Address Line 2')} value={profile.addressLine2} />
+                  <InfoField label={t('wizard.review.city', 'City')} value={profile.city} />
+                  <InfoField label={t('profile.district', 'District')} value={profile.district} />
+                  <InfoField label={t('profile.postalCode', 'Postal Code')} value={profile.postalCode} />
+                  <InfoField label={t('profile.preferredContact', 'Preferred Contact Method')} value={profile.preferredContact} />
                 </div>
               </motion.div>
             )}
@@ -637,7 +638,7 @@ export default function MyProfilePage() {
                 <div style={{ background: 'var(--brand-gradient)', width: '34px', height: '34px', borderRadius: '8px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <FiCreditCard size={18} />
                 </div>
-                Account Details
+                {t('profile.accountDetails', 'Account Details')}
               </h3>
 
               {/* Account Switcher */}
@@ -660,7 +661,7 @@ export default function MyProfilePage() {
                       transition: 'all 0.2s',
                     }}
                   >
-                    Switch Account <FiChevronDown size={14} style={{ transform: showAccountMenu ? 'rotate(180deg)' : 'none', transition: '0.2s' }} />
+                    {t('profile.switchAccount', 'Switch Account')} <FiChevronDown size={14} style={{ transform: showAccountMenu ? 'rotate(180deg)' : 'none', transition: '0.2s' }} />
                   </button>
 
                   <AnimatePresence>
@@ -684,7 +685,7 @@ export default function MyProfilePage() {
                         }}
                       >
                         <div style={{ padding: '0.75rem 1rem', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', fontSize: '0.75rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
-                          Select an Account
+                          {t('profile.selectAccount', 'Select an Account')}
                         </div>
                         <div style={{ maxHeight: '220px', overflowY: 'auto' }}>
                           {accountsList.map(acc => (
@@ -735,16 +736,15 @@ export default function MyProfilePage() {
                   fontWeight: 600,
                 }}
               >
-                You don't have an SLT connection on this number yet, so these details are not
-                available. Browse the packages below to apply for one.
+                {t('profile.noConnectionNotice', "You don't have an SLT connection on this number yet, so these details are not available. Browse the packages below to apply for one.")}
               </div>
             )}
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.5rem 1.5rem', marginBottom: '1.5rem' }}>
-              <InfoField label="Account Number" value={profile.accountNumber} />
-              <InfoField label="Connection Type" value={profile.connectionType} />
-              <InfoField label="Current Package" value={profile.packageName} />
-              <InfoField label="Registered Date" value={profile.registeredDate} />
+              <InfoField label={t('profile.accountNumber', 'Account Number')} value={profile.accountNumber} />
+              <InfoField label={t('profile.connectionType', 'Connection Type')} value={profile.connectionType} />
+              <InfoField label={t('profile.currentPackage', 'Current Package')} value={profile.packageName} />
+              <InfoField label={t('profile.registeredDate', 'Registered Date')} value={profile.registeredDate} />
             </div>
 
             {/* Quick Action Buttons */}
@@ -769,7 +769,7 @@ export default function MyProfilePage() {
                   boxShadow: '0 2px 5px rgba(0,0,0,0.02)',
                 }}
               >
-                <FiBox size={16} /> View Packages
+                <FiBox size={16} /> {t('profile.viewPackages', 'View Packages')}
               </button>
             </div>
           </motion.div>
@@ -806,7 +806,7 @@ export default function MyProfilePage() {
               <div style={{ background: 'var(--brand-gradient)', width: '34px', height: '34px', borderRadius: '8px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <FiFileText size={18} />
               </div>
-              Application History
+              {t('profile.applicationHistory', 'Application History')}
             </h3>
             <button
               onClick={() => navigate('/check-status')}
@@ -828,7 +828,7 @@ export default function MyProfilePage() {
               onMouseEnter={(e) => { e.currentTarget.style.background = '#f1f5f9'; }}
               onMouseLeave={(e) => { e.currentTarget.style.background = '#f8fafc'; }}
             >
-              Track Status <FiChevronRight size={14} />
+              {t('profile.trackStatus', 'Track Status')} <FiChevronRight size={14} />
             </button>
           </div>
 
@@ -843,11 +843,17 @@ export default function MyProfilePage() {
             >
               <thead>
                 <tr style={{ background: '#e3f0fe' }}>
-                  {['Reference', 'Application Type', 'Date', 'Status', 'Actions'].map((h) => (
+                  {[
+                    { id: 'Reference', label: t('profile.colReference', 'Reference') },
+                    { id: 'Application Type', label: t('checkStatusPage.appType', 'Application Type') },
+                    { id: 'Date', label: t('profile.colDate', 'Date') },
+                    { id: 'Status', label: t('profile.colStatus', 'Status') },
+                    { id: 'Actions', label: t('profile.colActions', 'Actions') },
+                  ].map((h) => (
                     <th
-                      key={h}
+                      key={h.id}
                       style={{
-                        textAlign: h === 'Actions' ? 'center' : 'left',
+                        textAlign: h.id === 'Actions' ? 'center' : 'left',
                         padding: '1rem',
                         fontWeight: 800,
                         fontSize: '0.75rem',
@@ -858,7 +864,7 @@ export default function MyProfilePage() {
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {h}
+                      {h.label}
                     </th>
                   ))}
                 </tr>

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import SLTLoader from '../../shared/components/SLTLoader';
 import api, { clearSessionCart } from '../../shared/utils/api';
 
@@ -10,6 +11,7 @@ import api, { clearSessionCart } from '../../shared/utils/api';
  * We look up the application by order_id and then navigate to /completion.
  */
 export default function PaymentSuccessPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const called = useRef(false);
@@ -71,7 +73,7 @@ export default function PaymentSuccessPage() {
     >
       <SLTLoader size={48} />
       <p style={{ fontWeight: 700, fontSize: '1.1rem' }}>
-        Payment confirmed — loading your receipt…
+        {t('paymentSuccess.loadingReceipt', 'Payment confirmed — loading your receipt…')}
       </p>
     </div>
   );
