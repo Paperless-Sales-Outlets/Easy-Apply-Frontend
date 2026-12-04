@@ -389,6 +389,11 @@
     "tollFree": "Toll Free"
   },
   "profile": {
+    "pageTitle": "My Profile",
+    "pageSubtitle": "Manage your personal information and view your service applications.",
+    "accountLabel": "Account:",
+    "memberSince": "Member since {{date}}",
+    "noSltYet": "Registered account • No SLT connection yet",
     "personalDetails": "Personal Details",
     "nicPassport": "NIC / Passport",
     "lockedIdentityHint": "Your name, NIC, date of birth and verified mobile number can't be changed here — contact SLT support if any of these are wrong.",
@@ -411,7 +416,13 @@
     "colReference": "Reference",
     "colDate": "Date",
     "colStatus": "Status",
-    "colActions": "Actions"
+    "colActions": "Actions",
+    "actionView": "View Application",
+    "actionMessages": "Admin Messages",
+    "actionRate": "Rate Technician",
+    "actionRated": "Rated {{rating}}★",
+    "noAppsYet": "No applications submitted yet.",
+    "loadingHistory": "Loading your application history..."
   },
   "help": {
     "subtitle": "Find answers to your questions, get in touch with our support team, or browse our knowledge base.",
