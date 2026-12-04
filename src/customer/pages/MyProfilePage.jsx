@@ -25,6 +25,7 @@ import { getAuthUser, notifyAuthUpdated } from '../../shared/utils/authSession';
 import api from '../../shared/utils/api';
 import toast from 'react-hot-toast';
 import InstallationReviewModal from '../components/InstallationReviewModal';
+import sltlogoOnly from '../../assets/sltlogoOnly.png';
 
 
 const SERVICE_TYPE_LABELS = {
@@ -110,46 +111,109 @@ const statusConfig = {
 
 function InfoField({ label, value }) {
   return (
-    <div style={{ marginBottom: '1.25rem' }}>
+    <div style={{ marginBottom: '1.15rem' }}>
       <label
         style={{
           display: 'block',
-          fontSize: '0.75rem',
-          fontWeight: 700,
-          color: '#64748b',
+          fontFamily: 'var(--font-body)',
+          fontSize: '0.72rem',
+          fontWeight: 600,
+          color: 'var(--grey-500)',
           textTransform: 'uppercase',
-          letterSpacing: '0.5px',
-          marginBottom: '0.4rem',
+          letterSpacing: '0.05em',
+          marginBottom: '0.3rem',
         }}
       >
         {label}
       </label>
       <div
         style={{
-          fontSize: '0.98rem',
-          fontWeight: 700,
-          color: '#1e293b',
+          fontFamily: 'var(--font-body)',
+          fontSize: '0.94rem',
+          fontWeight: 600,
+          color: 'var(--grey-900)',
+          fontVariantNumeric: 'tabular-nums',
+          lineHeight: 1.4,
         }}
       >
-        {value || <span style={{ color: '#64748b', fontWeight: 600 }}>NA</span>}
+        {value || <span style={{ color: 'var(--grey-400)', fontWeight: 500 }}>NA</span>}
       </div>
+    </div>
+  );
+}
+
+function ActionIconButton({ icon, label, onClick, color, hoverBg, borderColor, bgColor = '#ffffff' }) {
+  const [hovered, setHovered] = useState(false);
+
+  return (
+    <div style={{ position: 'relative', display: 'inline-flex' }}>
+      {hovered && (
+        <span
+          role="tooltip"
+          style={{
+            position: 'absolute',
+            bottom: 'calc(100% + 7px)',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            backgroundColor: '#131f33',
+            color: '#ffffff',
+            fontFamily: 'var(--font-body)',
+            fontSize: '0.72rem',
+            fontWeight: 600,
+            padding: '0.28rem 0.55rem',
+            borderRadius: '6px',
+            whiteSpace: 'nowrap',
+            pointerEvents: 'none',
+            boxShadow: 'var(--shadow-md)',
+            zIndex: 30,
+          }}
+        >
+          {label}
+        </span>
+      )}
+      <button
+        type="button"
+        aria-label={label}
+        onClick={onClick}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        onFocus={() => setHovered(true)}
+        onBlur={() => setHovered(false)}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: '34px',
+          height: '34px',
+          borderRadius: 'var(--radius)',
+          border: `1px solid ${hovered ? color : borderColor}`,
+          backgroundColor: hovered ? hoverBg : bgColor,
+          color,
+          cursor: 'pointer',
+          transition: 'all 0.15s ease',
+          boxShadow: 'var(--shadow-xs)',
+        }}
+      >
+        {icon}
+      </button>
     </div>
   );
 }
 
 function EditableField({ label, name, value, onChange, type = 'text' }) {
   return (
-    <div style={{ marginBottom: '1.25rem' }}>
+    <div style={{ marginBottom: '1.15rem' }}>
       <label
         htmlFor={name}
         style={{
           display: 'block',
-          fontSize: '0.75rem',
-          fontWeight: 700,
-          color: '#64748b',
+          fontFamily: 'var(--font-body)',
+          fontSize: '0.72rem',
+          fontWeight: 600,
+          color: 'var(--grey-500)',
           textTransform: 'uppercase',
-          letterSpacing: '0.5px',
-          marginBottom: '0.4rem',
+          letterSpacing: '0.05em',
+          marginBottom: '0.35rem',
         }}
       >
         {label}
@@ -164,24 +228,24 @@ function EditableField({ label, name, value, onChange, type = 'text' }) {
         style={{
           width: '100%',
           padding: '0.65rem 0.85rem',
-          border: '1.5px solid #cbd5e1',
-          borderRadius: '12px',
-          fontSize: '0.95rem',
-          color: '#1e293b',
-          fontWeight: 600,
+          border: '1px solid var(--grey-300)',
+          borderRadius: 'var(--radius)',
+          fontFamily: 'var(--font-body)',
+          fontSize: '0.94rem',
+          color: 'var(--grey-900)',
+          fontWeight: 500,
           outline: 'none',
-          transition: 'all 0.2s',
+          transition: 'all 0.15s ease',
           boxSizing: 'border-box',
-          backgroundColor: '#ffffff',
-          boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)',
+          backgroundColor: 'var(--paper)',
         }}
         onFocus={(e) => {
-          e.target.style.borderColor = '#0056b3';
-          e.target.style.boxShadow = '0 0 0 3px rgba(0, 86, 179, 0.15)';
+          e.target.style.borderColor = 'var(--blue-600)';
+          e.target.style.boxShadow = '0 0 0 3px rgba(0, 86, 162, 0.12)';
         }}
         onBlur={(e) => {
-          e.target.style.borderColor = '#cbd5e1';
-          e.target.style.boxShadow = 'inset 0 2px 4px rgba(0,0,0,0.02)';
+          e.target.style.borderColor = 'var(--grey-300)';
+          e.target.style.boxShadow = 'none';
         }}
       />
     </div>
@@ -367,15 +431,13 @@ export default function MyProfilePage() {
   // profile worth showing — their sign-up details. The connection-specific
   // fields simply read NA until they take out a product.
 
-  // Soft UI / Claymorphism card style
+  // Crisp surface card style aligned with index.css design system
   const cardStyle = {
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
-    backdropFilter: 'blur(12px)',
-    WebkitBackdropFilter: 'blur(12px)',
-    borderRadius: '16px',
-    padding: '2rem',
-    boxShadow: '10px 10px 30px rgba(200, 208, 220, 0.5), -10px -10px 30px rgba(255, 255, 255, 0.9)',
-    border: '1px solid rgba(255, 255, 255, 0.8)',
+    backgroundColor: 'var(--paper)',
+    borderRadius: 'var(--radius-lg)',
+    padding: '1.75rem 2rem',
+    boxShadow: 'var(--shadow-sm)',
+    border: '1px solid var(--grey-200)',
     position: 'relative',
     overflow: 'hidden',
     display: 'flex',
@@ -383,21 +445,23 @@ export default function MyProfilePage() {
   };
 
   return (
-    <div style={{ backgroundColor: 'var(--page-bg)', minHeight: '100vh', paddingBottom: '4rem' }}>
-      <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '2.5rem var(--page-gutter)' }}>
+    <div style={{ backgroundColor: 'var(--grey-50)', minHeight: '100vh', paddingBottom: '4rem', fontFamily: 'var(--font-body)' }}>
+      <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '2.25rem var(--page-gutter)' }}>
 
         {/* ── Page Header ──────────────────────────────────────────────── */}
-        <div style={{ marginBottom: '2.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
-            <div style={{ display: 'flex', gap: '4px', fontStyle: 'italic', fontSize: '1.8rem', fontWeight: 900 }}>
-              <span style={{ color: '#10b981' }}>/</span><span style={{ color: '#0056b3' }}>/</span>
-            </div>
-            <h1 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.5px' }}>
-              My Profile
+        <div style={{ marginBottom: '2rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.4rem' }}>
+            <img
+              src={sltlogoOnly}
+              alt="SLTMobitel"
+              style={{ height: '28px', width: 'auto', objectFit: 'contain', flexShrink: 0 }}
+            />
+            <h1 style={{ margin: 0, fontFamily: 'var(--font-head)', fontSize: 'var(--text-3xl)', fontWeight: 800, color: 'var(--grey-900)', letterSpacing: '-0.02em' }}>
+              {t('profile.pageTitle', 'My Profile')}
             </h1>
           </div>
-          <p style={{ margin: 0, color: '#475569', fontWeight: 600, fontSize: '0.95rem' }}>
-            Manage your personal information and view your service applications.
+          <p style={{ margin: 0, fontFamily: 'var(--font-body)', color: 'var(--grey-600)', fontWeight: 500, fontSize: '0.95rem' }}>
+            {t('profile.pageSubtitle', 'Manage your personal information and view your service applications.')}
           </p>
         </div>
 
@@ -408,61 +472,64 @@ export default function MyProfilePage() {
           transition={{ duration: 0.4, ease: 'easeOut' }}
           style={{
             background: 'var(--brand-gradient)',
-            borderRadius: '16px',
-            padding: '2.5rem',
+            borderRadius: 'var(--radius-lg)',
+            padding: '2rem 2.25rem',
             color: '#fff',
             display: 'flex',
             alignItems: 'center',
-            gap: '2rem',
+            gap: '1.5rem',
             marginBottom: '2rem',
             flexWrap: 'wrap',
             position: 'relative',
             overflow: 'hidden',
-            boxShadow: '0 20px 40px -10px rgba(0, 86, 179, 0.25)',
+            boxShadow: 'var(--shadow-lg)',
           }}
         >
           {/* Decorative Elements */}
-          <div style={{ position: 'absolute', top: -150, right: -100, width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(16,185,129,0.15) 0%, transparent 70%)', filter: 'blur(40px)' }} />
-          <div style={{ position: 'absolute', bottom: -100, left: 150, width: 350, height: 350, borderRadius: '50%', background: 'radial-gradient(circle, rgba(2,132,199,0.2) 0%, transparent 70%)', filter: 'blur(30px)' }} />
+          <div style={{ position: 'absolute', top: -150, right: -100, width: 400, height: 400, borderRadius: '50%', background: 'radial-gradient(circle, rgba(80,183,72,0.16) 0%, transparent 70%)', filter: 'blur(40px)' }} />
+          <div style={{ position: 'absolute', bottom: -100, left: 150, width: 350, height: 350, borderRadius: '50%', background: 'radial-gradient(circle, rgba(26,108,189,0.22) 0%, transparent 70%)', filter: 'blur(30px)' }} />
 
           {/* Avatar */}
           <div
             style={{
-              width: '88px',
-              height: '88px',
+              width: '76px',
+              height: '76px',
               borderRadius: '50%',
-              background: 'rgba(255, 255, 255, 0.08)',
+              background: 'rgba(255, 255, 255, 0.12)',
               backdropFilter: 'blur(12px)',
               WebkitBackdropFilter: 'blur(12px)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-              boxShadow: '0 8px 32px 0 rgba(0, 0, 0, 0.1)',
+              border: '1.5px solid rgba(255, 255, 255, 0.25)',
+              fontFamily: 'var(--font-head)',
+              fontSize: '1.75rem',
+              fontWeight: 800,
+              color: '#ffffff',
             }}
           >
-            <FiUser size={36} color="rgba(255,255,255,0.9)" />
+            {profile.fullName ? profile.fullName.trim().charAt(0).toUpperCase() : <FiUser size={32} color="rgba(255,255,255,0.9)" />}
           </div>
 
           <div style={{ flex: 1, minWidth: '220px', zIndex: 1 }}>
-            <h2 style={{ margin: '0 0 0.35rem', fontSize: '1.75rem', fontWeight: 800, letterSpacing: '-0.5px', color: '#ffffff' }}>
+            <h2 style={{ margin: '0 0 0.35rem', fontFamily: 'var(--font-head)', fontSize: 'var(--text-2xl)', fontWeight: 700, letterSpacing: '-0.01em', color: '#ffffff' }}>
               {profile.fullName || 'SLTMobitel Customer'}
             </h2>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap', fontFamily: 'var(--font-body)', fontVariantNumeric: 'tabular-nums' }}>
               {customerExists ? (
                 <>
-                  <p style={{ margin: 0, fontSize: '0.95rem', color: 'rgba(255,255,255,0.85)' }}>
-                    Account: <strong style={{ color: '#fff' }}>{profile.accountNumber || 'NA'}</strong>
+                  <p style={{ margin: 0, fontSize: '0.92rem', color: 'rgba(255,255,255,0.85)' }}>
+                    {t('profile.accountLabel', 'Account:')} <strong style={{ color: '#fff', fontWeight: 700 }}>{profile.accountNumber || 'NA'}</strong>
                   </p>
                   <span style={{ color: 'rgba(255,255,255,0.4)' }} aria-hidden="true">|</span>
-                  <p style={{ margin: 0, fontSize: '0.9rem', color: 'rgba(255,255,255,0.8)' }}>
-                    {profile.connectionType || 'SLT Connection'}{profile.registeredDate ? ` • Member since ${profile.registeredDate}` : ''}
+                  <p style={{ margin: 0, fontSize: '0.9rem', color: 'rgba(255,255,255,0.82)' }}>
+                    {profile.connectionType || 'SLT Connection'}{profile.registeredDate ? ` • ${t('profile.memberSince', { date: profile.registeredDate, defaultValue: `Member since ${profile.registeredDate}` })}` : ''}
                   </p>
                 </>
               ) : (
                 <p style={{ margin: 0, fontSize: '0.9rem', color: 'rgba(255,255,255,0.85)' }}>
-                  Registered account • No SLT connection yet
+                  {t('profile.noSltYet', 'Registered account • No SLT connection yet')}
                 </p>
               )}
             </div>
@@ -492,9 +559,10 @@ export default function MyProfilePage() {
                   alignItems: 'center',
                   gap: '0.6rem',
                   margin: 0,
-                  fontSize: '1.25rem',
-                  fontWeight: 800,
-                  color: '#0f172a',
+                  fontFamily: 'var(--font-head)',
+                  fontSize: 'var(--text-xl)',
+                  fontWeight: 700,
+                  color: 'var(--grey-900)',
                 }}
               >
                 <div style={{ background: 'var(--brand-gradient)', width: '34px', height: '34px', borderRadius: '8px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -630,9 +698,10 @@ export default function MyProfilePage() {
                   alignItems: 'center',
                   gap: '0.6rem',
                   margin: 0,
-                  fontSize: '1.25rem',
-                  fontWeight: 800,
-                  color: '#0f172a',
+                  fontFamily: 'var(--font-head)',
+                  fontSize: 'var(--text-xl)',
+                  fontWeight: 700,
+                  color: 'var(--grey-900)',
                 }}
               >
                 <div style={{ background: 'var(--brand-gradient)', width: '34px', height: '34px', borderRadius: '8px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -798,9 +867,10 @@ export default function MyProfilePage() {
                 alignItems: 'center',
                 gap: '0.6rem',
                 margin: 0,
-                fontSize: '1.25rem',
-                fontWeight: 800,
-                color: '#0f172a',
+                fontFamily: 'var(--font-head)',
+                fontSize: 'var(--text-xl)',
+                fontWeight: 700,
+                color: 'var(--grey-900)',
               }}
             >
               <div style={{ background: 'var(--brand-gradient)', width: '34px', height: '34px', borderRadius: '8px', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -832,17 +902,18 @@ export default function MyProfilePage() {
             </button>
           </div>
 
-          {/* Vibrant Table styling inside the soft card */}
-          <div style={{ overflowX: 'auto', background: 'rgba(255,255,255,0.4)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.8)' }}>
+          {/* Table inside crisp white card */}
+          <div style={{ overflowX: 'auto', borderRadius: 'var(--radius)', border: '1px solid var(--grey-200)' }}>
             <table
               style={{
                 width: '100%',
                 borderCollapse: 'collapse',
+                fontFamily: 'var(--font-body)',
                 fontSize: '0.9rem',
               }}
             >
               <thead>
-                <tr style={{ background: '#e3f0fe' }}>
+                <tr style={{ background: 'var(--blue-50)' }}>
                   {[
                     { id: 'Reference', label: t('profile.colReference', 'Reference') },
                     { id: 'Application Type', label: t('checkStatusPage.appType', 'Application Type') },
@@ -854,13 +925,14 @@ export default function MyProfilePage() {
                       key={h.id}
                       style={{
                         textAlign: h.id === 'Actions' ? 'center' : 'left',
-                        padding: '1rem',
-                        fontWeight: 800,
-                        fontSize: '0.75rem',
-                        color: '#0056b3',
+                        padding: '0.85rem 1rem',
+                        fontFamily: 'var(--font-body)',
+                        fontWeight: 700,
+                        fontSize: '0.72rem',
+                        color: 'var(--blue-700)',
                         textTransform: 'uppercase',
-                        letterSpacing: '0.5px',
-                        borderBottom: '2px solid rgba(0, 86, 179, 0.2)',
+                        letterSpacing: '0.05em',
+                        borderBottom: '1px solid var(--blue-200)',
                         whiteSpace: 'nowrap',
                       }}
                     >
@@ -876,39 +948,37 @@ export default function MyProfilePage() {
                     <tr
                       key={app.referenceNumber}
                       style={{
-                        backgroundColor: '#f8fafc',
-                        borderBottom: '1px solid rgba(226, 232, 240, 0.4)',
-                        transition: 'all 0.2s',
+                        backgroundColor: 'var(--paper)',
+                        borderBottom: '1px solid var(--grey-100)',
+                        transition: 'background-color 0.15s ease',
                         cursor: 'default',
                       }}
                       onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = '#f1f5f9';
-                        e.currentTarget.style.transform = 'scale(1.002)';
+                        e.currentTarget.style.backgroundColor = 'var(--grey-50)';
                       }}
                       onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = '#f8fafc';
-                        e.currentTarget.style.transform = 'none';
+                        e.currentTarget.style.backgroundColor = 'var(--paper)';
                       }}
                     >
-                      <td style={{ padding: '1rem', fontWeight: 800, color: '#0056b3' }}>
+                      <td style={{ padding: '0.95rem 1rem', fontWeight: 700, color: 'var(--blue-600)', fontVariantNumeric: 'tabular-nums' }}>
                         {app.referenceNumber}
                       </td>
-                      <td style={{ padding: '1rem', color: '#1e293b', fontWeight: 600 }}>
+                      <td style={{ padding: '0.95rem 1rem', color: 'var(--grey-900)', fontWeight: 500 }}>
                         {SERVICE_TYPE_LABELS[app.serviceType] || app.serviceType}
                       </td>
-                      <td style={{ padding: '1rem', color: '#64748b', fontWeight: 600 }}>
+                      <td style={{ padding: '0.95rem 1rem', color: 'var(--grey-600)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
                         {app.createdAt ? new Date(app.createdAt).toISOString().split('T')[0] : ''}
                       </td>
-                      <td style={{ padding: '1rem' }}>
+                      <td style={{ padding: '0.95rem 1rem' }}>
                         <span
                           style={{
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.35rem',
-                            padding: '0.35rem 0.75rem',
+                            padding: '0.3rem 0.7rem',
                             borderRadius: '9999px',
                             fontSize: '0.75rem',
-                            fontWeight: 800,
+                            fontWeight: 700,
                             color: s.color,
                             backgroundColor: s.bg,
                             border: `1px solid ${s.color}20`,
@@ -918,103 +988,42 @@ export default function MyProfilePage() {
                           {s.label}
                         </span>
                       </td>
-                      <td style={{ padding: '1rem', textAlign: 'center' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem' }}>
-                          <button
-                            title="View Application Details"
+                      <td style={{ padding: '0.95rem 1rem', textAlign: 'center' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                          <ActionIconButton
+                            icon={<FiEye size={16} />}
+                            label={t('profile.actionView', 'View Application')}
                             onClick={() => setSelectedAppForView(app)}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '8px',
-                              border: '1px solid rgba(0, 86, 179, 0.2)',
-                              background: '#ffffff',
-                              color: '#0056b3',
-                              cursor: 'pointer',
-                              transition: 'all 0.2s',
-                              boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
-                            }}
-                            onMouseEnter={(e) => { e.currentTarget.style.background = '#e3f0fe'; e.currentTarget.style.borderColor = '#0056b3'; }}
-                            onMouseLeave={(e) => { e.currentTarget.style.background = '#ffffff'; e.currentTarget.style.borderColor = 'rgba(0, 86, 179, 0.2)'; }}
-                          >
-                            <FiEye size={16} />
-                          </button>
-                          <button
-                            title="View Admin Messages"
+                            color="var(--blue-600)"
+                            hoverBg="var(--blue-50)"
+                            borderColor="var(--blue-200)"
+                          />
+                          <ActionIconButton
+                            icon={<FiMessageSquare size={16} />}
+                            label={t('profile.actionMessages', 'Admin Messages')}
                             onClick={() => setSelectedAppForComments(app)}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '8px',
-                              border: '1px solid rgba(16, 185, 129, 0.2)',
-                              background: '#ffffff',
-                              color: '#10b981',
-                              cursor: 'pointer',
-                              transition: 'all 0.2s',
-                              boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
-                            }}
-                            onMouseEnter={(e) => { e.currentTarget.style.background = '#ecfdf5'; e.currentTarget.style.borderColor = '#10b981'; }}
-                            onMouseLeave={(e) => { e.currentTarget.style.background = '#ffffff'; e.currentTarget.style.borderColor = 'rgba(16, 185, 129, 0.2)'; }}
-                          >
-                            <FiMessageSquare size={16} />
-                          </button>
-                          <button
-                            title={
+                            color="var(--green-700)"
+                            hoverBg="var(--green-50)"
+                            borderColor="var(--green-200)"
+                          />
+                          <ActionIconButton
+                            icon={
+                              <FiStar
+                                size={16}
+                                fill={app.formData?.installationReview ? '#f59e0b' : 'none'}
+                              />
+                            }
+                            label={
                               app.formData?.installationReview
-                                ? `Installation Verified: ${app.formData.installationReview.rating || 5}/5 ⭐`
-                                : 'Rate Technician & Sign-Off'
+                                ? t('profile.actionRated', { rating: app.formData.installationReview.rating || 5, defaultValue: `Rated ${app.formData.installationReview.rating || 5}★` })
+                                : t('profile.actionRate', 'Rate Technician')
                             }
                             onClick={() => setSelectedAppForReview(app)}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '0.3rem',
-                              padding: '0 0.6rem',
-                              height: '32px',
-                              borderRadius: '8px',
-                              border: app.formData?.installationReview
-                                ? '1px solid rgba(251, 191, 36, 0.5)'
-                                : '1px solid rgba(245, 158, 11, 0.4)',
-                              background: app.formData?.installationReview
-                                ? 'rgba(254, 243, 199, 0.6)'
-                                : '#fffbeb',
-                              color: '#d97706',
-                              fontWeight: 800,
-                              fontSize: '0.74rem',
-                              cursor: 'pointer',
-                              transition: 'all 0.2s',
-                              boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.background = '#fef3c7';
-                              e.currentTarget.style.borderColor = '#d97706';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.background = app.formData?.installationReview
-                                ? 'rgba(254, 243, 199, 0.6)'
-                                : '#fffbeb';
-                              e.currentTarget.style.borderColor = app.formData?.installationReview
-                                ? '1px solid rgba(251, 191, 36, 0.5)'
-                                : 'rgba(245, 158, 11, 0.4)';
-                            }}
-                          >
-                            <FiStar
-                              size={14}
-                              fill={app.formData?.installationReview ? '#fbbf24' : 'none'}
-                            />
-                            <span>
-                              {app.formData?.installationReview
-                                ? `${app.formData.installationReview.rating || 5}★`
-                                : 'Rate'}
-                            </span>
-                          </button>
+                            color="#b45309"
+                            hoverBg="#fef3c7"
+                            borderColor="var(--amber-200)"
+                            bgColor={app.formData?.installationReview ? '#fffbeb' : '#ffffff'}
+                          />
                         </div>
                       </td>
                     </tr>
@@ -1022,15 +1031,15 @@ export default function MyProfilePage() {
                 })}
                 {!loadingApplications && applications.length === 0 && (
                   <tr>
-                    <td colSpan={5} style={{ padding: '2rem 1rem', textAlign: 'center', color: '#94a3b8', fontWeight: 600 }}>
-                      No applications submitted yet.
+                    <td colSpan={5} style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--grey-500)', fontWeight: 500 }}>
+                      {t('profile.noAppsYet', 'No applications submitted yet.')}
                     </td>
                   </tr>
                 )}
                 {loadingApplications && (
                   <tr>
-                    <td colSpan={5} style={{ padding: '2rem 1rem', textAlign: 'center', color: '#94a3b8', fontWeight: 600 }}>
-                      Loading your application history...
+                    <td colSpan={5} style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--grey-500)', fontWeight: 500 }}>
+                      {t('profile.loadingHistory', 'Loading your application history...')}
                     </td>
                   </tr>
                 )}
