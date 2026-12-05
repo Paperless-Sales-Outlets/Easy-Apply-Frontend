@@ -969,7 +969,21 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form
+        onSubmit={handleSubmit}
+        onKeyDown={(e) => {
+          // On the location step, Enter in a text input must not submit the form
+          // (implicit submission would skip ahead before the address is complete).
+          if (
+            step === 'location' &&
+            e.key === 'Enter' &&
+            e.target.tagName === 'INPUT' &&
+            !e.nativeEvent.isComposing
+          ) {
+            e.preventDefault();
+          }
+        }}
+      >
         <div style={{ minHeight: '300px', marginBottom: '2rem' }}>
           {step === 'location' && (
             <CustomerInfoStep
