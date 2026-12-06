@@ -294,8 +294,8 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
         dob: formData.dob,
         gender: formData.gender,
         title: formData.title,
-        address: formData.nicAddress || formData.installAddress || formData.address,
-        addressLine1: formData.addressLine1 || formData.installAddress || formData.address,
+        address: formData.nicAddress || formData.address || '',
+        addressLine1: formData.addressLine1 || formData.installAddress || '',
         addressLine2: formData.addressLine2,
         city: formData.city,
         district: formData.district,
@@ -396,6 +396,12 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
       const parsedAddress = parseSriLankanAddress(rawExtractedAddress || r?.address, r?.city, r?.district);
       const isMismatch = Boolean(currentEnteredNic && extractedNic && currentEnteredNic !== extractedNic);
       const validAddress = Boolean(hasAddress || isValidAddressText(parsedAddress?.addressLine1));
+      const hasExistingInstallAddress = Boolean(
+        formData.addressLine1 ||
+        formData.addressLine2 ||
+        formData.installAddress ||
+        formData.city
+      );
 
       const found = {
         nameFull: resolvedName || formData.nameFull || '',
@@ -404,11 +410,21 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
         gender: resolvedGender || formData.gender || '',
         title: r?.suggestedTitle || formData.title || (resolvedGender === 'Female' ? 'Ms.' : resolvedGender === 'Male' ? 'Mr.' : ''),
         nicAddress: (validAddress && rawExtractedAddress) ? rawExtractedAddress : (formData.nicAddress || ''),
-        addressLine1: validAddress ? (parsedAddress?.addressLine1 || rawExtractedAddress || formData.addressLine1 || '') : (formData.addressLine1 || ''),
-        addressLine2: validAddress ? (parsedAddress?.addressLine2 || formData.addressLine2 || '') : (formData.addressLine2 || ''),
-        city: (parsedAddress?.city || r?.city || formData.city || ''),
-        district: (parsedAddress?.district || r?.district || formData.district || ''),
-        postalCode: (parsedAddress?.postalCode || formData.postalCode || ''),
+        addressLine1: hasExistingInstallAddress
+          ? (formData.addressLine1 || '')
+          : (validAddress ? (parsedAddress?.addressLine1 || rawExtractedAddress || formData.addressLine1 || '') : (formData.addressLine1 || '')),
+        addressLine2: hasExistingInstallAddress
+          ? (formData.addressLine2 || '')
+          : (validAddress ? (parsedAddress?.addressLine2 || formData.addressLine2 || '') : (formData.addressLine2 || '')),
+        city: hasExistingInstallAddress
+          ? (formData.city || '')
+          : (parsedAddress?.city || r?.city || formData.city || ''),
+        district: hasExistingInstallAddress
+          ? (formData.district || '')
+          : (parsedAddress?.district || r?.district || formData.district || ''),
+        postalCode: hasExistingInstallAddress
+          ? (formData.postalCode || '')
+          : (parsedAddress?.postalCode || formData.postalCode || ''),
       };
 
       const exceptionFlags = [];
