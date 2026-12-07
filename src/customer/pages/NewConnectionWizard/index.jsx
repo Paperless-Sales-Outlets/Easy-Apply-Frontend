@@ -17,11 +17,7 @@ import {
   saveDraftPhoto,
   deleteDraft,
   hasDraftAccess,
-  isDraftExpiredError,
-  draftDaysLeft,
-  formatDraftDate,
   DRAFT_ACCESS_EVENT,
-  DRAFT_EXPIRY_WARNING_DAYS,
   NO_DRAFT_ACCESS,
   readLegacyDraft,
   clearLegacyDrafts,
@@ -118,13 +114,6 @@ const signatureComplete = (data) =>
 // Fields filled in automatically rather than by the customer, ignored when
 // deciding whether an old browser-saved draft holds any real progress.
 const AUTO_FILLED_FIELDS = ['mobileNumber', 'otherBroadbandPackage'];
-
-// Remembers which expired application the customer has already been told
-// about, so the "your previous application expired" notice shows only once.
-const EXPIRY_NOTICE_KEY = 'draftExpiryNoticeSeen';
-
-const expiredMessage = (expiredOn) =>
-  `Your saved application ${expiredOn ? `expired on ${formatDraftDate(expiredOn)}` : 'passed its 30-day limit'} and can no longer be continued. Please start a new application.`;
 
 const hasCustomerInput = (data) =>
   Object.keys(data || {}).some(
@@ -231,31 +220,16 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
   const photoInFlight = useRef(null);
   const wakeRetry = useRef(null);
 
-  // The saved draft being edited (none until the first save creates one) and
-  // the last moment it can be continued: 30 days from when it was started.
+  // The saved draft being edited (none until the first save creates one).
+  // Drafts never expire: the customer can resume it any time.
   const draftIdRef = useRef(null);
-  const resumeUntilRef = useRef(null);
-  const [resumeUntil, setResumeUntil] = useState(null);
-  // Server clock minus this device's clock, so the limit is judged by server time.
-  const clockOffset = useRef(0);
 
-  const rememberDraft = (info, serverTime) => {
+  const rememberDraft = (info) => {
     if (info?.id) draftIdRef.current = info.id;
-    if (info?.resumeUntil) {
-      resumeUntilRef.current = info.resumeUntil;
-      setResumeUntil(info.resumeUntil);
-    }
-    if (serverTime) clockOffset.current = new Date(serverTime).getTime() - Date.now();
   };
-
-  const isPastResumeLimit = () =>
-    Boolean(resumeUntilRef.current)
-    && Date.now() + clockOffset.current >= new Date(resumeUntilRef.current).getTime();
 
   const forgetDraft = () => {
     draftIdRef.current = null;
-    resumeUntilRef.current = null;
-    setResumeUntil(null);
   };
 
   // 'idle' | 'saving' | 'saved' | 'error', shown beside the buttons.
@@ -338,10 +312,6 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
         do {
           formSaveQueued.current = false;
           if (draftClosed.current) break;
-          if (isPastResumeLimit()) {
-            handleDraftExpired(resumeUntilRef.current);
-            break;
-          }
 
           const { formData: data, selectedProduct: product, stepIndex: index } = latest.current;
           const fields = { ...data };
@@ -355,7 +325,7 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
             stepIndex: index,
             draftId: draftIdRef.current,
           });
-          rememberDraft(res?.data?.draft, res?.data?.serverTime);
+          rememberDraft(res?.data?.draft);
 
           hasSaved.current = true;
           formFailures.current = 0;
@@ -363,11 +333,6 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
           finishLegacyMove();
         } while (formSaveQueued.current);
       } catch (err) {
-        // Past the 30-day limit: can't be continued; start a fresh application.
-        if (isDraftExpiredError(err)) {
-          handleDraftExpired(err.response?.data?.expiredOn);
-          return;
-        }
         formDirty.current = true;
         formFailures.current += 1;
         console.warn('Could not save application progress:', err?.response?.data?.message || err.message);
@@ -403,24 +368,15 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
       try {
         let pending = photosPending();
         while (!draftClosed.current && pending.length > 0) {
-          if (isPastResumeLimit()) {
-            handleDraftExpired(resumeUntilRef.current);
-            break;
-          }
           const field = pending[0];
           const value = photoValue(field);
           try {
             const res = await saveDraftPhoto(field, value, draftIdRef.current);
-            rememberDraft(res?.data?.draft, res?.data?.serverTime);
+            rememberDraft(res?.data?.draft);
             savedPhotos.current = { ...savedPhotos.current, [field]: value };
             hasSaved.current = true;
             attempt = 0;
           } catch (err) {
-            // Past the 30-day limit: stop; a fresh application is started.
-            if (isDraftExpiredError(err)) {
-              handleDraftExpired(err.response?.data?.expiredOn);
-              break;
-            }
             console.warn(`Could not save ${field}:`, err?.response?.data?.message || err.message);
             // No valid token: stop; the sign-in prompt takes over.
             if (isAccessError(err)) break;
@@ -461,11 +417,9 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
     const restore = async () => {
       let draft = null;
       let fromLegacy = false;
-      let expiredInfo = null;
-      let serverTime = null;
 
       try {
-        ({ draft, expired: expiredInfo, serverTime } = await getDraft());
+        ({ draft } = await getDraft());
       } catch (err) {
         console.warn('Could not load saved application progress:', err?.response?.data?.message || err.message);
       }
@@ -528,7 +482,7 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
         // A draft already exists, so every change from here on is saved.
         userEdited.current = true;
         photoGaveUp.current = {};
-        if (!fromLegacy) rememberDraft(draft, serverTime);
+        if (!fromLegacy) rememberDraft(draft);
         if (fromLegacy) {
           // Copy the browser-saved progress, photos included, to the server.
           legacyPending.current = true;
@@ -554,16 +508,6 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
         const stepParam = new URLSearchParams(location.search).get('step');
         if (stepParam && stepParam !== STEPS[0]) {
           navigate('/new-connection?step=location', { replace: true, state: location.state });
-        }
-
-        // Their previous application passed its 30 days: say so, once.
-        if (expiredInfo?.id) {
-          let alreadyTold = false;
-          try { alreadyTold = localStorage.getItem(EXPIRY_NOTICE_KEY) === String(expiredInfo.id); } catch { /* ignore */ }
-          if (!alreadyTold) {
-            toast(expiredMessage(expiredInfo.expiredOn), { id: 'draft-expired', duration: 7000, icon: 'ℹ️' });
-            try { localStorage.setItem(EXPIRY_NOTICE_KEY, String(expiredInfo.id)); } catch { /* ignore */ }
-          }
         }
       }
 
@@ -689,36 +633,6 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
         toast.error('Could not reset your application. Please try again.');
       }
     }
-  };
-
-  // The application passed its 30-day limit while being worked on. It can no
-  // longer be continued (the server keeps it on record, marked expired), so
-  // start a fresh form; the next change the customer makes starts a new one.
-  const handleDraftExpired = (expiredOn) => {
-    if (draftClosed.current) return;
-    draftClosed.current = true;
-    if (formTimer.current) clearTimeout(formTimer.current);
-    if (formRetryTimer.current) clearTimeout(formRetryTimer.current);
-    formTimer.current = null;
-    formRetryTimer.current = null;
-    if (wakeRetry.current) wakeRetry.current();
-
-    userEdited.current = false;
-    formDirty.current = false;
-    formFailures.current = 0;
-    formFailed.current = false;
-    savedPhotos.current = {};
-    photoGaveUp.current = {};
-    hasSaved.current = false;
-    forgetDraft();
-    setSaveStatus('idle');
-    startFresh();
-    toast(expiredMessage(expiredOn), { id: 'draft-expired', duration: 7000, icon: 'ℹ️' });
-
-    // Saving resumes once any request still on its way has finished.
-    Promise.allSettled([formSaveInFlight.current, photoInFlight.current]).then(() => {
-      draftClosed.current = false;
-    });
   };
 
   useEffect(() => {
@@ -899,7 +813,7 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
         paymentReference: orderId,
         paymentCompleted: true,
         paymentStatus: 'PAID',
-        paidAmount: selectedProduct?.installationFee ?? 2500,
+        paidAmount: selectedProduct?.installationFee !== undefined ? Number(selectedProduct.installationFee) : 0,
         payerMobile: payerMobile || formData.mobileNumber,
       },
     });
@@ -998,7 +912,7 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
     if (targetIndex >= 0 && targetIndex < stepIndex) {
       goTo(targetKey);
     } else if (targetIndex > stepIndex) {
-      toast.error('Please complete the current step before proceeding.');
+      toast.error(t('wizard.completeCurrentStep', 'Please complete the current step before proceeding.'));
     }
   };
 
@@ -1010,7 +924,7 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
         onClick={handleBackNavigation}
         disabled={submitting}
       >
-        <span aria-hidden="true">←</span> {stepIndex === 0 || step === 'location' ? 'Back to cart' : 'Back'}
+        <span aria-hidden="true">←</span> {stepIndex === 0 || step === 'location' ? t('wizard.backToCart', 'Back to cart') : t('common.back', 'Back')}
       </button>
 
       {/* Seven-step onboarding by default; six-step legacy navigation remains supported. */}
@@ -1042,15 +956,15 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
           }}
         >
           <div>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0056a2', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Selected Package</span>
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0056a2', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('wizard.selectedPackage', 'Selected Package')}</span>
             <h4 style={{ margin: '0.15rem 0 0 0', fontSize: '1.1rem', fontWeight: 700, color: '#131f33' }}>
               {selectedProduct.productName}
             </h4>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.9rem', color: '#26344b', textAlign: 'right' }}>
-            <span>Monthly: <strong style={{ color: '#0056a2' }}>Rs. {(selectedProduct.monthlyPrice || 0).toLocaleString()}</strong></span>
-            <span>Installation: <strong>Rs. {(selectedProduct.installationFee ?? 2500).toLocaleString()}</strong></span>
-            {selectedProduct.quantity > 1 && <span>Qty: <strong>{selectedProduct.quantity}</strong></span>}
+            <span>{t('wizard.monthlyLabel', 'Monthly:')} <strong style={{ color: '#0056a2' }}>Rs. {(selectedProduct.monthlyPrice || 0).toLocaleString()}</strong></span>
+            <span>{t('catalog.card.installation', 'Installation:')} <strong>{Number(selectedProduct?.installationFee || 0) === 0 ? t('productDetails.free', 'Free') : `Rs. ${Number(selectedProduct.installationFee).toLocaleString()}`}</strong></span>
+            {selectedProduct.quantity > 1 && <span>{t('wizard.qtyLabel', 'Qty:')} <strong>{selectedProduct.quantity}</strong></span>}
           </div>
         </div>
       )}
@@ -1110,7 +1024,7 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
             <PaymentStep
               isActive
               verifiedPhone={verifiedMobile}
-              amount={selectedProduct?.installationFee ?? 2500}
+              amount={selectedProduct?.installationFee !== undefined ? Number(selectedProduct.installationFee) : 0}
               amountLabel="Installation Fee"
               onSuccess={handlePaymentSuccess}
             />
@@ -1150,7 +1064,7 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
                 cursor: 'pointer',
               }}
             >
-              {stepIndex === 0 || step === 'location' ? '← Back to Cart' : '← Back'}
+              {stepIndex === 0 || step === 'location' ? `← ${t('wizard.backToCart', 'Back to Cart')}` : `← ${t('common.back', 'Back')}`}
             </button>
 
             {draftRestored && (
@@ -1167,9 +1081,9 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
                   textDecoration: 'underline',
                   padding: '0.35rem',
                 }}
-                title="Clear saved draft and start from step 1"
+                title={t('wizard.resetFormTitle', 'Clear saved draft and start from step 1')}
               >
-                Reset Form
+                {t('wizard.resetForm', 'Reset Form')}
               </button>
             )}
 
@@ -1183,26 +1097,26 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
                   color: saveStatus === 'saved' ? '#0f7a4d' : saveStatus === 'error' ? '#93560a' : '#52627a',
                 }}
               >
-                {saveStatus === 'saving' && 'Saving…'}
-                {saveStatus === 'saved' && '✓ All changes saved'}
-                {saveStatus === 'saved' && resumeUntil && (() => {
-                  const daysLeft = draftDaysLeft(resumeUntil, new Date(Date.now() + clockOffset.current));
-                  if (daysLeft !== null && daysLeft <= DRAFT_EXPIRY_WARNING_DAYS) {
-                    return ` · Expires ${daysLeft <= 1 ? 'within 24 hours' : `in ${daysLeft} days`} (${formatDraftDate(resumeUntil)})`;
-                  }
-                  return ` · Saved until ${formatDraftDate(resumeUntil)}`;
-                })()}
-                {saveStatus === 'error' && '⚠ Some changes aren’t saved yet'}
+                {saveStatus === 'saving' && t('wizard.saving', 'Saving…')}
+                {saveStatus === 'saved' && `✓ ${t('wizard.allSaved', 'All changes saved')}`}
+                {saveStatus === 'error' && `⚠ ${t('wizard.saveError', 'Some changes aren’t saved yet')}`}
               </span>
             )}
           </div>
 
           {(() => {
+            const nextStepMap = {
+              location: t('wizard.next.location', 'Check Coverage →'),
+              loop: t('wizard.next.loop', 'Continue to Identity →'),
+              identity: t('wizard.next.identity', 'Continue to Signature →'),
+              signature: t('wizard.next.signature', 'Continue to Payment →'),
+              payment: t('wizard.next.payment', 'Continue to Review →'),
+            };
             const label = step === 'review'
-              ? (submitting ? 'Submitting Application...' : 'Submit Application →')
+              ? (submitting ? t('wizard.submitting', 'Submitting Application...') : `${t('common.submit', 'Submit Application')} →`)
               : (step === 'payment' && (formData.paymentReference || formData.paymentCompleted))
-              ? 'Continue to Review →'
-              : NEXT_LABEL[step];
+              ? t('wizard.next.payment', 'Continue to Review →')
+              : (nextStepMap[step] || NEXT_LABEL[step]);
             if (!label) return null;
             return (
               <button

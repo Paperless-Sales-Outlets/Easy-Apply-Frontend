@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 /**
  * DigitalSignatureCanvas component (HTML5 Canvas)
@@ -12,6 +13,7 @@ export default function DigitalSignatureCanvas({
   onChange,
   error = '',
 }) {
+  const { t } = useTranslation();
   const canvasRef = useRef(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [isEmpty, setIsEmpty] = useState(!value);
@@ -177,7 +179,7 @@ export default function DigitalSignatureCanvas({
               textAlign: 'center',
             }}
           >
-            Draw your signature here
+            {t('signature.drawPlaceholder', 'Draw your signature here')}
           </div>
         )}
 
@@ -192,7 +194,7 @@ export default function DigitalSignatureCanvas({
           }}
         >
           <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-            {isEmpty ? 'No signature provided' : 'Signature captured'}
+            {isEmpty ? t('signature.noneProvided', 'No signature provided') : t('signature.captured', 'Signature captured')}
           </span>
           <button
             type="button"
@@ -200,7 +202,7 @@ export default function DigitalSignatureCanvas({
             onClick={handleClear}
             style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem' }}
           >
-            Clear Signature
+            {t('signature.clear', 'Clear Signature')}
           </button>
         </div>
       </div>

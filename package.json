@@ -11,7 +11,7 @@
     "test": "node --test \"src/shared/utils/__tests__/*.test.js\""
   },
   "engines": {
-    "node": ">=20.14.0"
+    "node": ">=20.0.0"
   },
   "dependencies": {
     "@simplewebauthn/browser": "^14.0.0",
@@ -23,7 +23,6 @@
     "lucide-react": "^1.27.0",
     "qrcode": "^1.5.4",
     "react": "^19.2.7",
-    "react-datepicker": "^9.1.0",
     "react-dom": "^19.2.7",
     "react-hot-toast": "^2.6.0",
     "react-i18next": "^17.0.8",

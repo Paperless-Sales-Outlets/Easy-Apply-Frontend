@@ -216,8 +216,8 @@ export default function Navbar() {
               <button
                   type="button"
                   onClick={() => setSearchOpen(true)}
-                  aria-label="Open search"
-                  title="Search"
+                  aria-label={t('nav.openSearch', 'Open search')}
+                  title={t('nav.search', 'Search')}
                   style={{
                     width: '44px',
                     height: '44px',
@@ -269,8 +269,8 @@ export default function Navbar() {
                   <input
                     ref={searchInputRef}
                     type="text"
-                    aria-label="Search packages, speeds, products"
-                    placeholder="Search packages, speeds, products..."
+                    aria-label={t('nav.searchPlaceholder', 'Search packages, speeds, products...')}
+                    placeholder={t('nav.searchPlaceholder', 'Search packages, speeds, products...')}
                     value={searchQuery}
                     onChange={(e) => {
                       setSearchQuery(e.target.value);
@@ -291,7 +291,7 @@ export default function Navbar() {
                   <select
                     value={searchCategory}
                     onChange={(e) => setSearchCategory(e.target.value)}
-                    aria-label="Filter search by category"
+                    aria-label={t('nav.filterByCategory', 'Filter search by category')}
                     style={{
                       border: 'none',
                       borderLeft: '1px solid var(--grey-200)',
@@ -305,15 +305,15 @@ export default function Navbar() {
                       cursor: 'pointer',
                     }}
                   >
-                    <option value="All">All</option>
-                    <option value="Fibre">Fibre</option>
-                    <option value="LTE">LTE</option>
-                    <option value="PEO TV">PEO TV</option>
-                    <option value="Voice">Voice</option>
+                    <option value="All">{t('nav.allCategories', 'All')}</option>
+                    <option value="Fibre">{t('nav.fibre', 'Fibre')}</option>
+                    <option value="LTE">{t('nav.lte', 'LTE')}</option>
+                    <option value="PEO TV">{t('nav.peoTv', 'PEO TV')}</option>
+                    <option value="Voice">{t('nav.voice', 'Voice')}</option>
                   </select>
                   <button
                     type="button"
-                    aria-label="Close search"
+                    aria-label={t('nav.closeSearch', 'Close search')}
                     onClick={() => {
                       setSearchOpen(false);
                       setShowSuggestions(false);
@@ -374,13 +374,13 @@ export default function Navbar() {
                         </div>
                       </div>
                       <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0056a2', whiteSpace: 'nowrap' }}>
-                        Rs. {item.monthlyPrice.toLocaleString()} <span style={{ fontSize: '0.75rem', color: '#52627a', fontWeight: 500 }}>/mo</span>
+                        Rs. {item.monthlyPrice.toLocaleString()} <span style={{ fontSize: '0.75rem', color: '#52627a', fontWeight: 500 }}>{t('catalog.card.perMo', '/mo')}</span>
                       </div>
                     </div>
                   ))
                 ) : (
                   <div style={{ padding: '1rem', textAlign: 'center', color: '#52627a', fontSize: '0.85rem' }}>
-                    No matching packages found for "<strong>{searchQuery}</strong>"
+                    {t('nav.noMatchingPackages', 'No matching packages found for')} "<strong>{searchQuery}</strong>"
                   </div>
                 )}
               </div>
@@ -534,7 +534,7 @@ export default function Navbar() {
               className="hamburger-btn"
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-label={menuOpen ? t('nav.closeMenu', 'Close menu') : t('nav.openMenu', 'Open menu')}
               aria-expanded={menuOpen}
               style={{ cursor: 'pointer' }}
             >

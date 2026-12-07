@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FiMapPin, FiCheck, FiNavigation, FiCompass, FiZap, FiCrosshair, FiMaximize2, FiHome } from 'react-icons/fi';
 import LocationPickerModal from '../../components/form/LocationPickerModal';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
@@ -143,6 +144,7 @@ export default function CustomerInfoStep({
   stepNumber = 2,
   totalSteps = 7,
 }) {
+  const { t } = useTranslation();
   const { mobileNumber, selectedAccount, customerExists: verifiedCustomerExists } = useVerifiedContext();
   const customerExists = Boolean(verifiedCustomerExists || selectedAccount);
   const selectedProduct = selectedProductProp || formData.selectedProduct || formData.product || null;
@@ -453,13 +455,13 @@ export default function CustomerInfoStep({
       <WizardStepHeader
         stepNumber={stepNumber}
         totalSteps={totalSteps}
-        title="Service Location Selection"
-        description="Select your installation address, use a registered address, choose a map pin, or detect your current location."
+        title={t('wizards.newConnection.location.title', 'Service Location Selection')}
+        description={t('wizards.newConnection.location.description', 'Select your installation address, use a registered address, choose a map pin, or detect your current location.')}
       />
       {/* ── Location Option Selection Tiles for Existing Customer (Old vs New Location) ── */}
       <div style={{ marginBottom: '1.75rem' }}>
         <h4 style={{ fontSize: '1rem', fontWeight: 700, color: '#131f33', margin: '0 0 0.85rem 0' }}>
-          Choose Service Installation Option
+          {t('wizards.newConnection.location.chooseOption', 'Choose Service Installation Option')}
         </h4>
 
         <div style={{ display: 'grid', gridTemplateColumns: hasRegisteredAddress ? 'repeat(auto-fit, minmax(280px, 1fr))' : '1fr', gap: '1rem' }}>
@@ -480,7 +482,7 @@ export default function CustomerInfoStep({
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
                 <span style={{ fontWeight: 700, fontSize: '0.98rem', color: locationType === 'current' ? '#0056a2' : '#26344b', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <FiMapPin size={16} /> Old / Registered Service Location
+                  <FiMapPin size={16} /> {t('wizards.newConnection.location.registeredOption', 'Old / Registered Service Location')}
                 </span>
                 <input
                   type="radio"
@@ -512,7 +514,7 @@ export default function CustomerInfoStep({
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
               <span style={{ fontWeight: 700, fontSize: '0.98rem', color: locationType === 'new' ? '#0056a2' : '#26344b', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <FiNavigation size={16} /> New Installation Location
+                <FiNavigation size={16} /> {t('wizards.newConnection.location.newOption', 'New Installation Location')}
               </span>
               <input
                 type="radio"
@@ -523,7 +525,7 @@ export default function CustomerInfoStep({
               />
             </div>
             <p style={{ margin: 0, fontSize: '0.85rem', color: '#3b4a61', fontWeight: 500, lineHeight: 1.4 }}>
-              Specify a new installation location, select area code, pick on map, or use current location.
+              {t('wizards.newConnection.location.newOptionDesc', 'Specify a new installation location, select area code, pick on map, or use current location.')}
             </p>
           </div>
         </div>
@@ -563,14 +565,14 @@ export default function CustomerInfoStep({
               <FiCheck size={15} />
             </div>
             <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#131f33' }}>
-              Service will be installed at your registered account address:
+              {t('wizards.newConnection.location.installedAtRegistered', 'Service will be installed at your registered account address:')}
             </span>
           </div>
           <p style={{ margin: '0 0 0.4rem 2.1rem', fontSize: '0.98rem', fontWeight: 700, color: '#0056a2' }}>
             {formatAddressString(knownProfile.registeredAddress)}
           </p>
           <p style={{ margin: '0 0 0 2.1rem', fontSize: '0.78rem', color: '#52627a' }}>
-            To install at a different address, select &quot;New Installation Location&quot; above.
+            {t('wizards.newConnection.location.toInstallDifferent', 'To install at a different address, select "New Installation Location" above.')}
           </p>
         </motion.div>
       )}
@@ -626,10 +628,10 @@ export default function CustomerInfoStep({
                 </div>
                 <div>
                   <h5 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 700, color: '#131f33', lineHeight: 1.2 }}>
-                    Physical Installation Address
+                    {t('wizards.newConnection.location.physicalAddress', 'Physical Installation Address')}
                   </h5>
                   <p style={{ margin: 0, fontSize: '0.76rem', color: '#52627a' }}>
-                    Premises details for technician dispatch, wiring &amp; billing
+                    {t('wizards.newConnection.location.physicalAddressDesc', 'Premises details for technician dispatch, wiring & billing')}
                   </p>
                 </div>
               </div>
@@ -640,7 +642,7 @@ export default function CustomerInfoStep({
                   htmlFor="nc-address-line1"
                   style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: '#26344b', marginBottom: '0.35rem' }}
                 >
-                  Address Line 1 (House No. &amp; Street) <span style={{ color: '#b42318' }}>*</span>
+                  {t('wizards.newConnection.location.addressLine1Label', 'Address Line 1 (House No. & Street)')} <span style={{ color: '#b42318' }}>*</span>
                 </label>
                 <input
                   id="nc-address-line1"
@@ -672,7 +674,7 @@ export default function CustomerInfoStep({
                   htmlFor="nc-address-line2"
                   style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: '#26344b', marginBottom: '0.35rem' }}
                 >
-                  Address Line 2 (Apartment, Unit, Floor) <span style={{ color: '#52627a', fontWeight: 500 }}>(Optional)</span>
+                  {t('wizards.newConnection.location.addressLine2Label', 'Address Line 2 (Apartment, Unit, Floor)')} <span style={{ color: '#52627a', fontWeight: 500 }}>({t('common.optional', 'Optional')})</span>
                 </label>
                 <input
                   id="nc-address-line2"
@@ -703,7 +705,7 @@ export default function CustomerInfoStep({
                   htmlFor="nc-nearest-landmark"
                   style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: '#26344b', marginBottom: '0.35rem' }}
                 >
-                  Nearest Landmark <span style={{ color: '#52627a', fontWeight: 500 }}>(Optional)</span>
+                  {t('wizards.newConnection.location.landmarkLabel', 'Nearest Landmark')} <span style={{ color: '#52627a', fontWeight: 500 }}>({t('common.optional', 'Optional')})</span>
                 </label>
                 <input
                   id="nc-nearest-landmark"
@@ -739,10 +741,10 @@ export default function CustomerInfoStep({
                 }}
               >
                 <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#52627a', letterSpacing: '0.5px', marginBottom: '0.3rem' }}>
-                  Formatted Installation Address:
+                  {t('wizards.newConnection.location.formattedPreview', 'Formatted Installation Address:')}
                 </div>
                 <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0056a2', lineHeight: 1.4 }}>
-                  {formatAddressString(formData.installAddress) || formatAddressString(formData.address) || (formData.city ? `${formData.city}, Sri Lanka` : 'Fill address fields and select city on the right...')}
+                  {formatAddressString(formData.installAddress) || formatAddressString(formData.address) || (formData.city ? `${formData.city}, Sri Lanka` : t('wizards.newConnection.location.fillAddressHint', 'Fill address fields and select city on the right...'))}
                 </div>
               </div>
             </div>
@@ -775,10 +777,10 @@ export default function CustomerInfoStep({
                 </div>
                 <div>
                   <h5 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 700, color: '#131f33', lineHeight: 1.2 }}>
-                    Service Area &amp; Map Location
+                    {t('wizards.newConnection.location.serviceAreaTitle', 'Service Area & Map Location')}
                   </h5>
                   <p style={{ margin: 0, fontSize: '0.76rem', color: '#52627a' }}>
-                    Verify regional Fibre loop feasibility &amp; LTE coverage
+                    {t('wizards.newConnection.location.serviceAreaDesc', 'Verify regional Fibre loop feasibility & LTE coverage')}
                   </p>
                 </div>
               </div>
@@ -789,7 +791,7 @@ export default function CustomerInfoStep({
                   htmlFor="nc-city-select"
                   style={{ display: 'block', fontSize: '0.84rem', fontWeight: 700, color: '#26344b', marginBottom: '0.35rem' }}
                 >
-                  Select City / Region <span style={{ color: '#b42318' }}>*</span>
+                  {t('wizards.newConnection.location.selectCityLabel', 'Select City / Region')} <span style={{ color: '#b42318' }}>*</span>
                 </label>
                 <select
                   id="nc-city-select"
@@ -810,7 +812,7 @@ export default function CustomerInfoStep({
                   }}
                   required
                 >
-                  <option value="" disabled>Choose city or area</option>
+                  <option value="" disabled>{t('wizards.newConnection.location.chooseCityOption', 'Choose city or area')}</option>
                   {SRI_LANKA_CITY_POSTAL_DATA.map((item) => (
                     <option key={item.label} value={item.city}>
                       {item.label}
@@ -844,7 +846,7 @@ export default function CustomerInfoStep({
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.45rem', flexWrap: 'wrap', gap: '0.4rem' }}>
                   <label style={{ fontSize: '0.84rem', fontWeight: 700, color: '#26344b', margin: 0 }}>
-                    Pin Location on Map
+                    {t('wizards.newConnection.location.pinOnMap', 'Pin Location on Map')}
                   </label>
                   <div style={{ display: 'flex', gap: '0.45rem' }}>
                     <button
@@ -867,7 +869,7 @@ export default function CustomerInfoStep({
                       }}
                     >
                       <FiCrosshair size={12} />
-                      {detectingGps ? 'Locking GPS...' : 'Auto-Detect GPS'}
+                      {detectingGps ? t('wizards.newConnection.location.lockingGps', 'Locking GPS...') : t('wizards.newConnection.location.autoDetectGps', 'Auto-Detect GPS')}
                     </button>
                     <button
                       type="button"
@@ -888,7 +890,7 @@ export default function CustomerInfoStep({
                       }}
                     >
                       <FiMapPin size={12} />
-                      Pick on Map
+                      {t('wizards.newConnection.location.pickOnMap', 'Pick on Map')}
                     </button>
                   </div>
                 </div>
@@ -911,7 +913,7 @@ export default function CustomerInfoStep({
                         </div>
                         <div>
                           <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#0b5f3c', letterSpacing: '0.5px' }}>
-                            Exact GPS Coordinates Locked
+                            {t('wizards.newConnection.location.gpsLocked', 'Exact GPS Coordinates Locked')}
                           </span>
                           <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#131f33' }}>
                             {Number(formData.latitude).toFixed(5)}° N, {Number(formData.longitude).toFixed(5)}° E
@@ -937,7 +939,7 @@ export default function CustomerInfoStep({
                         }}
                       >
                         <FiMaximize2 size={11} />
-                        Adjust Pin
+                        {t('wizards.newConnection.location.adjustPin', 'Adjust Pin')}
                       </button>
                     </div>
 
@@ -1004,10 +1006,10 @@ export default function CustomerInfoStep({
                     </div>
                     <div>
                       <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#26344b' }}>
-                        No Map Coordinates Pinned Yet
+                        {t('wizards.newConnection.location.noCoordsYet', 'No Map Coordinates Pinned Yet')}
                       </div>
                       <div style={{ fontSize: '0.75rem', color: '#52627a', maxWidth: '300px', marginTop: '0.15rem' }}>
-                        Pin your exact spot on the map or use GPS to verify Fibre loop availability in the next step.
+                        {t('wizards.newConnection.location.noCoordsDesc', 'Pin your exact spot on the map or use GPS to verify Fibre loop availability in the next step.')}
                       </div>
                     </div>
                     <button
@@ -1028,7 +1030,7 @@ export default function CustomerInfoStep({
                       }}
                     >
                       <FiMapPin size={13} />
-                      Open Map Picker
+                      {t('wizards.newConnection.location.openMapPicker', 'Open Map Picker')}
                     </button>
                   </div>
                 )}

@@ -1,9 +1,11 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { FiXCircle, FiHome } from 'react-icons/fi';
 
 /** Shown when the customer cancels at the PayHere checkout. */
 export default function PaymentCancelPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   return (
@@ -44,11 +46,11 @@ export default function PaymentCancelPage() {
           <FiXCircle size={40} />
         </div>
 
-        <h2 style={{ marginBottom: '0.5rem' }}>Payment Cancelled</h2>
+        <h2 style={{ marginBottom: '0.5rem' }}>{t('paymentCancel.title', 'Payment Cancelled')}</h2>
         <p style={{ color: 'var(--grey-600)', marginBottom: '2rem', lineHeight: 1.6 }}>
-          Your payment was not completed. No charges have been made.
+          {t('paymentCancel.noCharges', 'Your payment was not completed. No charges have been made.')}
           <br />
-          You can go back and try again whenever you're ready.
+          {t('paymentCancel.tryAgain', "You can go back and try again whenever you're ready.")}
         </p>
 
         <button
@@ -58,7 +60,7 @@ export default function PaymentCancelPage() {
           style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 2rem' }}
         >
           <FiHome size={18} />
-          Back to Dashboard
+          {t('completion.backToDashboard', 'Back to Dashboard')}
         </button>
       </div>
     </div>

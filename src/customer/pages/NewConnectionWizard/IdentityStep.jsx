@@ -1,4 +1,5 @@
 import React, { forwardRef, useImperativeHandle, useRef, useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import {
   FiRefreshCw,
@@ -20,7 +21,14 @@ import {
 } from 'react-icons/fi';
 import IdentityCaptureField from '../../components/form/IdentityCaptureField';
 import WizardStepHeader from '../../components/wizard/WizardStepHeader';
-import { validateNIC, cleanNIC, parseSriLankanNIC, parseSriLankanAddress, isValidAddressText } from '../../../shared/utils/nicParser';
+import {
+  validateNIC,
+  cleanNIC,
+  parseSriLankanNIC,
+  parseSriLankanAddress,
+  isValidAddressText,
+  deriveGenderAndDOBFromNIC,
+} from '../../../shared/utils/nicParser';
 import { scanNIC } from '../../services/nicScanService';
 import api from '../../../shared/utils/api';
 import { getAuthUser, notifyAuthUpdated } from '../../../shared/utils/authSession';
@@ -42,6 +50,7 @@ const inputStyle = {
  * extracts NIC, name, date of birth, gender and service-address details.
  */
 const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSteps = 7 }, ref) => {
+  const { t } = useTranslation();
   const sanitize = (val) => (!val || typeof val !== 'string' || val.startsWith('NIC-') ? '' : val);
 
   const [nicInput, setNicInput] = useState(() => sanitize(formData.nic));
@@ -285,8 +294,8 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
         dob: formData.dob,
         gender: formData.gender,
         title: formData.title,
-        address: formData.nicAddress || formData.installAddress || formData.address,
-        addressLine1: formData.addressLine1 || formData.installAddress || formData.address,
+        address: formData.nicAddress || formData.address || '',
+        addressLine1: formData.addressLine1 || formData.installAddress || '',
         addressLine2: formData.addressLine2,
         city: formData.city,
         district: formData.district,
@@ -358,11 +367,19 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
       // 3. Date of Birth
       // 4. Gender
       // 5. Address
+      // Name extraction
+      const rawExtractedName = (r?.fullName || r?.nameFull || r?.name || '').trim();
+      const hasName = Boolean(rawExtractedName && rawExtractedName.length > 2 && rawExtractedName.toLowerCase() !== 'customer');
+      const currentName = (formData.nameFull && formData.nameFull.toLowerCase() !== 'customer') ? formData.nameFull : '';
+      const resolvedName = hasName ? rawExtractedName : currentName;
+
+      // Address extraction
+      const rawExtractedAddress = (r?.address || r?.nicAddress || '').trim();
+      const hasAddress = Boolean(rawExtractedAddress && (isValidAddressText(rawExtractedAddress) || r?.city || r?.district));
+
       const hasNic = Boolean(extractedNic || (validEnteredNic && (r?.success || activeFront)));
-      const hasName = Boolean(r?.fullName && r.fullName.trim().length > 2 && r.fullName.toLowerCase() !== 'customer');
       const hasDob = Boolean(resolvedDob);
       const hasGender = Boolean(resolvedGender);
-      const hasAddress = Boolean(r?.address && isValidAddressText(r.address));
 
       const coreFields = {
         'NIC Number': hasNic,
@@ -376,22 +393,38 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
       const missingCount = 5 - fetchedCount;
 
       // Prepare autofill details with whatever was extracted (never discard extracted data!)
-      const parsedAddress = parseSriLankanAddress(r?.address, r?.city, r?.district);
+      const parsedAddress = parseSriLankanAddress(rawExtractedAddress || r?.address, r?.city, r?.district);
       const isMismatch = Boolean(currentEnteredNic && extractedNic && currentEnteredNic !== extractedNic);
-      const validAddress = Boolean(isValidAddressText(parsedAddress?.addressLine1) || isValidAddressText(r?.address));
+      const validAddress = Boolean(hasAddress || isValidAddressText(parsedAddress?.addressLine1));
+      const hasExistingInstallAddress = Boolean(
+        formData.addressLine1 ||
+        formData.addressLine2 ||
+        formData.installAddress ||
+        formData.city
+      );
 
       const found = {
-        nameFull: (r?.fullName && r.fullName.toLowerCase() !== 'customer') ? r.fullName : (formData.nameFull || ''),
+        nameFull: resolvedName || formData.nameFull || '',
         nic: activeApplicantNic,
         dob: resolvedDob || formData.dob || '',
         gender: resolvedGender || formData.gender || '',
         title: r?.suggestedTitle || formData.title || (resolvedGender === 'Female' ? 'Ms.' : resolvedGender === 'Male' ? 'Mr.' : ''),
-        nicAddress: validAddress ? (r?.address || formData.nicAddress || '') : (formData.nicAddress || ''),
-        addressLine1: validAddress ? (parsedAddress?.addressLine1 || r?.address || formData.addressLine1 || '') : (formData.addressLine1 || ''),
-        addressLine2: validAddress ? (parsedAddress?.addressLine2 || formData.addressLine2 || '') : (formData.addressLine2 || ''),
-        city: (parsedAddress?.city && (isValidAddressText(parsedAddress.city) || validAddress)) ? parsedAddress.city : (formData.city || ''),
-        district: validAddress ? (parsedAddress?.district || formData.district || '') : (formData.district || ''),
-        postalCode: validAddress ? (parsedAddress?.postalCode || formData.postalCode || '') : (formData.postalCode || ''),
+        nicAddress: (validAddress && rawExtractedAddress) ? rawExtractedAddress : (formData.nicAddress || ''),
+        addressLine1: hasExistingInstallAddress
+          ? (formData.addressLine1 || '')
+          : (validAddress ? (parsedAddress?.addressLine1 || rawExtractedAddress || formData.addressLine1 || '') : (formData.addressLine1 || '')),
+        addressLine2: hasExistingInstallAddress
+          ? (formData.addressLine2 || '')
+          : (validAddress ? (parsedAddress?.addressLine2 || formData.addressLine2 || '') : (formData.addressLine2 || '')),
+        city: hasExistingInstallAddress
+          ? (formData.city || '')
+          : (parsedAddress?.city || r?.city || formData.city || ''),
+        district: hasExistingInstallAddress
+          ? (formData.district || '')
+          : (parsedAddress?.district || r?.district || formData.district || ''),
+        postalCode: hasExistingInstallAddress
+          ? (formData.postalCode || '')
+          : (parsedAddress?.postalCode || formData.postalCode || ''),
       };
 
       const exceptionFlags = [];
@@ -534,7 +567,8 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
           console.warn('Silent OCR DB sync notice:', err?.message);
         });
       }
-    } catch {
+    } catch (scanErr) {
+      console.error('[IdentityStep] OCR Scan exception:', scanErr);
       if (seq.current !== mySeq) return;
       setErrors((prev) => ({ ...prev, nicFront: undefined, nicBack: undefined }));
       setOcrState({ verified: false, error: null, manualReview: true });
@@ -682,8 +716,8 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
       <WizardStepHeader
         stepNumber={stepNumber}
         totalSteps={totalSteps}
-        title="NIC & Photo Verification"
-        description="Verify your National Identity Card number to check your status with SLT and complete identity verification."
+        title={t('wizards.newConnection.identity.title', 'NIC & Photo Verification')}
+        description={t('wizards.newConnection.identity.description', 'Verify your National Identity Card number to check your status with SLT and complete identity verification.')}
       />
 
       {/* ── Top NIC Verification Gateway ─────────────────────────── */}
@@ -915,7 +949,7 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
               boxShadow: 'var(--shadow-md)',
             }}
           >
-            {isScanning ? 'Extracting Details...' : 'Re-Scan NIC & Auto-Fill Details'}
+            {isScanning ? t('wizards.newConnection.identity.extracting', 'Extracting Details...') : t('wizards.newConnection.identity.rescanBtn', 'Re-Scan NIC & Auto-Fill Details')}
           </button>
         </div>
       )}
@@ -939,10 +973,10 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
             <FiCheckCircle size={22} color="#0f7a4d" />
             <div>
               <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#131f33' }}>
-                NIC Documents Waived
+                {t('wizards.newConnection.identity.waivedTitle', 'NIC Documents Waived')}
               </div>
               <div style={{ fontSize: '0.8rem', color: '#0b5f3c' }}>
-                Your National Identity Card copies are already verified and on file with SLT. Only a Live Selfie is required.
+                {t('wizards.newConnection.identity.waivedDesc', 'Your National Identity Card copies are already verified and on file with SLT. Only a Live Selfie is required.')}
               </div>
             </div>
           </div>
@@ -972,7 +1006,7 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
               </div>
             )}
             <IdentityCaptureField
-              label="NIC - Front Side"
+              label={t('wizards.newConnection.identity.nicFront', 'NIC - Front Side')}
               variant="document"
               required
               value={formData.nicFront}
@@ -980,13 +1014,13 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
               onChange={capture('nicFront', front, true)}
               style={{ marginBottom: 0 }}
               instructions={[
-                'Place the front of your NIC on a flat, dark surface or upload a clear photo',
-                'Keep all four corners inside the frame',
-                'Avoid glare so the number is readable',
+                t('wizards.newConnection.identity.nicFrontInst1', 'Place the front of your NIC on a flat, dark surface or upload a clear photo'),
+                t('wizards.newConnection.identity.nicFrontInst2', 'Keep all four corners inside the frame'),
+                t('wizards.newConnection.identity.nicFrontInst3', 'Avoid glare so the number is readable'),
               ]}
             />
             <IdentityCaptureField
-              label="NIC - Back Side"
+              label={t('wizards.newConnection.identity.nicBack', 'NIC - Back Side')}
               variant="document"
               required
               value={formData.nicBack}
@@ -994,8 +1028,8 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
               onChange={capture('nicBack', back, true)}
               style={{ marginBottom: 0 }}
               instructions={[
-                'Turn the card over and capture or upload the reverse side',
-                'Keep the whole card inside the frame',
+                t('wizards.newConnection.identity.nicBackInst1', 'Turn the card over and capture or upload the reverse side'),
+                t('wizards.newConnection.identity.nicBackInst2', 'Keep the whole card inside the frame'),
               ]}
             />
           </>
@@ -1004,7 +1038,7 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
         {/* Live Selfie (Col 1 of Row 2) */}
         <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
           <IdentityCaptureField
-            label="Live Selfie"
+            label={t('wizards.newConnection.identity.liveSelfie', 'Live Selfie')}
             variant="face"
             cameraOnly={false}
             required
@@ -1013,9 +1047,9 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
             onChange={capture('facePhoto', { current: null }, false)}
             style={{ marginBottom: 0, flex: 1 }}
             instructions={[
-              'Look straight at the camera to capture a live selfie',
-              'Centre your face in the oval guide',
-              'Ensure good lighting and avoid hats or sunglasses',
+              t('wizards.newConnection.identity.selfieInst1', 'Look straight at the camera to capture a live selfie'),
+              t('wizards.newConnection.identity.selfieInst2', 'Centre your face in the oval guide'),
+              t('wizards.newConnection.identity.selfieInst3', 'Ensure good lighting and avoid hats or sunglasses'),
             ]}
             footerContent={formData.facePhoto ? (
               <div
@@ -1032,10 +1066,10 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
                 <FiClock size={16} color="#0056a2" style={{ flexShrink: 0, marginTop: '0.15rem' }} />
                 <div>
                   <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#1e40af', marginBottom: '0.15rem' }}>
-                    Live Photo Captured — Queued for Manual Review
+                    {t('wizards.newConnection.identity.selfieCapturedTitle', 'Live Photo Captured — Queued for Manual Review')}
                   </div>
                   <div style={{ fontSize: '0.75rem', color: '#1a6cbd', lineHeight: 1.4 }}>
-                    Your selfie has been recorded. To safeguard your identity, an authorized SLT officer will cross-verify your live photo with your NIC image prior to service activation.
+                    {t('wizards.newConnection.identity.selfieCapturedDesc', 'Your selfie has been recorded. To safeguard your identity, an authorized SLT officer will cross-verify your live photo with your NIC image prior to service activation.')}
                   </div>
                 </div>
               </div>
@@ -1072,7 +1106,7 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
                   <FiUser size={16} />
                 </div>
                 <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: '#131f33' }}>
-                  Details from your NIC
+                  {t('wizards.newConnection.identity.detailsHeading', 'Details from your NIC')}
                 </h4>
               </div>
               <span
@@ -1086,25 +1120,25 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
                   border: '1px solid var(--grey-200)',
                 }}
               >
-                Auto-extracted
+                {t('wizards.newConnection.identity.autoExtracted', 'Auto-extracted')}
               </span>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.75rem' }}>
               <div style={{ gridColumn: 'span 2' }}>
-                {text('nameFull', 'Full Name')}
+                {text('nameFull', t('wizard.review.fullName', 'Full Name'))}
               </div>
               <div>
-                {text('nic', 'NIC Number')}
+                {text('nic', t('wizard.review.nicNumber', 'NIC Number'))}
               </div>
               <div>
-                {text('gender', 'Gender')}
+                {text('gender', t('wizard.review.gender', 'Gender'))}
               </div>
               <div style={{ gridColumn: 'span 2' }}>
-                {text('dob', 'Date of Birth', 'date')}
+                {text('dob', t('wizard.review.dob', 'Date of Birth'), 'date')}
               </div>
               <div style={{ gridColumn: 'span 2' }}>
-                {text('nicAddress', 'Address (as on NIC)')}
+                {text('nicAddress', t('wizards.newConnection.identity.addressOnNic', 'Address (as on NIC)'))}
               </div>
             </div>
           </div>
@@ -1120,7 +1154,7 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
             }}
           >
             <FiInfo size={14} color="#1a6cbd" style={{ flexShrink: 0 }} />
-            <span>Details auto-populated from NIC OCR. Review and edit if needed.</span>
+            <span>{t('wizards.newConnection.identity.ocrHint', 'Details auto-populated from NIC OCR. Review and edit if needed.')}</span>
           </div>
         </div>
       </div>
