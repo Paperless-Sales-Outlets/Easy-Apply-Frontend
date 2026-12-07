@@ -935,7 +935,7 @@
 .login-brand-title {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 0;
   line-height: 1;
 }
 

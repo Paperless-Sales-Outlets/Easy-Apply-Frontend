@@ -30,7 +30,7 @@ import {
   deriveGenderAndDOBFromNIC,
 } from '../../../shared/utils/nicParser';
 import { scanNIC } from '../../services/nicScanService';
-import api from '../../../shared/utils/api';
+import { getCustomerProfileByNic, syncCustomerOcr } from '../../services/draftService';
 import { getAuthUser, notifyAuthUpdated } from '../../../shared/utils/authSession';
 
 const inputStyle = {
@@ -52,10 +52,15 @@ const inputStyle = {
 const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSteps = 7 }, ref) => {
   const { t } = useTranslation();
   const sanitize = (val) => (!val || typeof val !== 'string' || val.startsWith('NIC-') ? '' : val);
+  const hasVerifiedFormNic = Boolean(
+    formData.nicVerified && validateNIC(cleanNIC(sanitize(formData.nic))).valid
+  );
 
   const [nicInput, setNicInput] = useState(() => sanitize(formData.nic));
-  const [isExistingCustomer, setIsExistingCustomer] = useState(false);
-  const [nicVerified, setNicVerified] = useState(false);
+  const [isExistingCustomer, setIsExistingCustomer] = useState(
+    () => Boolean(formData.isExistingCustomer === true && hasVerifiedFormNic)
+  );
+  const [nicVerified, setNicVerified] = useState(() => hasVerifiedFormNic);
   const [isVerifyingNic, setIsVerifyingNic] = useState(false);
   const [verifyMessage, setVerifyMessage] = useState(null);
   const [missingDocsModal, setMissingDocsModal] = useState({
@@ -81,6 +86,17 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
       setNicInput(cleanInitial);
     }
   }, [formData.nic, nicInput]);
+
+  // Keep local verification flags synced if restored from a verified server draft
+  useEffect(() => {
+    const clean = cleanNIC(sanitize(formData.nic));
+    if (formData.nicVerified && validateNIC(clean).valid && clean === cleanNIC(sanitize(nicInput))) {
+      setNicVerified(true);
+      if (formData.isExistingCustomer === true) {
+        setIsExistingCustomer(true);
+      }
+    }
+  }, [formData.nicVerified, formData.isExistingCustomer, formData.nic, nicInput]);
 
   // Close modal on Escape key press
   useEffect(() => {
@@ -113,7 +129,7 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
     setVerifyMessage(null);
 
     try {
-      const res = await api.get('/customers/profile', { params: { nic: clean } });
+      const res = await getCustomerProfileByNic(clean);
       const cust = res.data?.customer;
       const custNic = cust?.NIC || cust?.nic || '';
       const isGenuine = cust && !custNic.startsWith('NIC-') && (cust.name !== 'Customer' || cust.addressLine1 || cust.phone);
@@ -253,6 +269,9 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
       if (!nicCheck.valid) {
         e.nic = nicCheck.message || 'Enter a valid NIC number';
         e.nicInput = nicCheck.message || 'Enter a valid NIC number';
+      } else if (!nicVerified) {
+        e.nic = 'Please verify your NIC before uploading documents.';
+        e.nicInput = 'Please verify your NIC before uploading documents.';
       }
       if (!formData.nameFull?.trim()) {
         e.nameFull = 'Full name is required';
@@ -287,7 +306,7 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
         exceptionFlags.push('MANUAL_ENTRY_ADMIN_REVIEW');
       }
 
-      api.post('/customers/sync-ocr', {
+      syncCustomerOcr({
         phone,
         name: formData.nameFull,
         nic: activeNic,
@@ -540,7 +559,7 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
       // Persist to backend DB sync
       const phone = formData.mobileNumber || getAuthUser()?.phone || localStorage.getItem('verifiedPhone') || '';
       if (phone || found.nic) {
-        api.post('/customers/sync-ocr', {
+        syncCustomerOcr({
           phone,
           name: found.nameFull || formData.nameFull,
           nic: found.nic || formData.nic,
@@ -582,6 +601,10 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
   };
 
   const capture = (field, ref_, scanAfter) => (v) => {
+    if (v && !nicVerified) {
+      toast.error('Please verify your NIC before uploading documents.');
+      return;
+    }
     ref_.current = v;
     setFields({ [field]: v });
     setErrors((e) => {
@@ -682,6 +705,8 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
                 setIsExistingCustomer(false);
                 setNicVerified(false);
                 setVerifyMessage(null);
+                updates.nicVerified = false;
+                updates.isExistingCustomer = false;
                 const parsed = parseSriLankanNIC(cleanNIC(val));
                 if (parsed?.isValid) {
                   if (parsed.dob && !formData.dob) updates.dob = parsed.dob;
@@ -766,7 +791,7 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
               onChange={(e) => {
                 const val = e.target.value.toUpperCase();
                 setNicInput(val);
-                setFields({ nic: val });
+                setFields({ nic: val, nicVerified: false, isExistingCustomer: false });
                 setIsExistingCustomer(false);
                 setNicVerified(false);
                 setVerifyMessage(null);
@@ -933,7 +958,7 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
           <button
             type="button"
             onClick={() => scan()}
-            disabled={isScanning}
+            disabled={isScanning || !nicVerified}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -945,7 +970,8 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
               padding: '0.65rem 1.25rem',
               fontSize: '0.88rem',
               fontWeight: 700,
-              cursor: isScanning ? 'wait' : 'pointer',
+              cursor: isScanning ? 'wait' : !nicVerified ? 'not-allowed' : 'pointer',
+              opacity: !nicVerified ? 0.6 : 1,
               boxShadow: 'var(--shadow-md)',
             }}
           >
@@ -956,6 +982,27 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
 
       {/* ── Responsive 2x2 Identity & Verification Grid ──────────── */}
       <div className="kyc-grid-2x2" id="nic-upload-section">
+        {!nicVerified && (
+          <div
+            role="alert"
+            className="kyc-grid-full"
+            style={{
+              padding: '0.9rem 1.1rem',
+              backgroundColor: '#fffbeb',
+              border: '1.5px solid #fcd34d',
+              borderRadius: 'var(--radius-lg)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.7rem',
+              color: '#92400e',
+              fontSize: '0.88rem',
+              fontWeight: 700,
+            }}
+          >
+            <FiAlertCircle size={19} color="#b45309" style={{ flexShrink: 0 }} />
+            <span>Please verify your NIC before uploading documents.</span>
+          </div>
+        )}
         {isExistingCustomer ? (
           /* If Existing Customer with documents verified: Hide NIC uploads and display waived notice */
           <div
@@ -1009,6 +1056,8 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
               label={t('wizards.newConnection.identity.nicFront', 'NIC - Front Side')}
               variant="document"
               required
+              disabled={!nicVerified}
+              disabledMessage="Please verify your NIC before uploading documents."
               value={formData.nicFront}
               error={errors.nicFront}
               onChange={capture('nicFront', front, true)}
@@ -1023,6 +1072,8 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
               label={t('wizards.newConnection.identity.nicBack', 'NIC - Back Side')}
               variant="document"
               required
+              disabled={!nicVerified}
+              disabledMessage="Please verify your NIC before uploading documents."
               value={formData.nicBack}
               error={errors.nicBack}
               onChange={capture('nicBack', back, true)}
@@ -1042,6 +1093,8 @@ const IdentityStep = forwardRef(({ formData, setFields, stepNumber = 3, totalSte
             variant="face"
             cameraOnly={false}
             required
+            disabled={!nicVerified}
+            disabledMessage="Please verify your NIC before uploading documents."
             value={formData.facePhoto}
             error={errors.facePhoto}
             onChange={capture('facePhoto', { current: null }, false)}

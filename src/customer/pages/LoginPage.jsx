@@ -666,8 +666,6 @@ export default function LoginPage() {
 
               <div className="login-sidebar-footer">
                 <span>{t('login.officialPortal', 'SLTMobitel Official Portal')}</span>
-                <span>•</span>
-                <span>{t('login.encrypted', '256-bit Encrypted')}</span>
               </div>
             </div>
           </div>
