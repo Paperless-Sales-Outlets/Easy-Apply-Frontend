@@ -9411,18 +9411,11 @@ span.alog-caret { cursor: inherit; }
   font-family: var(--font-body);
   font-size: 0.84rem;
   font-weight: 600;
-<<<<<<< HEAD
   color: #ffffff;
   background: linear-gradient(135deg, rgba(15, 87, 168, 0.28) 0%, rgba(11, 45, 91, 0.45) 100%);
   border: 1px solid rgba(120, 185, 255, 0.35);
   border-radius: 11px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-=======
-  color: rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 9px;
->>>>>>> origin/feature/db-update
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   text-decoration: none;
@@ -9432,7 +9425,6 @@ span.alog-caret { cursor: inherit; }
 
 /* Sits on the navy sidebar, so it uses light text like the rest of the footer */
 .admin-passkey-manage-btn:hover {
-<<<<<<< HEAD
   background: linear-gradient(135deg, rgba(15, 87, 168, 0.48) 0%, rgba(20, 105, 200, 0.3) 100%);
   border-color: rgba(87, 181, 49, 0.75);
   color: #ffffff;
@@ -9507,11 +9499,6 @@ span.alog-caret { cursor: inherit; }
   color: #bbf7d0;
   background: rgba(87, 181, 49, 0.32);
   border-color: rgba(87, 181, 49, 0.65);
-=======
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(87, 181, 49, 0.6);
-  color: #fff;
->>>>>>> origin/feature/db-update
 }
 .admin-passkey-manage-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
