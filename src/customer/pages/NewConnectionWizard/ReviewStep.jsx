@@ -56,7 +56,7 @@ export default function ReviewStep({ formData, selectedProduct, goTo, onEditCart
         <Row label="Installation Fee" value={fee === 0 ? 'Free (Promotion)' : `Rs. ${fee.toLocaleString()}`} />
       </Section>
 
-      <Section title="Installation Location" onEdit={() => goTo('location')}>
+      <Section title="Installation address" onEdit={() => goTo('location')}>
         <Row label="Full Address" value={formData.installAddress || formData.address} />
         {formData.addressLine1 && <Row label="Address Line 1" value={formData.addressLine1} />}
         {formData.addressLine2 && <Row label="Address Line 2" value={formData.addressLine2} />}

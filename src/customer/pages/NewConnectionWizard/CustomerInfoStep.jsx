@@ -1,5 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { FiMapPin, FiCheck, FiNavigation, FiCompass, FiZap, FiCrosshair, FiMaximize2, FiHome } from 'react-icons/fi';
+import React, { useState, useEffect, useMemo } from 'react';
+import { FiMapPin, FiCheck, FiNavigation, FiCompass, FiZap, FiCrosshair, FiMaximize2, FiHome, FiAlertTriangle } from 'react-icons/fi';
+import {
+  ADDRESS_CHECK_DELAY_MS,
+  checkAddressInCity,
+  getAddressPinStatus,
+  getPinCityStatus,
+  makeAddressCheckKey,
+} from '../../../shared/utils/cityAddressCheck';
 import LocationPickerModal from '../../components/form/LocationPickerModal';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -355,12 +362,15 @@ export default function CustomerInfoStep({
         city: cityName,
         postalCode: match?.postalCode || '',
       });
+      // Keep the customer's own map pin; use the city centre only when there is none.
+      const pin = formData.gpsCoordinates;
+      const hasPin = pin && typeof pin.lat === 'number' && typeof pin.lng === 'number';
       const updates = {
         city: cityName,
         district: match?.district || '',
         postalCode: match?.postalCode || '',
-        latitude: match?.lat || null,
-        longitude: match?.lng || null,
+        latitude: hasPin ? pin.lat : match?.lat || null,
+        longitude: hasPin ? pin.lng : match?.lng || null,
         areaCode: match?.areaCode || formData.areaCode || '',
         installAddress: full,
         address: full,
@@ -399,25 +409,28 @@ export default function CustomerInfoStep({
       updates.longitude = coords.lng;
       updates.gpsCoordinates = coords;
 
-      // Reverse synchronize: detect closest city/area from map coordinates
-      const { closest, distanceDeg } = findClosestCity(coords.lat, coords.lng);
-      if (closest && distanceDeg < 0.45) {
-        updates.city = closest.city;
-        updates.district = closest.district;
-        updates.postalCode = closest.postalCode;
-        if (closest.areaCode) updates.areaCode = closest.areaCode;
-      } else if (details?.city) {
-        // Fallback: match by city/suburb text from reverse geocode
-        const nameMatch = SRI_LANKA_CITY_POSTAL_DATA.find(
-          (c) =>
-            c.city.toLowerCase().includes(details.city.toLowerCase()) ||
-            details.city.toLowerCase().includes(c.city.toLowerCase())
-        );
-        if (nameMatch) {
-          updates.city = nameMatch.city;
-          updates.district = nameMatch.district;
-          updates.postalCode = nameMatch.postalCode;
-          if (nameMatch.areaCode) updates.areaCode = nameMatch.areaCode;
+      // Fill in the city from the pin only when none is selected yet. A selected
+      // city is never changed silently: a pin outside it shows a warning instead.
+      if (!formData.city) {
+        const { closest, distanceDeg } = findClosestCity(coords.lat, coords.lng);
+        if (closest && distanceDeg < 0.45) {
+          updates.city = closest.city;
+          updates.district = closest.district;
+          updates.postalCode = closest.postalCode;
+          if (closest.areaCode) updates.areaCode = closest.areaCode;
+        } else if (details?.city) {
+          // Fallback: match by city/suburb text from reverse geocode
+          const nameMatch = SRI_LANKA_CITY_POSTAL_DATA.find(
+            (c) =>
+              c.city.toLowerCase().includes(details.city.toLowerCase()) ||
+              details.city.toLowerCase().includes(c.city.toLowerCase())
+          );
+          if (nameMatch) {
+            updates.city = nameMatch.city;
+            updates.district = nameMatch.district;
+            updates.postalCode = nameMatch.postalCode;
+            if (nameMatch.areaCode) updates.areaCode = nameMatch.areaCode;
+          }
         }
       }
     }
@@ -448,18 +461,74 @@ export default function CustomerInfoStep({
     }
   };
 
+  // ── Is the installation address inside the selected city? ──
+  const selectedCityData = SRI_LANKA_CITY_POSTAL_DATA.find((c) => c.city === formData.city) || null;
+  const addressCheckKey = makeAddressCheckKey(formData.addressLine1, formData.addressLine2, formData.city);
+  const addressCheck =
+    formData.addressCityCheck && formData.addressCityCheck.key === addressCheckKey ? formData.addressCityCheck : null;
+  const pinCheck = getPinCityStatus(formData.gpsCoordinates, selectedCityData, SRI_LANKA_CITY_POSTAL_DATA);
+  // Do the typed address and the map pin point to the same place?
+  const addressPinCheck = getAddressPinStatus(addressCheck?.point, formData.gpsCoordinates);
+
+  // Look the typed address up shortly after the customer stops typing, and
+  // again whenever the address or the city changes.
+  useEffect(() => {
+    if (!setFields || locationType !== 'new') return undefined;
+    const line1 = (formData.addressLine1 || '').trim();
+    if (!selectedCityData || line1.length < 3) {
+      if (formData.addressCityCheck) setFields({ addressCityCheck: null });
+      return undefined;
+    }
+    // Already answered for exactly this address and city.
+    if (addressCheck && addressCheck.status !== 'checking') return undefined;
+
+    setFields({ addressCityCheck: { key: addressCheckKey, status: 'checking' } });
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      let result;
+      try {
+        result = await checkAddressInCity({
+          addressLine1: formData.addressLine1,
+          addressLine2: formData.addressLine2,
+          selectedCity: selectedCityData,
+          cities: SRI_LANKA_CITY_POSTAL_DATA,
+        });
+      } catch {
+        result = { status: 'unverified' };
+      }
+      if (!cancelled) setFields({ addressCityCheck: { key: addressCheckKey, ...result } });
+    }, ADDRESS_CHECK_DELAY_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+    // Runs only when the address text, the city or the location option changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addressCheckKey, locationType]);
+
+  // Open the map picker on the customer's pin, else on the selected city.
+  const pinLat = formData.gpsCoordinates?.lat;
+  const pinLng = formData.gpsCoordinates?.lng;
+  const mapStartCenter = useMemo(() => {
+    if (typeof pinLat === 'number' && typeof pinLng === 'number') return { lat: pinLat, lng: pinLng };
+    if (selectedCityData) return { lat: selectedCityData.lat, lng: selectedCityData.lng };
+    return null;
+  }, [pinLat, pinLng, selectedCityData]);
+
+  const changeCityTo = (cityName) => handleCitySelect({ target: { value: cityName } });
+
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
       <WizardStepHeader
         stepNumber={stepNumber}
         totalSteps={totalSteps}
-        title="Service Location Selection"
-        description="Select your installation address, use a registered address, choose a map pin, or detect your current location."
+        title="Installation address"
+        description="Use your registered address or enter a new one, then pin it on the map."
       />
       {/* ── Location Option Selection Tiles for Existing Customer (Old vs New Location) ── */}
       <div style={{ marginBottom: '1.75rem' }}>
         <h4 style={{ fontSize: '1rem', fontWeight: 700, color: '#131f33', margin: '0 0 0.85rem 0' }}>
-          Choose Service Installation Option
+          Where should we install the service?
         </h4>
 
         <div style={{ display: 'grid', gridTemplateColumns: hasRegisteredAddress ? 'repeat(auto-fit, minmax(280px, 1fr))' : '1fr', gap: '1rem' }}>
@@ -480,7 +549,7 @@ export default function CustomerInfoStep({
             >
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
                 <span style={{ fontWeight: 700, fontSize: '0.98rem', color: locationType === 'current' ? '#0056a2' : '#26344b', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <FiMapPin size={16} /> Old / Registered Service Location
+                  <FiMapPin size={16} /> Registered address
                 </span>
                 <input
                   type="radio"
@@ -512,7 +581,7 @@ export default function CustomerInfoStep({
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
               <span style={{ fontWeight: 700, fontSize: '0.98rem', color: locationType === 'new' ? '#0056a2' : '#26344b', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <FiNavigation size={16} /> New Installation Location
+                <FiNavigation size={16} /> New address
               </span>
               <input
                 type="radio"
@@ -523,7 +592,7 @@ export default function CustomerInfoStep({
               />
             </div>
             <p style={{ margin: 0, fontSize: '0.85rem', color: '#3b4a61', fontWeight: 500, lineHeight: 1.4 }}>
-              Specify a new installation location, select area code, pick on map, or use current location.
+              Enter a new address and pin it on the map.
             </p>
           </div>
         </div>
@@ -570,7 +639,7 @@ export default function CustomerInfoStep({
             {formatAddressString(knownProfile.registeredAddress)}
           </p>
           <p style={{ margin: '0 0 0 2.1rem', fontSize: '0.78rem', color: '#52627a' }}>
-            To install at a different address, select &quot;New Installation Location&quot; above.
+            To install at a different address, select &quot;New address&quot; above.
           </p>
         </motion.div>
       )}
@@ -598,7 +667,7 @@ export default function CustomerInfoStep({
               alignItems: 'start',
             }}
           >
-            {/* ──── LEFT COLUMN: Standard Physical Installation Address ──── */}
+            {/* ──── LEFT COLUMN: Installation address ──── */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div
                 style={{
@@ -626,7 +695,7 @@ export default function CustomerInfoStep({
                 </div>
                 <div>
                   <h5 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 700, color: '#131f33', lineHeight: 1.2 }}>
-                    Physical Installation Address
+                    Installation address
                   </h5>
                   <p style={{ margin: 0, fontSize: '0.76rem', color: '#52627a' }}>
                     Premises details for technician dispatch, wiring &amp; billing
@@ -728,6 +797,66 @@ export default function CustomerInfoStep({
                 />
               </div>
 
+              {/* Does the typed address lie in the selected city? */}
+              {addressCheck && selectedCityData && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  style={checkNoticeStyle(
+                    addressCheck.status === 'unverified' && pinCheck.status === 'inside' ? 'match' : addressCheck.status
+                  )}
+                >
+                  {addressCheck.status === 'checking' && (
+                    <span>Checking that this address is in {selectedCityData.city}…</span>
+                  )}
+                  {addressCheck.status === 'match' && (
+                    <>
+                      <FiCheck size={14} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
+                      <span>Address verified in <strong>{selectedCityData.city}</strong>.</span>
+                    </>
+                  )}
+                  {addressCheck.status === 'mismatch' && (
+                    <>
+                      <FiAlertTriangle size={14} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
+                      <span>
+                        This address appears to be in{' '}
+                        <strong>{addressCheck.foundCity || addressCheck.foundPlace || 'another area'}</strong>, not{' '}
+                        <strong>{selectedCityData.city}</strong>. Correct the address or change the city.
+                        {addressCheck.foundCity && (
+                          <button type="button" onClick={() => changeCityTo(addressCheck.foundCity)} style={checkActionStyle}>
+                            Change city to {addressCheck.foundCity}
+                          </button>
+                        )}
+                      </span>
+                    </>
+                  )}
+                  {addressCheck.status === 'unverified' && (
+                    <>
+                      <FiAlertTriangle size={14} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
+                      <span>
+                        {pinCheck.status === 'inside'
+                          ? <>We couldn&apos;t find this address on the map, but your pin is in <strong>{selectedCityData.city}</strong>.</>
+                          : <>We couldn&apos;t verify this address is in <strong>{selectedCityData.city}</strong>. Please pin your location on the map.</>}
+                      </span>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Does the map pin sit on the typed address? */}
+              {addressCheck?.status === 'match' && addressPinCheck.status === 'far' && (
+                <div role="status" aria-live="polite" style={checkNoticeStyle('mismatch')}>
+                  <FiAlertTriangle size={14} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
+                  <span>
+                    Your address and map pin are about <strong>{addressPinCheck.distanceKm.toFixed(1)} km</strong> apart.
+                    Move the pin to your premises or correct the address.
+                    <button type="button" onClick={() => setIsMapModalOpen(true)} style={checkActionStyle}>
+                      Move pin
+                    </button>
+                  </span>
+                </div>
+              )}
+
               {/* Formatted Address Live Preview Card */}
               <div
                 style={{
@@ -739,7 +868,7 @@ export default function CustomerInfoStep({
                 }}
               >
                 <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#52627a', letterSpacing: '0.5px', marginBottom: '0.3rem' }}>
-                  Formatted Installation Address:
+                  Full address:
                 </div>
                 <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0056a2', lineHeight: 1.4 }}>
                   {formatAddressString(formData.installAddress) || formatAddressString(formData.address) || (formData.city ? `${formData.city}, Sri Lanka` : 'Fill address fields and select city on the right...')}
@@ -747,7 +876,7 @@ export default function CustomerInfoStep({
               </div>
             </div>
 
-            {/* ──── RIGHT COLUMN: Service Area & Map Verification ──── */}
+            {/* ──── RIGHT COLUMN: City & map pin ──── */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <div
                 style={{
@@ -775,10 +904,10 @@ export default function CustomerInfoStep({
                 </div>
                 <div>
                   <h5 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 700, color: '#131f33', lineHeight: 1.2 }}>
-                    Service Area &amp; Map Location
+                    City &amp; map pin
                   </h5>
                   <p style={{ margin: 0, fontSize: '0.76rem', color: '#52627a' }}>
-                    Verify regional Fibre loop feasibility &amp; LTE coverage
+                    Used to check fibre and LTE coverage
                   </p>
                 </div>
               </div>
@@ -844,7 +973,7 @@ export default function CustomerInfoStep({
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.45rem', flexWrap: 'wrap', gap: '0.4rem' }}>
                   <label style={{ fontSize: '0.84rem', fontWeight: 700, color: '#26344b', margin: 0 }}>
-                    Pin Location on Map
+                    Your exact spot
                   </label>
                   <div style={{ display: 'flex', gap: '0.45rem' }}>
                     <button
@@ -867,7 +996,7 @@ export default function CustomerInfoStep({
                       }}
                     >
                       <FiCrosshair size={12} />
-                      {detectingGps ? 'Locking GPS...' : 'Auto-Detect GPS'}
+                      {detectingGps ? 'Locating...' : 'Use my location'}
                     </button>
                     <button
                       type="button"
@@ -888,10 +1017,27 @@ export default function CustomerInfoStep({
                       }}
                     >
                       <FiMapPin size={12} />
-                      Pick on Map
+                      Pin on map
                     </button>
                   </div>
                 </div>
+
+                {/* A pin outside the selected city */}
+                {pinCheck.status === 'outside' && selectedCityData && (
+                  <div role="alert" style={{ ...checkNoticeStyle('mismatch'), marginTop: 0, marginBottom: '0.6rem' }}>
+                    <FiAlertTriangle size={14} style={{ flexShrink: 0, marginTop: '0.1rem' }} />
+                    <span>
+                      Your map pin is outside <strong>{selectedCityData.city}</strong>
+                      {pinCheck.suggestedCity ? <> (it looks like <strong>{pinCheck.suggestedCity}</strong>)</> : null}.
+                      Move the pin or change the city.
+                      {pinCheck.suggestedCity && (
+                        <button type="button" onClick={() => changeCityTo(pinCheck.suggestedCity)} style={checkActionStyle}>
+                          Change city to {pinCheck.suggestedCity}
+                        </button>
+                      )}
+                    </span>
+                  </div>
+                )}
 
                 {/* GPS Locked Confirmation Box & Mini Map Preview */}
                 {formData.latitude && formData.longitude ? (
@@ -911,7 +1057,7 @@ export default function CustomerInfoStep({
                         </div>
                         <div>
                           <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#0b5f3c', letterSpacing: '0.5px' }}>
-                            Exact GPS Coordinates Locked
+                            Pin saved
                           </span>
                           <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#131f33' }}>
                             {Number(formData.latitude).toFixed(5)}° N, {Number(formData.longitude).toFixed(5)}° E
@@ -937,7 +1083,7 @@ export default function CustomerInfoStep({
                         }}
                       >
                         <FiMaximize2 size={11} />
-                        Adjust Pin
+                        Move pin
                       </button>
                     </div>
 
@@ -970,7 +1116,7 @@ export default function CustomerInfoStep({
                           backdropFilter: 'blur(4px)',
                         }}
                       >
-                        📍 Pinned Installation Spot
+                        Your pin
                       </div>
                     </div>
                   </div>
@@ -1004,10 +1150,10 @@ export default function CustomerInfoStep({
                     </div>
                     <div>
                       <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#26344b' }}>
-                        No Map Coordinates Pinned Yet
+                        No pin yet
                       </div>
                       <div style={{ fontSize: '0.75rem', color: '#52627a', maxWidth: '300px', marginTop: '0.15rem' }}>
-                        Pin your exact spot on the map or use GPS to verify Fibre loop availability in the next step.
+                        Pin your exact spot so we can check fibre availability in the next step.
                       </div>
                     </div>
                     <button
@@ -1028,7 +1174,7 @@ export default function CustomerInfoStep({
                       }}
                     >
                       <FiMapPin size={13} />
-                      Open Map Picker
+                      Pin on map
                     </button>
                   </div>
                 )}
@@ -1038,12 +1184,16 @@ export default function CustomerInfoStep({
         </motion.div>
       )}
 
-      {/* Standalone map modal for exact installation location */}
+      {/* Map modal for pinning the installation address */}
       <LocationPickerModal
         isOpen={isMapModalOpen}
         onClose={() => setIsMapModalOpen(false)}
         onSelectAddress={handleLocationSelect}
         initialAddress={formData.installAddress || formData.address}
+        initialCenter={mapStartCenter}
+        selectedCity={locationType === 'new' ? selectedCityData : null}
+        cities={SRI_LANKA_CITY_POSTAL_DATA}
+        onChangeCity={changeCityTo}
       />
 
       {/* Contact email for billing and updates, from the verified session */}
@@ -1056,3 +1206,40 @@ export default function CustomerInfoStep({
     </motion.div>
   );
 }
+
+// Colours for the address / pin check messages: green verified, red wrong city,
+// amber could not verify, grey still checking.
+const CHECK_TONES = {
+  match: { backgroundColor: '#f1faf1', border: '1px solid #c9ebc8', color: '#0f7a4d' },
+  mismatch: { backgroundColor: '#fef3f2', border: '1px solid #fecdca', color: '#b42318' },
+  unverified: { backgroundColor: '#fff8e8', border: '1px solid #f4d58f', color: '#93560a' },
+  checking: { backgroundColor: 'var(--grey-50)', border: '1px solid var(--grey-200)', color: '#52627a' },
+};
+
+function checkNoticeStyle(status) {
+  return {
+    ...(CHECK_TONES[status] || CHECK_TONES.checking),
+    marginTop: '-0.25rem',
+    padding: '0.55rem 0.8rem',
+    borderRadius: 'var(--radius)',
+    fontSize: '0.8rem',
+    fontWeight: 600,
+    lineHeight: 1.45,
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: '0.45rem',
+  };
+}
+
+const checkActionStyle = {
+  display: 'block',
+  marginTop: '0.4rem',
+  backgroundColor: 'var(--paper)',
+  border: '1px solid currentColor',
+  color: 'inherit',
+  padding: '0.25rem 0.6rem',
+  borderRadius: 'var(--radius)',
+  fontSize: '0.76rem',
+  fontWeight: 700,
+  cursor: 'pointer',
+};
