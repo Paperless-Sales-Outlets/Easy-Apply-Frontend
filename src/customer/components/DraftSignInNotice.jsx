@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { FiLock } from 'react-icons/fi';
 
 /**
@@ -10,6 +11,7 @@ import { FiLock } from 'react-icons/fi';
  * the customer has verified their number again.
  */
 export default function DraftSignInNotice({ message }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -42,7 +44,7 @@ export default function DraftSignInNotice({ message }) {
         onClick={signInAgain}
         style={{ fontWeight: 700, fontSize: '0.88rem', padding: '0.5rem 1.1rem', borderRadius: 'var(--radius)' }}
       >
-        Sign in again
+        {t('draft.signInAgain', 'Sign in again')}
       </button>
     </div>
   );

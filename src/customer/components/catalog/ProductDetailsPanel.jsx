@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import {
   FiHeart,
@@ -39,6 +40,7 @@ export default function ProductDetailsPanel({
   onAddToCart,
   onClose,
 }) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState('Overview');
 
   useEffect(() => {
@@ -208,7 +210,7 @@ export default function ProductDetailsPanel({
                 {name}
               </div>
               <div style={{ fontSize: '0.85rem', opacity: 0.85, fontWeight: 600, marginTop: '0.25rem' }}>
-                {category} Service
+                {t('productDetails.serviceLabel', { category, defaultValue: `${category} Service` })}
               </div>
             </div>
 
@@ -227,19 +229,19 @@ export default function ProductDetailsPanel({
             >
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <FiActivity size={16} />
-                <span style={{ fontSize: '0.75rem', marginTop: '0.2rem', fontWeight: 700 }}>High Quality</span>
+                <span style={{ fontSize: '0.75rem', marginTop: '0.2rem', fontWeight: 700 }}>{t('productDetails.highQuality', 'High Quality')}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <FiDatabase size={16} />
-                <span style={{ fontSize: '0.75rem', marginTop: '0.2rem', fontWeight: 700 }}>Unlimited</span>
+                <span style={{ fontSize: '0.75rem', marginTop: '0.2rem', fontWeight: 700 }}>{t('productDetails.unlimited', 'Unlimited')}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <FiShield size={16} />
-                <span style={{ fontSize: '0.75rem', marginTop: '0.2rem', fontWeight: 700 }}>SLT Verified</span>
+                <span style={{ fontSize: '0.75rem', marginTop: '0.2rem', fontWeight: 700 }}>{t('productDetails.sltVerified', 'SLT Verified')}</span>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                 <FiClock size={16} />
-                <span style={{ fontSize: '0.75rem', marginTop: '0.2rem', fontWeight: 700 }}>24/7 Support</span>
+                <span style={{ fontSize: '0.75rem', marginTop: '0.2rem', fontWeight: 700 }}>{t('productDetails.support247', '24/7 Support')}</span>
               </div>
             </div>
           </div>
@@ -274,7 +276,7 @@ export default function ProductDetailsPanel({
               </div>
 
               <p style={{ fontSize: '0.875rem', color: '#52627a', marginBottom: '1.25rem', fontWeight: 600 }}>
-                {description || `Official SLTMobitel ${category} connection package with premium features and 24/7 support.`}
+                {description || t('productDetails.defaultDescription', { category, defaultValue: `Official SLTMobitel ${category} connection package with premium features and 24/7 support.` })}
               </p>
 
               {/* Pricing Box */}
@@ -283,10 +285,10 @@ export default function ProductDetailsPanel({
                   <span style={{ fontSize: '1.75rem', fontWeight: 700, color: '#0056a2' }}>
                     Rs. {monthlyPrice ? monthlyPrice.toLocaleString() : '0'}
                   </span>
-                  <span style={{ fontSize: '0.9rem', color: '#52627a', fontWeight: 700 }}>/month</span>
+                  <span style={{ fontSize: '0.9rem', color: '#52627a', fontWeight: 700 }}>{t('catalog.card.perMonth', '/month')}</span>
                 </div>
                 <div style={{ fontSize: '0.8rem', color: '#52627a', marginTop: '0.2rem', fontWeight: 600 }}>
-                  Installation Fee: {Number(installationFee) === 0 ? <strong style={{ color: '#0f7a4d' }}>Free</strong> : <strong>Rs. {Number(installationFee).toLocaleString()}</strong>} (One-time)
+                  {t('productDetails.installationFeeLabel', 'Installation Fee:')} {Number(installationFee) === 0 ? <strong style={{ color: '#0f7a4d' }}>{t('productDetails.free', 'Free')}</strong> : <strong>Rs. {Number(installationFee).toLocaleString()}</strong>} ({t('productDetails.oneTime', 'One-time')})
                 </div>
               </div>
 
@@ -295,10 +297,10 @@ export default function ProductDetailsPanel({
                 {(features.length > 0
                   ? features
                   : [
-                      'High Quality Connection',
-                      'Unlimited Anytime Usage',
-                      'Free Standard Setup',
-                      '24/7 SLT Customer Support',
+                      t('productDetails.featQuality', 'High Quality Connection'),
+                      t('productDetails.featUnlimited', 'Unlimited Anytime Usage'),
+                      t('productDetails.featSetup', 'Free Standard Setup'),
+                      t('productDetails.featSupport', '24/7 SLT Customer Support'),
                     ]
                 ).map((feat, idx) => (
                   <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.88rem', color: '#26344b', fontWeight: 700 }}>
@@ -336,7 +338,7 @@ export default function ProductDetailsPanel({
                 }}
               >
                 <FiShoppingCart size={18} />
-                <span>Add to Cart</span>
+                <span>{t('catalog.card.addToCart', 'Add to Cart')}</span>
               </button>
 
               <button
@@ -352,7 +354,7 @@ export default function ProductDetailsPanel({
                   cursor: 'pointer',
                 }}
               >
-                Close
+                {t('common.close', 'Close')}
               </button>
             </div>
           </div>
@@ -363,12 +365,17 @@ export default function ProductDetailsPanel({
         {/* Tabbed Detailed Specifications */}
         <div>
           <div style={{ display: 'flex', borderBottom: '2px solid #dfe5ee', gap: '1.5rem', marginBottom: '1rem' }}>
-            {['Overview', 'Speed & Usage', "What's Included", 'Terms & Conditions'].map((tab) => {
-              const isActive = activeTab === tab;
+            {[
+              { id: 'Overview', label: t('productDetails.tabOverview', 'Overview') },
+              { id: 'Speed & Usage', label: t('productDetails.tabSpeedUsage', 'Speed & Usage') },
+              { id: "What's Included", label: t('productDetails.tabIncluded', "What's Included") },
+              { id: 'Terms & Conditions', label: t('productDetails.tabTerms', 'Terms & Conditions') },
+            ].map((tab) => {
+              const isActive = activeTab === tab.id;
               return (
                 <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
                   style={{
                     padding: '0.65rem 0',
                     border: 'none',
@@ -381,7 +388,7 @@ export default function ProductDetailsPanel({
                     cursor: 'pointer',
                   }}
                 >
-                  {tab}
+                  {tab.label}
                 </button>
               );
             })}
@@ -391,14 +398,14 @@ export default function ProductDetailsPanel({
           {activeTab === 'Overview' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               <p style={{ fontSize: '0.88rem', color: '#3b4a61', lineHeight: 1.6, margin: 0, fontWeight: 500 }}>
-                Experience premium connection quality with {name}. Designed specifically for SLTMobitel customers requiring ultra-reliable service for home and enterprise applications.
+                {t('productDetails.overviewDesc', { name, defaultValue: `Experience premium connection quality with ${name}. Designed specifically for SLTMobitel customers requiring ultra-reliable service for home and enterprise applications.` })}
               </p>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.85rem' }}>
                 <div style={{ backgroundColor: '#f6f8fb', padding: '0.85rem', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', gap: '0.65rem', border: '1px solid #dfe5ee' }}>
                   <FiTv style={{ color: '#0056a2', fontSize: '1.3rem' }} />
                   <div>
-                    <div style={{ fontSize: '0.75rem', color: '#52627a', fontWeight: 700 }}>Service Type</div>
+                    <div style={{ fontSize: '0.75rem', color: '#52627a', fontWeight: 700 }}>{t('productDetails.serviceType', 'Service Type')}</div>
                     <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#131f33' }}>{category}</div>
                   </div>
                 </div>
@@ -406,24 +413,24 @@ export default function ProductDetailsPanel({
                 <div style={{ backgroundColor: '#f6f8fb', padding: '0.85rem', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', gap: '0.65rem', border: '1px solid #dfe5ee' }}>
                   <FiWifi style={{ color: '#0056a2', fontSize: '1.3rem' }} />
                   <div>
-                    <div style={{ fontSize: '0.75rem', color: '#52627a', fontWeight: 700 }}>Quality</div>
-                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#131f33' }}>Premium HD</div>
+                    <div style={{ fontSize: '0.75rem', color: '#52627a', fontWeight: 700 }}>{t('productDetails.quality', 'Quality')}</div>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#131f33' }}>{t('productDetails.premiumHd', 'Premium HD')}</div>
                   </div>
                 </div>
 
                 <div style={{ backgroundColor: '#f6f8fb', padding: '0.85rem', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', gap: '0.65rem', border: '1px solid #dfe5ee' }}>
                   <FiSmartphone style={{ color: '#0056a2', fontSize: '1.3rem' }} />
                   <div>
-                    <div style={{ fontSize: '0.75rem', color: '#52627a', fontWeight: 700 }}>Activation</div>
-                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#131f33' }}>24 - 48 Hours</div>
+                    <div style={{ fontSize: '0.75rem', color: '#52627a', fontWeight: 700 }}>{t('productDetails.activation', 'Activation')}</div>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#131f33' }}>{t('productDetails.activationTime', '24 - 48 Hours')}</div>
                   </div>
                 </div>
 
                 <div style={{ backgroundColor: '#f6f8fb', padding: '0.85rem', borderRadius: 'var(--radius-lg)', display: 'flex', alignItems: 'center', gap: '0.65rem', border: '1px solid #dfe5ee' }}>
                   <FiFileText style={{ color: '#0056a2', fontSize: '1.3rem' }} />
                   <div>
-                    <div style={{ fontSize: '0.75rem', color: '#52627a', fontWeight: 700 }}>Contract</div>
-                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#131f33' }}>12 Months</div>
+                    <div style={{ fontSize: '0.75rem', color: '#52627a', fontWeight: 700 }}>{t('productDetails.contract', 'Contract')}</div>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#131f33' }}>{t('productDetails.contractTerm', '12 Months')}</div>
                   </div>
                 </div>
               </div>
@@ -432,25 +439,25 @@ export default function ProductDetailsPanel({
 
           {activeTab === 'Speed & Usage' && (
             <div style={{ fontSize: '0.88rem', color: '#3b4a61', lineHeight: 1.7, fontWeight: 500 }}>
-              <p style={{ margin: '0 0 0.4rem 0' }}><strong>Category:</strong> {category}</p>
-              <p style={{ margin: '0 0 0.4rem 0' }}><strong>Usage Allowance:</strong> Truly Unlimited Anytime Data / Calls</p>
-              <p style={{ margin: 0 }}><strong>Quality Standard:</strong> SLTMobitel High-Speed Optical / Voice Network</p>
+              <p style={{ margin: '0 0 0.4rem 0' }}><strong>{t('productDetails.categoryLabel', 'Category:')}</strong> {category}</p>
+              <p style={{ margin: '0 0 0.4rem 0' }}><strong>{t('productDetails.usageAllowanceLabel', 'Usage Allowance:')}</strong> {t('productDetails.usageAllowanceVal', 'Truly Unlimited Anytime Data / Calls')}</p>
+              <p style={{ margin: 0 }}><strong>{t('productDetails.qualityStandardLabel', 'Quality Standard:')}</strong> {t('productDetails.qualityStandardVal', 'SLTMobitel High-Speed Optical / Voice Network')}</p>
             </div>
           )}
 
           {activeTab === "What's Included" && (
             <div style={{ fontSize: '0.88rem', color: '#3b4a61', lineHeight: 1.7, fontWeight: 500 }}>
-              <p style={{ margin: '0 0 0.4rem 0' }}><FiCheck size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />Official SLTMobitel line registration &amp; digital provisioning.</p>
-              <p style={{ margin: '0 0 0.4rem 0' }}><FiCheck size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />Standard wiring &amp; installation cable connection.</p>
-              <p style={{ margin: 0 }}><FiCheck size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />24/7 dedicated SLTMobitel customer helpline access.</p>
+              <p style={{ margin: '0 0 0.4rem 0' }}><FiCheck size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />{t('productDetails.included1', 'Official SLTMobitel line registration & digital provisioning.')}</p>
+              <p style={{ margin: '0 0 0.4rem 0' }}><FiCheck size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />{t('productDetails.included2', 'Standard wiring & installation cable connection.')}</p>
+              <p style={{ margin: 0 }}><FiCheck size={13} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />{t('productDetails.included3', '24/7 dedicated SLTMobitel customer helpline access.')}</p>
             </div>
           )}
 
           {activeTab === 'Terms & Conditions' && (
             <div style={{ fontSize: '0.88rem', color: '#3b4a61', lineHeight: 1.7, fontWeight: 500 }}>
-              <p style={{ margin: '0 0 0.4rem 0' }}>• Minimum 12-month standard service agreement applies.</p>
-              <p style={{ margin: '0 0 0.4rem 0' }}>• Displayed monthly charges are inclusive of government telecommunication levies.</p>
-              <p style={{ margin: 0 }}>• Subject to technical feasibility & coverage check at delivery address.</p>
+              <p style={{ margin: '0 0 0.4rem 0' }}>• {t('productDetails.terms1', 'Minimum 12-month standard service agreement applies.')}</p>
+              <p style={{ margin: '0 0 0.4rem 0' }}>• {t('productDetails.terms2', 'Displayed monthly charges are inclusive of government telecommunication levies.')}</p>
+              <p style={{ margin: 0 }}>• {t('productDetails.terms3', 'Subject to technical feasibility & coverage check at delivery address.')}</p>
             </div>
           )}
         </div>

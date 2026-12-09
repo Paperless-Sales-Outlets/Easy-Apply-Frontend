@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   FiSmartphone,
   FiMail,
@@ -11,6 +12,7 @@ import {
   FiArrowRight,
   FiAlertCircle,
   FiLock,
+  FiGlobe,
 } from 'react-icons/fi';
 import './SignUpPage.css';
 import signupBgImage from '../../assets/team_laptop.jpg';
@@ -67,6 +69,7 @@ async function fetchSltAccounts(phone) {
  * 3. Deliberate "Continue to Application ->" primary CTA once verified.
  */
 export default function LoginPage() {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTo = location.state?.from || '/';
@@ -623,10 +626,10 @@ export default function LoginPage() {
             <div className="login-sidebar-top">
               <SLTBrandLogo />
               <h1 className="signup-sidebar-title" style={{ marginTop: '1.5rem' }}>
-                Join the Family
+                {t('login.sidebarTitle', 'Join the Family')}
               </h1>
               <p className="signup-sidebar-desc">
-                The national ICT provider.
+                {t('login.sidebarDesc', 'The national ICT provider.')}
               </p>
             </div>
 
@@ -637,8 +640,8 @@ export default function LoginPage() {
                     <FiShield size={20} />
                   </div>
                   <div>
-                    <p className="signup-feature-title">Data Protection &amp; Privacy</p>
-                    <p>Your information is encrypted under National Data Protection standards</p>
+                    <p className="signup-feature-title">{t('login.feature1Title', 'Data Protection & Privacy')}</p>
+                    <p>{t('login.feature1Desc', 'Your information is encrypted under National Data Protection standards')}</p>
                   </div>
                 </li>
                 <li className="signup-feature-item">
@@ -646,8 +649,8 @@ export default function LoginPage() {
                     <FiZap size={20} />
                   </div>
                   <div>
-                    <p className="signup-feature-title">Instant Digital Verification</p>
-                    <p>Fast, paperless onboarding with real-time verification</p>
+                    <p className="signup-feature-title">{t('login.feature2Title', 'Instant Digital Verification')}</p>
+                    <p>{t('login.feature2Desc', 'Fast, paperless onboarding with real-time verification')}</p>
                   </div>
                 </li>
                 <li className="signup-feature-item">
@@ -655,33 +658,67 @@ export default function LoginPage() {
                     <FiHeadphones size={20} />
                   </div>
                   <div>
-                    <p className="signup-feature-title">24/7 Priority Support</p>
-                    <p>Our service team is ready to assist you at every step</p>
+                    <p className="signup-feature-title">{t('login.feature3Title', '24/7 Priority Support')}</p>
+                    <p>{t('login.feature3Desc', 'Our service team is ready to assist you at every step')}</p>
                   </div>
                 </li>
               </ul>
 
               <div className="login-sidebar-footer">
-                <span>SLTMobitel Official Portal</span>
+                <span>{t('login.officialPortal', 'SLTMobitel Official Portal')}</span>
                 <span>•</span>
-                <span>256-bit Encrypted</span>
+                <span>{t('login.encrypted', '256-bit Encrypted')}</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* RIGHT ACTION FORM CARD */}
-        <main className="signup-form-section login-form-section">
+        <main className="signup-form-section login-form-section" style={{ position: 'relative' }}>
+          <div
+            style={{
+              position: 'absolute',
+              top: '1rem',
+              right: '1.25rem',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              backgroundColor: '#f8fafc',
+              padding: '0.3rem 0.6rem',
+              borderRadius: '9999px',
+              border: '1px solid #cbd5e1',
+            }}
+          >
+            <FiGlobe style={{ color: '#0056a2' }} size={13} />
+            <select
+              value={i18n.language}
+              onChange={(e) => i18n.changeLanguage(e.target.value)}
+              aria-label={t('nav.language', 'Language')}
+              style={{
+                border: 'none',
+                backgroundColor: 'transparent',
+                outline: 'none',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                color: '#0f172a',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="en">English</option>
+              <option value="si">සිංහල</option>
+              <option value="ta">தமிழ்</option>
+            </select>
+          </div>
           <div className="login-form-container">
             {/* Header Badge & Title */}
             <div className="login-form-badge">
               <FiZap size={13} aria-hidden="true" />
-              <span>Fast Onboarding</span>
+              <span>{t('login.badge', 'Fast Onboarding')}</span>
             </div>
 
             <div className="login-form-header">
-              <h2>Quick Identity Verification</h2>
-              <p>Verify your contact details to begin your application.</p>
+              <h2>{t('login.title', 'Quick Identity Verification')}</h2>
+              <p>{t('login.subtitle', 'Verify your contact details to begin your application.')}</p>
             </div>
 
             {/* Inactivity Session Expiry Notification */}
@@ -716,7 +753,7 @@ export default function LoginPage() {
               {/* STAGE 1: Mobile Number Field */}
               <div className="login-step-section">
                 <label className="signup-label" htmlFor="login-phone">
-                  Mobile Number <span className="signup-required" aria-hidden="true">*</span>
+                  {t('login.mobileLabel', 'Mobile Number')} <span className="signup-required" aria-hidden="true">*</span>
                 </label>
                 <div className="login-phone-group">
                   <div className="login-prefix-box" aria-hidden="true">
@@ -751,7 +788,7 @@ export default function LoginPage() {
                     />
                     {phoneVerified ? (
                       <span className="login-infield-badge verified" id="phone-verified-badge">
-                        <FiCheck size={14} aria-hidden="true" /> Verified
+                        <FiCheck size={14} aria-hidden="true" /> {t('login.verified', 'Verified')}
                       </span>
                     ) : phoneOtpSent ? null : (
                       <button
@@ -761,7 +798,7 @@ export default function LoginPage() {
                         disabled={phone.length !== 9 || phoneSending || phoneLockedOut}
                         id="btn-get-code-phone"
                       >
-                        {phoneSending ? 'Sending…' : 'Get Code'}
+                        {phoneSending ? t('login.sending', 'Sending…') : t('login.getCode', 'Get Code')}
                       </button>
                     )}
                   </div>
@@ -789,20 +826,20 @@ export default function LoginPage() {
                       >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', marginBottom: '0.35rem' }}>
                           <FiLock size={16} />
-                          <span>Too many incorrect OTP attempts. OTP verification is locked for 15 minutes.</span>
+                          <span>{t('login.phoneLockedMsg', 'Too many incorrect OTP attempts. OTP verification is locked for 15 minutes.')}</span>
                         </div>
                         <div style={{ color: '#9f1239', fontWeight: 800, fontSize: '0.95rem' }}>
-                          OTP verification locked. Try again in {formatTimer(phoneLockoutIn)}
+                          {t('login.tryAgainIn', { time: formatTimer(phoneLockoutIn), defaultValue: `OTP verification locked. Try again in ${formatTimer(phoneLockoutIn)}` })}
                         </div>
                       </div>
                     )}
 
                     <div className="login-inline-otp-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.75rem' }}>
-                      <span className="login-inline-otp-title" style={{ fontWeight: 700 }}>Enter 6-digit SMS verification code</span>
+                      <span className="login-inline-otp-title" style={{ fontWeight: 700 }}>{t('login.enterSmsOtp', 'Enter 6-digit SMS verification code')}</span>
                       {!phoneLockedOut && !phoneOtpExpired && (
                         <div style={{ fontSize: '0.82rem' }}>
                           <span style={{ color: '#0369a1', fontWeight: 700 }}>
-                            OTP expires in {formatTimer(phoneExpiresIn)}
+                            {t('login.otpExpiresIn', { time: formatTimer(phoneExpiresIn), defaultValue: `OTP expires in ${formatTimer(phoneExpiresIn)}` })}
                           </span>
                         </div>
                       )}
@@ -837,7 +874,7 @@ export default function LoginPage() {
                           id="btn-resend-phone-otp"
                         >
                           <FiRefreshCw size={12} aria-hidden="true" />
-                          <span>{phoneSending ? 'Sending…' : 'Resend OTP'}</span>
+                          <span>{phoneSending ? t('login.sending', 'Sending…') : t('login.resendOtp', 'Resend OTP')}</span>
                         </button>
                       </div>
                     )}
@@ -849,7 +886,7 @@ export default function LoginPage() {
               {/* STAGE 2: Email Address Field (Progressive Reveal) */}
               <div className={`login-step-section ${!phoneVerified ? 'is-locked' : ''}`} style={{ marginTop: '0.85rem' }}>
                 <label className="signup-label" htmlFor="login-email">
-                  Email Address <span className="signup-required" aria-hidden="true">*</span>
+                  {t('login.emailLabel', 'Email Address')} <span className="signup-required" aria-hidden="true">*</span>
                 </label>
                 <div className={`signup-input-wrap login-email-wrap ${emailError ? 'has-error' : ''}`}>
                   <span className="signup-input-icon" aria-hidden="true">
@@ -879,7 +916,7 @@ export default function LoginPage() {
                   />
                   {emailVerified ? (
                     <span className="login-infield-badge verified" id="email-verified-badge">
-                      <FiCheck size={14} aria-hidden="true" /> Verified
+                      <FiCheck size={14} aria-hidden="true" /> {t('login.verified', 'Verified')}
                     </span>
                   ) : emailOtpSent ? null : (
                     <button
@@ -889,7 +926,7 @@ export default function LoginPage() {
                       disabled={!phoneVerified || !isValidEmail || emailSending || emailLockedOut}
                       id="btn-get-code-email"
                     >
-                      {emailSending ? 'Sending…' : 'Get Code'}
+                      {emailSending ? t('login.sending', 'Sending…') : t('login.getCode', 'Get Code')}
                     </button>
                   )}
                 </div>
@@ -916,20 +953,20 @@ export default function LoginPage() {
                       >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', marginBottom: '0.35rem' }}>
                           <FiLock size={16} />
-                          <span>Too many incorrect OTP attempts. Email verification is locked for 15 minutes.</span>
+                          <span>{t('login.emailLockedMsg', 'Too many incorrect OTP attempts. Email verification is locked for 15 minutes.')}</span>
                         </div>
                         <div style={{ color: '#9f1239', fontWeight: 800, fontSize: '0.95rem' }}>
-                          Email verification locked. Try again in {formatTimer(emailLockoutIn)}
+                          {t('login.emailTryAgainIn', { time: formatTimer(emailLockoutIn), defaultValue: `Email verification locked. Try again in ${formatTimer(emailLockoutIn)}` })}
                         </div>
                       </div>
                     )}
 
                     <div className="login-inline-otp-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.75rem' }}>
-                      <span className="login-inline-otp-title" style={{ fontWeight: 700 }}>Enter 6-digit email verification code</span>
+                      <span className="login-inline-otp-title" style={{ fontWeight: 700 }}>{t('login.enterEmailOtp', 'Enter 6-digit email verification code')}</span>
                       {!emailLockedOut && !emailOtpExpired && (
                         <div style={{ fontSize: '0.82rem' }}>
                           <span style={{ color: '#0369a1', fontWeight: 700 }}>
-                            OTP expires in {formatTimer(emailExpiresIn)}
+                            {t('login.otpExpiresIn', { time: formatTimer(emailExpiresIn), defaultValue: `OTP expires in ${formatTimer(emailExpiresIn)}` })}
                           </span>
                         </div>
                       )}
@@ -964,7 +1001,7 @@ export default function LoginPage() {
                           id="btn-resend-email-otp"
                         >
                           <FiRefreshCw size={12} aria-hidden="true" />
-                          <span>{emailSending ? 'Sending…' : 'Resend OTP'}</span>
+                          <span>{emailSending ? t('login.sending', 'Sending…') : t('login.resendOtp', 'Resend OTP')}</span>
                         </button>
                       </div>
                     )}
@@ -989,18 +1026,18 @@ export default function LoginPage() {
                   {submitSuccess ? (
                     <>
                       <FiCheck size={18} className="login-btn-check-icon" aria-hidden="true" />
-                      <span>Ready! Redirecting…</span>
+                      <span>{t('login.readyRedirecting', 'Ready! Redirecting…')}</span>
                     </>
                   ) : submittingFinal ? (
                     <>
                       <span className="login-btn-slt-badge" aria-hidden="true">
                         <img src={sltlogoOnly} alt="" className="login-btn-slt-img" />
                       </span>
-                      <span>Initializing session…</span>
+                      <span>{t('login.initializingSession', 'Initializing session…')}</span>
                     </>
                   ) : (
                     <>
-                      <span>Continue to Application</span>
+                      <span>{t('login.continueBtn', 'Continue to Application')}</span>
                       <FiArrowRight size={18} aria-hidden="true" />
                     </>
                   )}
@@ -1009,10 +1046,10 @@ export default function LoginPage() {
 
               <p className="login-submit-hint">
                 {!phoneVerified
-                  ? 'Step 1: Enter mobile number and click Get Code'
+                  ? t('login.hintStep1', 'Step 1: Enter mobile number and click Get Code')
                   : (!emailVerified
-                    ? 'Step 2: Enter email address and click Get Code'
-                    : 'All details verified. Click to continue.')}
+                    ? t('login.hintStep2', 'Step 2: Enter email address and click Get Code')
+                    : t('login.hintReady', 'All details verified. Click to continue.'))}
               </p>
             </div>
           </div>

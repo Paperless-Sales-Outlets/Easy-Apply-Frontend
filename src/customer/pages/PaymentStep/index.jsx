@@ -355,11 +355,11 @@ export default function PaymentStep({
             <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'rgba(15, 87, 168, 0.1)', color: 'var(--slt-blue)', display: 'grid', placeItems: 'center', margin: '0 auto 1.5rem' }}>
               <FiSmartphone size={32} />
             </div>
-            <h3 style={{ color: 'var(--slt-blue)', marginBottom: '0.5rem' }}>Authorization</h3>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>Please enter your mobile number to authorize this request.</p>
+            <h3 style={{ color: 'var(--slt-blue)', marginBottom: '0.5rem' }}>{t('payment.authTitle', 'Authorization')}</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>{t('payment.authSubtitle', 'Please enter your mobile number to authorize this request.')}</p>
 
             <div className="form-group" style={{ textAlign: 'left', maxWidth: '400px', margin: '0 auto' }}>
-              <label className="form-label">Mobile Number</label>
+              <label className="form-label">{t('login.mobileLabel', 'Mobile Number')}</label>
               <div style={{ position: 'relative' }}>
                 <span style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }}>+94</span>
                 <input type="tel" className="form-control" style={{ paddingLeft: '3.5rem', fontSize: '1.1rem', letterSpacing: '0.06em' }} placeholder="7X XXX XXXX" value={mobileNumber} onChange={(e) => setMobileNumber(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && handleMobileSubmit(e)} maxLength="10" />
@@ -367,7 +367,7 @@ export default function PaymentStep({
               {error && <p style={{ color: 'var(--danger)', fontSize: '0.85rem', marginTop: '0.5rem' }}>{error}</p>}
 
               <button type="button" className="btn btn-primary" style={{ width: '100%', marginTop: '1.5rem', height: '48px', display: 'flex', justifyContent: 'center', alignItems: 'center' }} onClick={handleMobileSubmit} disabled={isLoading}>
-                {isLoading ? <SLTLoader size={24} /> : 'Send OTP'}
+                {isLoading ? <SLTLoader size={24} /> : t('payment.sendOtp', 'Send OTP')}
               </button>
             </div>
           </motion.div>
@@ -378,8 +378,8 @@ export default function PaymentStep({
             <div style={{ width: '64px', height: '64px', borderRadius: '50%', backgroundColor: 'rgba(15, 87, 168, 0.1)', color: 'var(--slt-blue)', display: 'grid', placeItems: 'center', margin: '0 auto 1.5rem' }}>
               <FiShield size={32} />
             </div>
-            <h3 style={{ color: 'var(--slt-blue)', marginBottom: '0.5rem' }}>Enter Verification Code</h3>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>We sent a 6-digit code to <strong>+94 {mobileNumber}</strong></p>
+            <h3 style={{ color: 'var(--slt-blue)', marginBottom: '0.5rem' }}>{t('payment.enterCodeTitle', 'Enter Verification Code')}</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>{t('payment.sentCodeTo', 'We sent a 6-digit code to')} <strong>+94 {mobileNumber}</strong></p>
 
             {/* 15-Minute Lockout Banner */}
             {isLockedOut && (
@@ -399,10 +399,10 @@ export default function PaymentStep({
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', marginBottom: '0.35rem' }}>
                   <FiLock size={16} />
-                  <span>Too many incorrect OTP attempts. OTP verification is locked for 15 minutes.</span>
+                  <span>{t('login.phoneLockedMsg', 'Too many incorrect OTP attempts. OTP verification is locked for 15 minutes.')}</span>
                 </div>
                 <div style={{ color: '#9f1239', fontWeight: 700, fontSize: '0.95rem' }}>
-                  OTP verification locked. Try again in {formatTimer(lockoutIn)}
+                  {t('login.tryAgainIn', { time: formatTimer(lockoutIn), defaultValue: `OTP verification locked. Try again in ${formatTimer(lockoutIn)}` })}
                 </div>
               </div>
             )}
@@ -411,7 +411,7 @@ export default function PaymentStep({
             {!isLockedOut && !isOtpExpired && (
               <div style={{ marginBottom: '1.25rem', fontSize: '0.88rem' }}>
                 <span style={{ color: '#0a4b8c', fontWeight: 700 }}>
-                  OTP expires in {formatTimer(expiresIn)}
+                  {t('login.otpExpiresIn', { time: formatTimer(expiresIn), defaultValue: `OTP expires in ${formatTimer(expiresIn)}` })}
                 </span>
               </div>
             )}
@@ -448,7 +448,7 @@ export default function PaymentStep({
                 onClick={() => { setPhase('mobile'); setOtp(['', '', '', '', '', '']); setError(''); }}
                 disabled={isLoading}
               >
-                Change Number
+                {t('payment.changeNumber', 'Change Number')}
               </button>
 
               {/* Resend section: visible immediately AFTER OTP has expired */}
@@ -468,7 +468,7 @@ export default function PaymentStep({
                     disabled={isLoading}
                     id="btn-resend-payment-otp"
                   >
-                    {isLoading ? 'Sending…' : 'Resend OTP'}
+                    {isLoading ? t('login.sending', 'Sending…') : t('login.resendOtp', 'Resend OTP')}
                   </button>
                 </div>
               )}
@@ -481,12 +481,12 @@ export default function PaymentStep({
             <div style={{ width: '56px', height: '56px', borderRadius: '50%', backgroundColor: 'rgba(0,166,80,0.1)', color: 'var(--green-text)', display: 'grid', placeItems: 'center', margin: '0 auto 1.25rem' }}>
               <FiCheckCircle size={30} />
             </div>
-            <h3 style={{ color: 'var(--green-text)', marginBottom: '0.35rem', fontSize: '1.35rem' }}>Verification Complete</h3>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.75rem', fontSize: '0.92rem' }}>Choose your preferred payment method to complete the connection request.</p>
+            <h3 style={{ color: 'var(--green-text)', marginBottom: '0.35rem', fontSize: '1.35rem' }}>{t('payment.verificationComplete', 'Verification Complete')}</h3>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.75rem', fontSize: '0.92rem' }}>{t('payment.chooseMethod', 'Choose your preferred payment method to complete the connection request.')}</p>
 
             <p style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: 'var(--text-sm)', color: 'var(--grey-600)', textAlign: 'left', marginBottom: '1.5rem' }}>
               <FiLock size={16} aria-hidden="true" style={{ flex: 'none', color: 'var(--blue-600)' }} />
-              <span>Secured by PayHere. Cards (Visa, MasterCard, AMEX) and eZ Cash, mCash, FriMi and Genie are accepted.</span>
+              <span>{t('payment.securedByPayHere', 'Secured by PayHere. Cards (Visa, MasterCard, AMEX) and eZ Cash, mCash, FriMi and Genie are accepted.')}</span>
             </p>
 
             {/* Digital Receipt Breakdown */}
@@ -500,34 +500,34 @@ export default function PaymentStep({
               }}
             >
               <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
-                <h4 style={{ margin: 0, color: '#131f33', fontSize: 'var(--text-lg)' }}>Order summary</h4>
+                <h4 style={{ margin: 0, color: '#131f33', fontSize: 'var(--text-lg)' }}>{t('cart.orderSummary', 'Order summary')}</h4>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: parsedFee > 0 ? 'none' : '1px solid var(--grey-200)', marginBottom: parsedFee > 0 ? '0.4rem' : '0.75rem' }}>
                 <span style={{ color: '#52627a', fontWeight: 500, fontSize: '0.92rem' }}>{amountLabel}</span>
                 <span style={{ fontWeight: 700, fontSize: '1.05rem', color: '#131f33' }}>
-                  {parsedAmount === 0 ? 'Rs. 0.00 (Free)' : `Rs. ${formattedPending}`}
+                  {parsedAmount === 0 ? t('payment.freeZero', 'Rs. 0.00 (Free)') : `Rs. ${formattedPending}`}
                 </span>
               </div>
 
               {parsedFee > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid var(--grey-200)', marginBottom: '0.75rem' }}>
-                  <span style={{ color: '#52627a', fontWeight: 500, fontSize: '0.92rem' }}>{feeLabel || 'Fee'}</span>
+                  <span style={{ color: '#52627a', fontWeight: 500, fontSize: '0.92rem' }}>{feeLabel || t('payment.feeFallback', 'Fee')}</span>
                   <span style={{ fontWeight: 700, fontSize: '1.05rem', color: '#131f33' }}>Rs. {formattedFee}</span>
                 </div>
               )}
 
               <div style={{ display: 'flex', justifyContent: 'space-between', paddingBottom: '0.85rem', borderBottom: '1px solid #eef2f7', marginBottom: '0.85rem' }}>
-                <span style={{ color: '#131f33', fontWeight: 700, fontSize: '1.05rem' }}>Total Amount Due</span>
+                <span style={{ color: '#131f33', fontWeight: 700, fontSize: '1.05rem' }}>{t('payment.totalAmountDue', 'Total Amount Due')}</span>
                 <span style={{ fontWeight: 700, fontSize: '1.25rem', color: totalAmount <= 0 ? 'var(--green-600, #16a34a)' : '#0056a2' }}>
-                  {totalAmount <= 0 ? 'Rs. 0.00 (Waived)' : `Rs. ${formattedAmount}`}
+                  {totalAmount <= 0 ? t('payment.waivedZero', 'Rs. 0.00 (Waived)') : `Rs. ${formattedAmount}`}
                 </span>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: '#52627a', fontWeight: 500, fontSize: '0.88rem' }}>Gateway Mode</span>
+                <span style={{ color: '#52627a', fontWeight: 500, fontSize: '0.88rem' }}>{t('payment.gatewayMode', 'Gateway Mode')}</span>
                 <span style={{ fontWeight: 700, color: '#0f7a4d', fontSize: '0.88rem' }}>
-                  {totalAmount <= 0 ? 'Direct Confirmation (Zero Due)' : 'PayHere Sandbox Verified'}
+                  {totalAmount <= 0 ? t('payment.directConfirmation', 'Direct Confirmation (Zero Due)') : t('payment.payHereVerified', 'PayHere Sandbox Verified')}
                 </span>
               </div>
             </div>
@@ -562,7 +562,7 @@ export default function PaymentStep({
                 onClick={handleInstantConfirm}
               >
                 <FiCheckCircle size={20} />
-                Confirm Application (Free Installation — Rs. 0.00 Due)
+                {t('payment.confirmFreeBtn', 'Confirm Application (Free Installation — Rs. 0.00 Due)')}
               </button>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -584,7 +584,7 @@ export default function PaymentStep({
                   onClick={handlePayHerePayment}
                 >
                   <FiCreditCard size={20} />
-                  Pay Rs. {formattedAmount} via PayHere Gateway
+                  {t('payment.payViaPayHere', { amount: formattedAmount, defaultValue: `Pay Rs. ${formattedAmount} via PayHere Gateway` })}
                 </button>
 
                 <button
@@ -601,7 +601,7 @@ export default function PaymentStep({
                   }}
                   onClick={handleInstantConfirm}
                 >
-                  Instant Confirm (Demo / Teleshop Pay)
+                  {t('payment.instantConfirmBtn', 'Instant Confirm (Demo / Teleshop Pay)')}
                 </button>
               </div>
             )}

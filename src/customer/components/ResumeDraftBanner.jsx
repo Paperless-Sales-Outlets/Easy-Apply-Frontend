@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { FiFileText, FiArrowRight } from 'react-icons/fi';
 import {
@@ -28,10 +29,14 @@ const lastSavedText = (updatedAt) => {
 const DISPLAY_STEP_BY_INDEX = [2, 2, 3, 4, 5, 6];
 const TOTAL_STEPS = FULL_ONBOARDING_7_STEPS.length;
 
-const stepOf = (stepIndex) => {
+const stepOf = (stepIndex, t) => {
   const index = Math.min(Math.max(Number.parseInt(stepIndex, 10) || 0, 0), DISPLAY_STEP_BY_INDEX.length - 1);
   const number = DISPLAY_STEP_BY_INDEX[index];
-  return { number, label: FULL_ONBOARDING_7_STEPS[number - 1] };
+  const stepObj = FULL_ONBOARDING_7_STEPS[number - 1];
+  const label = typeof stepObj === 'string'
+    ? stepObj
+    : (stepObj?.key ? t(stepObj.key, stepObj.name) : stepObj?.name || '');
+  return { number, label };
 };
 
 const styles = `
@@ -122,6 +127,7 @@ const styles = `
  * customer to sign in again rather than silently showing nothing.
  */
 export default function ResumeDraftBanner() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [draft, setDraft] = useState(null);
   const [discarding, setDiscarding] = useState(false);
@@ -155,7 +161,7 @@ export default function ResumeDraftBanner() {
       <div className="rdb-section">
         <style>{styles}</style>
         <div style={{ maxWidth: 'var(--page-max)', margin: '0 auto', padding: '0 var(--page-gutter)' }}>
-          <DraftSignInNotice message="Please sign in again to see any unfinished New Connection application and keep your progress saved." />
+          <DraftSignInNotice message={t('draft.signInPrompt', 'Please sign in again to see any unfinished New Connection application and keep your progress saved.')} />
         </div>
       </div>
     );
@@ -164,25 +170,25 @@ export default function ResumeDraftBanner() {
   if (!draft) return null;
 
   const handleStartOver = async () => {
-    if (!window.confirm('Discard your unfinished application? Your saved details will be removed.')) return;
+    if (!window.confirm(t('draft.discardConfirm', 'Discard your unfinished application? Your saved details will be removed.'))) return;
     setDiscarding(true);
     try {
       await deleteDraft();
       setDraft(null);
-      toast.success('Unfinished application discarded.');
+      toast.success(t('draft.discardedToast', 'Unfinished application discarded.'));
     } catch {
-      toast.error('Could not discard the application. Please try again.');
+      toast.error(t('draft.discardErrorToast', 'Could not discard the application. Please try again.'));
       setDiscarding(false);
     }
   };
 
-  const step = stepOf(draft.stepIndex);
+  const step = stepOf(draft.stepIndex, t);
   const percent = Math.round(((step.number - 1) / TOTAL_STEPS) * 100);
   const packageName = draft.selectedProduct?.productName || draft.selectedProduct?.name || '';
   const lastSaved = lastSavedText(draft.updatedAt);
 
   return (
-    <section className="rdb-section" aria-label="Unfinished application">
+    <section className="rdb-section" aria-label={t('draft.ariaLabel', 'Unfinished application')}>
       <style>{styles}</style>
       <div className="rdb-card">
         <div className="rdb-icon" aria-hidden="true">
@@ -190,8 +196,8 @@ export default function ResumeDraftBanner() {
         </div>
 
         <div className="rdb-body">
-          <p className="rdb-eyebrow">Continue where you left off</p>
-          <h2 className="rdb-title">Your New Connection application is saved</h2>
+          <p className="rdb-eyebrow">{t('draft.eyebrow', 'Continue where you left off')}</p>
+          <h2 className="rdb-title">{t('draft.title', 'Your New Connection application is saved')}</h2>
           <p className="rdb-meta">
             {packageName && (
               <>
@@ -199,11 +205,11 @@ export default function ResumeDraftBanner() {
                 <span className="rdb-dot" aria-hidden="true" />
               </>
             )}
-            <span>Next: {step.label}</span>
+            <span>{t('draft.nextStep', { step: step.label, defaultValue: `Next: ${step.label}` })}</span>
             {lastSaved && (
               <>
                 <span className="rdb-dot" aria-hidden="true" />
-                <span>Last saved {lastSaved}</span>
+                <span>{t('draft.lastSaved', { time: lastSaved, defaultValue: `Last saved ${lastSaved}` })}</span>
               </>
             )}
           </p>
@@ -211,7 +217,7 @@ export default function ResumeDraftBanner() {
 
         <div className="rdb-progress" aria-hidden="true">
           <div className="rdb-progress-label">
-            <span>Step {step.number} of {TOTAL_STEPS}</span>
+            <span>{t('wizard.stepOf', { active: step.number, total: TOTAL_STEPS, defaultValue: `Step ${step.number} of ${TOTAL_STEPS}` })}</span>
             <span>{percent}%</span>
           </div>
           <div className="rdb-track">
@@ -226,7 +232,7 @@ export default function ResumeDraftBanner() {
             onClick={handleStartOver}
             disabled={discarding}
           >
-            {discarding ? 'Discarding…' : 'Discard'}
+            {discarding ? t('draft.discarding', 'Discarding…') : t('draft.discard', 'Discard')}
           </button>
           <button
             type="button"
@@ -234,7 +240,7 @@ export default function ResumeDraftBanner() {
             onClick={() => navigate('/new-connection')}
             disabled={discarding}
           >
-            Continue application <FiArrowRight size={16} aria-hidden="true" />
+            {t('draft.continueApp', 'Continue application')} <FiArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
       </div>

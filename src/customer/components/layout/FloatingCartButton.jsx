@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { FiShoppingCart } from 'react-icons/fi';
 import { getLocalCart } from '../../services/productService';
 
@@ -15,6 +16,7 @@ const countCartItems = () => {
 // the old navbar Cart link so it's visible from anywhere without competing
 // for space in the top nav.
 export default function FloatingCartButton() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const [cartCount, setCartCount] = useState(countCartItems);
@@ -45,7 +47,7 @@ export default function FloatingCartButton() {
     <button
       type="button"
       onClick={() => navigate('/cart')}
-      aria-label={`View cart, ${cartCount} item${cartCount === 1 ? '' : 's'}`}
+      aria-label={t('cart.viewCartAria', { count: cartCount, defaultValue: `View cart, ${cartCount} item${cartCount === 1 ? '' : 's'}` })}
       style={{
         position: 'fixed',
         right: 'clamp(1rem, 4vw, 2rem)',
@@ -66,7 +68,7 @@ export default function FloatingCartButton() {
       }}
     >
       <FiShoppingCart size={22} />
-      <span>View cart &bull; {cartCount}</span>
+      <span>{t('cart.viewCart', { count: cartCount, defaultValue: `View cart • ${cartCount}` })}</span>
     </button>
   );
 }

@@ -474,7 +474,7 @@ export default function CompletionPage() {
               <FiCheckCircle size={36} />
             </motion.div>
 
-            <h2>Application Submitted Successfully!</h2>
+            <h2>{t('completion.title', 'Application Submitted Successfully!')}</h2>
             <p>{message}</p>
           </div>
 
@@ -490,7 +490,7 @@ export default function CompletionPage() {
 
             {/* Reference badge */}
             <div className="cp-ref-badge">
-              <p className="cp-ref-label">Official Reference Number</p>
+              <p className="cp-ref-label">{t('completion.officialRefLabel', 'Official Reference Number')}</p>
 
               <div className="cp-ref-row">
                 <span className="cp-ref-number">{referenceNumber}</span>
@@ -499,10 +499,10 @@ export default function CompletionPage() {
                   onClick={handleCopy}
                   type="button"
                   className={`cp-copy-btn${copied ? ' copied' : ''}`}
-                  title="Copy Reference Number"
+                  title={t('completion.copyRefTitle', 'Copy Reference Number')}
                 >
                   <FiCopy size={15} />
-                  <span>{copied ? 'Copied!' : 'Copy'}</span>
+                  <span>{copied ? t('checkStatusPage.copied', 'Copied!') : t('checkStatusPage.copy', 'Copy')}</span>
                 </button>
               </div>
 
@@ -514,7 +514,7 @@ export default function CompletionPage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
                   >
-                    Reference number copied to clipboard!
+                    {t('completion.copiedMsg', 'Reference number copied to clipboard!')}
                   </motion.p>
                 )}
               </AnimatePresence>
@@ -522,7 +522,7 @@ export default function CompletionPage() {
 
             {/* Processing timeline */}
             <div className="cp-timeline">
-              <div className="cp-timeline-title">Application Processing Timeline</div>
+              <div className="cp-timeline-title">{t('completion.timelineTitle', 'Application Processing Timeline')}</div>
 
               <div className="cp-timeline-list">
                 {/* Step 1 — Done */}
@@ -530,8 +530,8 @@ export default function CompletionPage() {
                   <div className="cp-timeline-dot" style={{ backgroundColor: '#10b981' }}>
                     <FiCheck size={13} />
                   </div>
-                  <div className="cp-timeline-label">Application Logged &amp; Received</div>
-                  <span className="cp-badge" style={{ color: '#15803d', backgroundColor: '#dcfce7' }}>Done</span>
+                  <div className="cp-timeline-label">{t('completion.step1Label', 'Application Logged & Received')}</div>
+                  <span className="cp-badge" style={{ color: '#15803d', backgroundColor: '#dcfce7' }}>{t('completion.doneBadge', 'Done')}</span>
                 </div>
 
                 {/* Step 2 — In progress */}
@@ -539,8 +539,8 @@ export default function CompletionPage() {
                   <div className="cp-timeline-dot" style={{ backgroundColor: '#0284c7' }}>
                     <FiClock size={13} />
                   </div>
-                  <div className="cp-timeline-label">Technical Verification &amp; Dispatch</div>
-                  <span className="cp-badge" style={{ color: '#0369a1', backgroundColor: '#e0f2fe' }}>24 - 48 Hours</span>
+                  <div className="cp-timeline-label">{t('completion.step2Label', 'Technical Verification & Dispatch')}</div>
+                  <span className="cp-badge" style={{ color: '#0369a1', backgroundColor: '#e0f2fe' }}>{t('checkStatusPage.slaTime', '24 - 48 Hours')}</span>
                 </div>
 
                 {/* Step 3 — Pending */}
@@ -548,8 +548,8 @@ export default function CompletionPage() {
                   <div className="cp-timeline-dot" style={{ backgroundColor: '#cbd5e1' }}>
                     <FiCheckCircle size={13} />
                   </div>
-                  <div className="cp-timeline-label muted">SMS Notification &amp; Line Activation</div>
-                  <span className="cp-badge" style={{ color: '#64748b', backgroundColor: '#f1f5f9' }}>Pending</span>
+                  <div className="cp-timeline-label muted">{t('completion.step3Label', 'SMS Notification & Line Activation')}</div>
+                  <span className="cp-badge" style={{ color: '#64748b', backgroundColor: '#f1f5f9' }}>{t('checkStatusPage.pendingBadge', 'Pending')}</span>
                 </div>
               </div>
             </div>
@@ -557,7 +557,7 @@ export default function CompletionPage() {
             {/* Helpline notice */}
             <div className="cp-helpline">
               <FiPhoneCall size={14} style={{ color: '#0056b3', flexShrink: 0 }} />
-              <span>Need help? Contact SLTMobitel Customer Helpline at <strong>1212</strong></span>
+              <span>{t('completion.needHelpPrefix', 'Need help? Contact SLTMobitel Customer Helpline at')} <strong>1212</strong></span>
             </div>
           </div>
         </motion.div>
@@ -583,14 +583,14 @@ export default function CompletionPage() {
             onClick={handleTrackStatus}
           >
             <FiSearch size={20} />
-            <span>Track Application Status</span>
+            <span>{t('completion.trackStatusBtn', 'Track Application Status')}</span>
             <FiArrowRight size={18} />
           </button>
 
           <div className="cp-btn-row">
             <button type="button" className="cp-btn cp-btn-secondary" onClick={handleDownloadPDF}>
               <FiDownload size={18} />
-              <span>Download Summary PDF</span>
+              <span>{t('completion.downloadPdfBtn', 'Download Summary PDF')}</span>
             </button>
 
             <button type="button" className="cp-btn cp-btn-ghost" onClick={() => navigate('/')}>

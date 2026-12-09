@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   X,
   Tv,
@@ -37,6 +38,7 @@ const CHANNEL_METADATA = {
 
 /** Modal with full package details (specs, channels, pricing). */
 export default function PackageDetailModal({ isOpen, onClose, product, onSelectPackage }) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState('lineup'); // 'lineup' | 'specs'
   const [activeGenre, setActiveGenre] = useState('All');
   const [channelSearch, setChannelSearch] = useState('');
@@ -283,7 +285,7 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
                   {detailsData?.productName || product?.name || 'Peo Silver'}
                 </h2>
                 <div style={{ fontSize: '0.82rem', color: '#c3ccd9', fontWeight: 500, marginTop: '0.2rem' }}>
-                  Complete Home Entertainment with {totalChannelsCount} TV Channels
+                  {t('packageModal.completeEntertainment', { count: totalChannelsCount, defaultValue: `Complete Home Entertainment with ${totalChannelsCount} TV Channels` })}
                 </div>
               </div>
             </div>
@@ -291,10 +293,10 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#ffffff', lineHeight: 1 }}>
                 Rs. {(detailsData?.monthlyPrice || product?.monthlyPrice || 1125).toLocaleString()}
-                <span style={{ fontSize: '0.85rem', color: '#c3ccd9', fontWeight: 600 }}>/mo</span>
+                <span style={{ fontSize: '0.85rem', color: '#c3ccd9', fontWeight: 600 }}>{t('catalog.card.perMo', '/mo')}</span>
               </div>
               <div style={{ fontSize: '0.75rem', color: '#94a1b5', marginTop: '0.3rem', fontWeight: 500 }}>
-                + One-time setup: {Number(product?.installationFee ?? 0) === 0 ? 'Free' : `Rs. ${Number(product?.installationFee).toLocaleString()}`}
+                {t('packageModal.oneTimeSetup', '+ One-time setup:')} {Number(product?.installationFee ?? 0) === 0 ? t('productDetails.free', 'Free') : `Rs. ${Number(product?.installationFee).toLocaleString()}`}
               </div>
             </div>
           </div>
@@ -328,7 +330,7 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
             }}
           >
             <Tv size={15} />
-            <span>Channel Lineup ({totalChannelsCount} Channels)</span>
+            <span>{t('packageModal.channelLineupTab', { count: totalChannelsCount, defaultValue: `Channel Lineup (${totalChannelsCount} Channels)` })}</span>
           </button>
 
           <button
@@ -350,7 +352,7 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
             }}
           >
             <FileText size={15} />
-            <span>Specifications & Terms</span>
+            <span>{t('packageModal.specsTab', 'Specifications & Terms')}</span>
           </button>
         </div>
 
@@ -370,7 +372,7 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
                 }}
               />
               <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
-              <p style={{ fontSize: '0.85rem', color: '#52627a', fontWeight: 600 }}>Loading official channel lineup from SLT Hub...</p>
+              <p style={{ fontSize: '0.85rem', color: '#52627a', fontWeight: 600 }}>{t('packageModal.loadingChannels', 'Loading official channel lineup from SLT Hub...')}</p>
             </div>
           ) : (
             <>
@@ -413,7 +415,7 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
                       <Search size={14} style={{ position: 'absolute', top: '10px', left: '10px', color: '#94a1b5' }} />
                       <input
                         type="text"
-                        placeholder="Search channels by name or genre..."
+                        placeholder={t('packageModal.searchChannelsPlaceholder', 'Search channels by name or genre...')}
                         value={channelSearch}
                         onChange={(e) => setChannelSearch(e.target.value)}
                         style={{
@@ -457,13 +459,13 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
 
                   {/* Channel Count Subtitle */}
                   <div style={{ fontSize: '0.76rem', color: '#52627a', fontWeight: 600, marginBottom: '0.75rem' }}>
-                    Showing {filteredChannels.length} channels • Full Lineup Included
+                    {t('packageModal.showingChannels', { count: filteredChannels.length, defaultValue: `Showing ${filteredChannels.length} channels • Full Lineup Included` })}
                   </div>
 
                   {/* Channel Cards Grid with Real Brand Logos */}
                   {filteredChannels.length === 0 ? (
                     <div style={{ backgroundColor: '#f6f8fb', borderRadius: 'var(--radius-sm)', padding: '2rem', textAlign: 'center', border: '1px solid #dfe5ee' }}>
-                      <p style={{ color: '#52627a', margin: 0, fontSize: '0.85rem', fontWeight: 600 }}>No channels found matching "{channelSearch}".</p>
+                      <p style={{ color: '#52627a', margin: 0, fontSize: '0.85rem', fontWeight: 600 }}>{t('packageModal.noChannelsFound', { query: channelSearch, defaultValue: `No channels found matching "${channelSearch}".` })}</p>
                     </div>
                   ) : (
                     <div
@@ -557,7 +559,7 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
                   {/* Contract Terms Grid */}
                   <div>
                     <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#002b5c', marginBottom: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      Tariffs & Service Terms
+                      {t('packageModal.tariffsHeading', 'Tariffs & Service Terms')}
                     </h4>
 
                     <div
@@ -594,20 +596,20 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
                   {/* Included SLT Services */}
                   <div>
                     <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#002b5c', marginBottom: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      Included SLTMobitel Benefits
+                      {t('packageModal.benefitsHeading', 'Included SLTMobitel Benefits')}
                     </h4>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.82rem', color: '#26344b', fontWeight: 600 }}>
                         <ShieldCheck size={16} style={{ color: '#0056a2', flexShrink: 0 }} />
-                        <span>Official SLTMobitel digital provisioning and zero paperwork onboarding.</span>
+                        <span>{t('packageModal.benefit1', 'Official SLTMobitel digital provisioning and zero paperwork onboarding.')}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.82rem', color: '#26344b', fontWeight: 600 }}>
                         <ShieldCheck size={16} style={{ color: '#0056a2', flexShrink: 0 }} />
-                        <span>Dedicated SLT optical line connection with standard setup included.</span>
+                        <span>{t('packageModal.benefit2', 'Dedicated SLT optical line connection with standard setup included.')}</span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.82rem', color: '#26344b', fontWeight: 600 }}>
                         <ShieldCheck size={16} style={{ color: '#0056a2', flexShrink: 0 }} />
-                        <span>24/7 technical customer support via 1212 / 1717 helplines.</span>
+                        <span>{t('packageModal.benefit3', '24/7 technical customer support via 1212 / 1717 helplines.')}</span>
                       </div>
                     </div>
                   </div>
@@ -642,7 +644,7 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
               cursor: 'pointer',
             }}
           >
-            Close
+            {t('common.close', 'Close')}
           </button>
 
           {onSelectPackage && (
@@ -668,7 +670,7 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
                 transition: 'all 0.15s ease',
               }}
             >
-              <span>Add to Cart</span>
+              <span>{t('catalog.card.addToCart', 'Add to Cart')}</span>
               <ArrowRight size={16} />
             </button>
           )}
