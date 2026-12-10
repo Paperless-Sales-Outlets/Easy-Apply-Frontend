@@ -13,7 +13,6 @@ import {
   FiChevronRight,
   FiPhoneCall,
   FiShield,
-  FiGlobe,
 } from 'react-icons/fi';
 import sltLogo from '../../assets/slt-logo.png';
 import './LandingPage.css';
@@ -21,7 +20,7 @@ import { isAuthenticated } from '../../shared/utils/authSession';
 
 /** Public landing page shown to signed-out visitors. */
 export default function LandingPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const isUserAuthenticated = isAuthenticated();
   const [phraseIndex, setPhraseIndex] = useState(0);
@@ -303,43 +302,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── RIGHT INTERACTIVE ACTION HUB ───────────────────────── */}
-      <main className="landing-hub" style={{ position: 'relative' }}>
-        <div
-          style={{
-            position: 'absolute',
-            top: '1rem',
-            right: '1.25rem',
-            zIndex: 20,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.35rem',
-            backgroundColor: '#f8fafc',
-            padding: '0.35rem 0.65rem',
-            borderRadius: '9999px',
-            border: '1px solid #cbd5e1',
-          }}
-        >
-          <FiGlobe style={{ color: '#0056a2' }} size={14} />
-          <select
-            value={i18n.language}
-            onChange={(e) => i18n.changeLanguage(e.target.value)}
-            aria-label={t('nav.language', 'Language')}
-            style={{
-              border: 'none',
-              backgroundColor: 'transparent',
-              outline: 'none',
-              fontSize: '0.82rem',
-              fontWeight: 600,
-              color: '#0f172a',
-              cursor: 'pointer',
-            }}
-          >
-            <option value="en">English</option>
-            <option value="si">සිංහල</option>
-            <option value="ta">தமிழ்</option>
-          </select>
-        </div>
-
+      <main className="landing-hub">
         <div className="landing-action-card">
           <span className="landing-card-category">{t('landing.cardCategory', 'New Connection')}</span>
           <h2 className="landing-card-title">{t('landing.cardTitle', "Let's get you connected")}</h2>
