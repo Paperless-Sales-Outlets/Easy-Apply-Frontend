@@ -5,6 +5,8 @@ import {
   getPinCityStatus,
   getAddressPinStatus,
   makeAddressCheckKey,
+  pinBelongsToAddress,
+  pinFromAddressCheck,
   cityRadiusKm,
   distanceKm,
 } from '../cityAddressCheck.js';
@@ -95,6 +97,39 @@ test('checkAddressInCity', async (t) => {
     assert.equal(q, '8 Hill Street, Sri Lanka');
   });
 
+  await t.test('typed address naming another listed city is a mismatch even if the map finds nothing', async () => {
+    answerWith([]);
+    const res = await checkAddressInCity({ addressLine1: 'No 5, Main Street, Nugegoda', selectedCity: KANDY, cities: CITIES });
+    assert.equal(res.status, 'mismatch');
+    assert.equal(res.foundCity, 'Nugegoda');
+  });
+
+  await t.test('typed address naming another area by its other name is a mismatch', async () => {
+    answerWith([]);
+    const res = await checkAddressInCity({ addressLine1: '10 Duplication Rd', addressLine2: 'Bambalapitiya', selectedCity: COLOMBO_03, cities: CITIES });
+    assert.equal(res.status, 'mismatch');
+    assert.equal(res.foundCity, 'Colombo 04');
+  });
+
+  await t.test('a road named after another city is not that city', async () => {
+    answerWith(osm(7.29, 80.634, { road: 'Nugegoda Road', city: 'Kandy' }));
+    const res = await checkAddressInCity({ addressLine1: '3 Nugegoda Road', selectedCity: KANDY, cities: CITIES });
+    assert.equal(res.status, 'match');
+  });
+
+  await t.test('naming the selected city as well as another is not flagged from the text', async () => {
+    answerWith(osm(7.29, 80.634, { road: 'Station Road', city: 'Kandy' }));
+    const res = await checkAddressInCity({ addressLine1: 'Nugegoda House, Station Road, Kandy', selectedCity: KANDY, cities: CITIES });
+    assert.equal(res.status, 'match');
+  });
+
+  await t.test("naming the selected city's district is not flagged", async () => {
+    const GAMPOLA = { label: 'Gampola', city: 'Gampola', district: 'Kandy', postalCode: '20500', lat: 7.1643, lng: 80.5694 };
+    answerWith([]);
+    const res = await checkAddressInCity({ addressLine1: '4 Hill Street, Kandy', selectedCity: GAMPOLA, cities: [...CITIES, GAMPOLA] });
+    assert.equal(res.status, 'unverified');
+  });
+
   await t.test('is unverified with no address or no city', async () => {
     assert.equal((await checkAddressInCity({ addressLine1: '', selectedCity: KANDY })).status, 'unverified');
     assert.equal((await checkAddressInCity({ addressLine1: '1 Road', selectedCity: null })).status, 'unverified');
@@ -138,6 +173,46 @@ test('getAddressPinStatus', async (t) => {
   await t.test('none when either point is missing', () => {
     assert.equal(getAddressPinStatus(null, { lat: 7.29, lng: 80.63 }).status, 'none');
     assert.equal(getAddressPinStatus({ lat: 7.29, lng: 80.63 }, undefined).status, 'none');
+  });
+});
+
+test('pinFromAddressCheck', async (t) => {
+  await t.test('pins a verified address where it was found, marked as automatic', () => {
+    const pin = pinFromAddressCheck({ status: 'match', point: { lat: 7.291, lng: 80.634 } }, KANDY);
+    assert.deepEqual(pin, { lat: 7.291, lng: 80.634, fromAddress: true });
+  });
+
+  await t.test('no pin when the address is not verified or has no location', () => {
+    assert.equal(pinFromAddressCheck({ status: 'mismatch', point: { lat: 7.291, lng: 80.634 } }, KANDY), null);
+    assert.equal(pinFromAddressCheck({ status: 'unverified' }, KANDY), null);
+    assert.equal(pinFromAddressCheck({ status: 'match' }, KANDY), null);
+    assert.equal(pinFromAddressCheck(null, KANDY), null);
+  });
+
+  await t.test('no pin when the spot is outside the selected city', () => {
+    assert.equal(pinFromAddressCheck({ status: 'match', point: { lat: 8.5, lng: 81.0 } }, KANDY), null);
+  });
+});
+
+test('pinBelongsToAddress', async (t) => {
+  const pin = { lat: 7.29, lng: 80.63, addressLine1: 'Peradeniya Rd, Suduhumpola' };
+
+  await t.test('stays when only a house number or other detail changes', () => {
+    assert.equal(pinBelongsToAddress(pin, 'Peradeniya Rd, Suduhumpola'), true);
+    assert.equal(pinBelongsToAddress(pin, 'No. 45/2, Peradeniya Road'), true);
+    assert.equal(pinBelongsToAddress({ ...pin, addressLine1: '12, Temple Road' }, '14B Temple Rd'), true);
+  });
+
+  await t.test('does not stay when a different street is typed', () => {
+    assert.equal(pinBelongsToAddress(pin, '45 Temple Road'), false);
+    assert.equal(pinBelongsToAddress(pin, 'Katugastota Road, Suduhumpola'), false);
+    assert.equal(pinBelongsToAddress({ ...pin, addressLine1: '1st Lane' }, '2nd Lane'), false);
+  });
+
+  await t.test('does not stay when the pin has no address or there is no pin', () => {
+    assert.equal(pinBelongsToAddress({ lat: 7.29, lng: 80.63, addressLine1: '' }, '45 Temple Road'), false);
+    assert.equal(pinBelongsToAddress({ lat: 7.29, lng: 80.63, fromAddress: true }, '45 Temple Road'), false);
+    assert.equal(pinBelongsToAddress(null, '45 Temple Road'), false);
   });
 });
 
