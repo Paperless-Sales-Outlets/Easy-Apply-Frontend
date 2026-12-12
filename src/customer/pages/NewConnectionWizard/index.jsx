@@ -760,11 +760,13 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
       );
       return false;
     }
-    if (check?.status === 'match' || pin.status === 'inside') return true;
+    // Wait for the typed-address lookup to finish: an in-city pin must not let
+    // an address in another city through before its check has answered.
     if (check?.status === 'checking') {
       toast('Still checking your address. Please try again in a moment.');
       return false;
     }
+    if (check?.status === 'match' || pin.status === 'inside') return true;
     toast.error(`We couldn't verify the address is in ${city.city}. Please pin your location on the map.`);
     return false;
   };

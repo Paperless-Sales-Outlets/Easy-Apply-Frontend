@@ -1,12 +1,16 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { FiMapPin, FiCheck, FiNavigation, FiCompass, FiZap, FiCrosshair, FiMaximize2, FiHome, FiAlertTriangle } from 'react-icons/fi';
 import {
   ADDRESS_CHECK_DELAY_MS,
   checkAddressInCity,
+  cityContainingPoint,
   getAddressPinStatus,
   getPinCityStatus,
   makeAddressCheckKey,
+  pinBelongsToAddress,
+  pinFromAddressCheck,
 } from '../../../shared/utils/cityAddressCheck';
+import { getFallbackAddressText, streetPartOfAddress } from '../../../shared/utils/addressFormatter';
 import LocationPickerModal from '../../components/form/LocationPickerModal';
 import { MapContainer, TileLayer, Marker } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -412,8 +416,9 @@ export default function CustomerInfoStep({
       // Fill in the city from the pin only when none is selected yet. A selected
       // city is never changed silently: a pin outside it shows a warning instead.
       if (!formData.city) {
-        const { closest, distanceDeg } = findClosestCity(coords.lat, coords.lng);
-        if (closest && distanceDeg < 0.45) {
+        // Same rule as the inside-city check, so a filled-in city never starts out flagged.
+        const closest = cityContainingPoint(coords, SRI_LANKA_CITY_POSTAL_DATA);
+        if (closest) {
           updates.city = closest.city;
           updates.district = closest.district;
           updates.postalCode = closest.postalCode;
@@ -435,12 +440,27 @@ export default function CustomerInfoStep({
       }
     }
 
-    // Pre-populate addressLine1 if currently empty
-    if (address && typeof address === 'string') {
-      if (!formData.addressLine1 || formData.addressLine1.trim() === '') {
-        const cleanStreet = address.split(',')[0]?.trim() || address;
-        updates.addressLine1 = cleanStreet;
-      }
+    // Fill Address Line 1 from the picked location, so the address on the left
+    // matches the pin. The city and district have their own fields, so they are
+    // left out of the line. A coarse fallback ("Colombo, Sri Lanka", given when
+    // the spot could not be looked up) leaves the line as it was.
+    const isFallback =
+      coords && typeof coords.lat === 'number' && address === getFallbackAddressText(coords.lat, coords.lng);
+    if (address && typeof address === 'string' && !isFallback) {
+      const cityData = SRI_LANKA_CITY_POSTAL_DATA.find((c) => c.city === (updates.city || formData.city));
+      const placeNames = cityData
+        ? [cityData.city, cityData.city.replace(/\s*\(.*\)\s*/, ''), cityData.district]
+        : [];
+      const street = streetPartOfAddress(address, placeNames);
+      if (street) updates.addressLine1 = street;
+    }
+    // Remember which address the pin was placed for, to tell when a different one is typed.
+    if (updates.gpsCoordinates) {
+      updates.gpsCoordinates = {
+        lat: coords.lat,
+        lng: coords.lng,
+        addressLine1: updates.addressLine1 || formData.addressLine1 || '',
+      };
     }
 
     const full = composeFullAddress({
@@ -470,19 +490,30 @@ export default function CustomerInfoStep({
   // Do the typed address and the map pin point to the same place?
   const addressPinCheck = getAddressPinStatus(addressCheck?.point, formData.gpsCoordinates);
 
+  // The pin as it is now, for the lookup below that answers later.
+  const currentPinRef = useRef(formData.gpsCoordinates);
+  currentPinRef.current = formData.gpsCoordinates;
+
   // Look the typed address up shortly after the customer stops typing, and
-  // again whenever the address or the city changes.
+  // again whenever the address or the city changes. The map pin moves to a
+  // verified address, unless the customer's own pin is already on that street.
   useEffect(() => {
     if (!setFields || locationType !== 'new') return undefined;
     const line1 = (formData.addressLine1 || '').trim();
+    // A pin taken from the previous address text no longer applies.
+    const withoutOldPin = formData.gpsCoordinates?.fromAddress
+      ? { gpsCoordinates: null, latitude: selectedCityData?.lat ?? null, longitude: selectedCityData?.lng ?? null }
+      : {};
     if (!selectedCityData || line1.length < 3) {
-      if (formData.addressCityCheck) setFields({ addressCityCheck: null });
+      if (formData.addressCityCheck || formData.gpsCoordinates?.fromAddress) {
+        setFields({ addressCityCheck: null, ...withoutOldPin });
+      }
       return undefined;
     }
     // Already answered for exactly this address and city.
     if (addressCheck && addressCheck.status !== 'checking') return undefined;
 
-    setFields({ addressCityCheck: { key: addressCheckKey, status: 'checking' } });
+    setFields({ addressCityCheck: { key: addressCheckKey, status: 'checking' }, ...withoutOldPin });
     let cancelled = false;
     const timer = setTimeout(async () => {
       let result;
@@ -496,7 +527,13 @@ export default function CustomerInfoStep({
       } catch {
         result = { status: 'unverified' };
       }
-      if (!cancelled) setFields({ addressCityCheck: { key: addressCheckKey, ...result } });
+      if (cancelled) return;
+      const keepPin = pinBelongsToAddress(currentPinRef.current, line1);
+      const pin = keepPin ? null : pinFromAddressCheck(result, selectedCityData);
+      setFields({
+        addressCityCheck: { key: addressCheckKey, ...result },
+        ...(pin ? { gpsCoordinates: pin, latitude: pin.lat, longitude: pin.lng } : {}),
+      });
     }, ADDRESS_CHECK_DELAY_MS);
     return () => {
       cancelled = true;
@@ -1040,7 +1077,8 @@ export default function CustomerInfoStep({
                 )}
 
                 {/* GPS Locked Confirmation Box & Mini Map Preview */}
-                {formData.latitude && formData.longitude ? (
+                {/* A pin the customer placed or one found from the typed address; a city centre filled in by the city picker is neither. */}
+                {formData.gpsCoordinates && formData.latitude && formData.longitude ? (
                   <div
                     style={{
                       backgroundColor: 'var(--green-50)',
@@ -1057,7 +1095,7 @@ export default function CustomerInfoStep({
                         </div>
                         <div>
                           <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#0b5f3c', letterSpacing: '0.5px' }}>
-                            Pin saved
+                            {formData.gpsCoordinates.fromAddress ? 'Pinned from your address' : 'Pin saved'}
                           </span>
                           <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#131f33' }}>
                             {Number(formData.latitude).toFixed(5)}° N, {Number(formData.longitude).toFixed(5)}° E
@@ -1090,6 +1128,8 @@ export default function CustomerInfoStep({
                     {/* Leaflet Mini Map Preview */}
                     <div style={{ height: '170px', width: '100%', borderRadius: 'var(--radius)', overflow: 'hidden', border: '1px solid #c9ebc8', position: 'relative' }}>
                       <MapContainer
+                        // The map reads its centre only once: start a new one when the pin moves.
+                        key={`${formData.latitude},${formData.longitude}`}
                         center={[formData.latitude, formData.longitude]}
                         zoom={15}
                         scrollWheelZoom={false}

@@ -64,8 +64,8 @@ export default function ReviewStep({ formData, selectedProduct, goTo, onEditCart
           <Row label="Nearest Landmark" value={formData.nearestLandmark || formData.landmark} />
         )}
         <Row label="City" value={formData.city} />
-        {formData.latitude && formData.longitude && (
-          <Row label="GPS Coordinates" value={`${Number(formData.latitude).toFixed(5)}° N, ${Number(formData.longitude).toFixed(5)}° E (Verified by GPS)`} />
+        {formData.gpsCoordinates && formData.latitude && formData.longitude && (
+          <Row label="GPS Coordinates" value={`${Number(formData.latitude).toFixed(5)}° N, ${Number(formData.longitude).toFixed(5)}° E (${formData.gpsCoordinates.fromAddress ? 'From typed address' : 'Verified by GPS'})`} />
         )}
       </Section>
 

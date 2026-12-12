@@ -114,3 +114,29 @@ export function getFallbackAddressText(lat, lng) {
   }
   return 'Selected Location, Sri Lanka';
 }
+
+const normName = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/**
+ * The street part of a picked address, for the "Address Line 1" field: drops
+ * the country, province, district, postcode, plus code, raw coordinates and
+ * any of the given place names (the city and district have their own fields).
+ * Returns '' when nothing street-like is left.
+ */
+export function streetPartOfAddress(address, placeNames = []) {
+  if (!address || typeof address !== 'string') return '';
+  const drop = new Set(placeNames.map(normName).filter(Boolean));
+  return address
+    .split(',')
+    .map((p) => p.trim())
+    .filter((part) => {
+      if (!part || PLUS_CODE_REGEX.test(part) || /^(lat|lng)\s*:/i.test(part)) return false;
+      // "Colombo 00300" is the city plus its postcode.
+      const n = normName(part.replace(/\s*\d{5}$/, ''));
+      if (!n || /^\d{5}$/.test(part)) return false;
+      if (n === 'srilanka' || n === 'selectedlocation') return false;
+      if (/(province|district)$/.test(n)) return false;
+      return !drop.has(n);
+    })
+    .join(', ');
+}
