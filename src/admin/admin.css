@@ -10101,3 +10101,153 @@ span.alog-caret { cursor: inherit; }
   .tjx-page .um-tab-label { display: inline; }
   .tjx-page .um-tab { gap: 0.4rem; font-size: 0.82rem; }
 }
+
+
+/* ── Backup Dashboard ───────────────────────────────────────── */
+
+.bk-page .bk-tile-value { font-size: 1.35rem; line-height: 1.25; }
+.bk-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.78rem; word-break: break-all; }
+.bk-muted { color: #5b6b82; font-size: 0.84rem; margin: 0.35rem 0; }
+.bk-warn-text { color: var(--danger); font-size: 0.8rem; }
+
+.bk-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem;
+  padding: 0.8rem 1rem; margin-bottom: 1rem; border-radius: var(--radius);
+  border: 1px solid transparent; font-size: 0.88rem;
+}
+.bk-banner-warn { background: rgba(235,168,52,0.12); border-color: rgba(235,168,52,0.4); color: #7a5200; }
+.bk-banner-info { background: rgba(15,87,168,0.08); border-color: rgba(15,87,168,0.22); color: var(--blue); }
+.bk-banner-danger { background: rgba(196,55,44,0.08); border-color: rgba(196,55,44,0.3); color: var(--danger); }
+
+.bk-spinner {
+  display: inline-block; width: 12px; height: 12px; margin-right: 0.4rem; vertical-align: -1px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: bk-spin 0.8s linear infinite;
+}
+@keyframes bk-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bk-spinner { animation-duration: 2.4s; } }
+
+.bk-progress-text { display: block; margin-top: 0.25rem; color: var(--blue); font-size: 0.74rem; }
+.bk-table td { vertical-align: middle; }
+.bk-num { text-align: right; white-space: nowrap; }
+
+.bk-actions { position: relative; display: flex; gap: 0.35rem; justify-content: flex-end; }
+.bk-details-btn, .bk-menu-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; }
+.bk-menu {
+  position: fixed; z-index: 1200; min-width: 180px;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(11,45,91,0.18); padding: 0.3rem; display: flex; flex-direction: column;
+}
+.bk-menu-item {
+  border: none; background: transparent; text-align: left; padding: 0.5rem 0.7rem;
+  border-radius: 7px; font-size: 0.84rem; cursor: pointer; color: var(--text);
+}
+.bk-menu-item:hover:not(:disabled) { background: rgba(15,87,168,0.07); }
+.bk-menu-item.is-danger { color: var(--danger); }
+.bk-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.bk-modal { max-width: 560px; }
+.bk-modal-wide { max-width: 780px; }
+
+.bk-callout {
+  display: flex; flex-direction: column; gap: 0.25rem; padding: 0.8rem 1rem; margin-bottom: 1rem;
+  border-radius: 10px; border: 1px solid transparent; font-size: 0.85rem;
+}
+.bk-callout ul { margin: 0.3rem 0 0 1.1rem; padding: 0; }
+.bk-callout-warn { background: rgba(235,168,52,0.12); border-color: rgba(235,168,52,0.4); color: #7a5200; }
+.bk-callout-info { background: rgba(15,87,168,0.07); border-color: rgba(15,87,168,0.2); color: var(--navy); }
+.bk-callout-danger { background: rgba(196,55,44,0.08); border-color: rgba(196,55,44,0.35); color: #8f241c; }
+
+.bk-facts { margin: 0 0 1rem; display: grid; gap: 0.4rem; }
+.bk-facts > div { display: flex; gap: 0.75rem; }
+.bk-facts dt { min-width: 110px; color: #5b6b82; font-size: 0.82rem; }
+.bk-facts dd { margin: 0; font-size: 0.88rem; }
+
+.bk-section { border-top: 1px solid var(--line); padding-top: 0.9rem; margin-top: 0.9rem; }
+.bk-section h4 { margin: 0 0 0.4rem; display: flex; align-items: center; gap: 0.6rem; font-size: 0.95rem; }
+.bk-checks { list-style: none; margin: 0.4rem 0; padding: 0; display: grid; gap: 0.25rem; font-size: 0.85rem; }
+.bk-checks li > span { color: var(--green-deep); font-weight: 700; }
+.bk-mini-table { max-height: 220px; overflow: auto; }
+.bk-activity { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; font-size: 0.85rem; }
+.bk-activity li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+
+
+@media (max-width: 640px) {
+  .bk-facts > div { flex-direction: column; gap: 0.1rem; }
+}
+
+.bk-check { display: flex; gap: 0.6rem; align-items: flex-start; margin-top: 0.6rem; font-size: 0.84rem; cursor: pointer; }
+.bk-check input { margin-top: 0.2rem; }
+
+/* Review fixes: readable badge on the dark summary tiles, no awkward wrapping of IDs and dates. */
+.bk-tile-value .admin-badge { background: rgba(255, 255, 255, 0.92); font-size: 0.85rem; }
+.bk-date { white-space: nowrap; }
+
+/* Review fixes (browser review): keep the row actions reachable, single-line rows, usable on phones. */
+.bk-table td { white-space: nowrap; }
+.bk-table tbody tr { background: #fff; }
+.bk-table tbody tr:nth-child(even) { background: #f4f8fd; }
+.bk-table tbody tr:hover { background: #e9f1fb; }
+.bk-table th:last-child, .bk-table td:last-child {
+  position: sticky; right: 0; background: inherit;
+  box-shadow: -10px 0 10px -10px rgba(11, 45, 91, 0.25);
+}
+.bk-table thead th:last-child { background: #eef3fa; }
+
+@media (max-width: 900px) {
+  .bk-page .um-hero-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .bk-page .um-hero-tiles { grid-template-columns: minmax(0, 1fr); }
+  .bk-page .bk-tile-value { font-size: 1.15rem; }
+}
+
+/* Review fixes, round 2: plain scrolling on phones. */
+@media (max-width: 640px) {
+  .bk-table th:last-child, .bk-table td:last-child { position: static; box-shadow: none; }
+}
+
+/* Review fixes, round 3: tighter cells so Status is never hidden under the pinned actions at 1440 px. */
+.bk-table th, .bk-table td { padding-left: 0.6rem; padding-right: 0.6rem; }
+
+/* One left edge for each heading and its values; the actions column only takes the room it needs. */
+.bk-table th:last-child, .bk-table td:last-child { width: 1%; }
+
+.bk-table td .bk-progress-text { white-space: normal; max-width: 130px; }
+.bk-table td .bk-warn-text { display: block; }
+
+/* Backup details window */
+.bk-d-hero { display: flex; gap: 0.9rem; align-items: center; padding: 1rem 1.1rem; border-radius: 14px; color: #fff; margin-bottom: 0.9rem; }
+.bk-d-hero.is-success { background: linear-gradient(120deg, #0b5f3c, #1f9d5c); }
+.bk-d-hero.is-failed { background: linear-gradient(120deg, #8f241c, #c4372c); }
+.bk-d-hero.is-in_progress { background: linear-gradient(120deg, #123c73, #1a6cbd); }
+.bk-d-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.18); font-size: 1.35rem; font-weight: 800; }
+.bk-d-hero strong { display: block; font-size: 1.15rem; }
+.bk-d-hero div > span { display: block; font-size: 0.84rem; opacity: 0.92; }
+
+.bk-d-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.7rem; margin: 0 0 0.7rem; }
+.bk-d-stats > div { padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-top: 3px solid var(--blue); border-radius: 12px; background: #f4f8fd; }
+.bk-d-stats dt, .bk-d-times dt, .bk-d-file dt { color: #5b6b82; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.bk-d-stats dd { margin: 0.15rem 0 0; font-size: 1.2rem; font-weight: 700; color: var(--navy); }
+.bk-d-stats dd.bk-d-warn { font-size: 0.78rem; color: var(--danger); }
+
+.bk-d-times { display: flex; align-items: center; gap: 0.9rem; margin: 0 0 0.9rem; padding: 0.7rem 0.9rem; border: 1px dashed var(--line); border-radius: 12px; }
+.bk-d-times > div { flex: 1; }
+.bk-d-times > span { color: var(--blue); font-size: 1.2rem; }
+.bk-d-times dd { margin: 0; font-size: 0.9rem; font-weight: 600; }
+
+.bk-d-card { border: 1px solid var(--line); border-radius: 12px; padding: 0.85rem 1rem; margin-top: 0.7rem; background: #fff; }
+.bk-d-card h4 { margin: 0 0 0.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-size: 0.95rem; color: var(--navy); }
+.bk-d-card p { margin: 0.3rem 0; }
+.bk-d-file { margin: 0; }
+.bk-d-file > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 0.7rem; padding: 0.45rem 0; border-top: 1px solid #eef2f8; }
+.bk-d-file > div:first-child { border-top: none; }
+.bk-d-file dd { margin: 0; font-size: 0.86rem; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .bk-d-file > div { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+}
+
+/* The backup icon lifts on hover; the shared hero button would rotate it, which only suits a "+". */
+.bk-page .um-hero-action:hover:not(:disabled) .um-hero-action-icon { transform: translateY(-2px); }
+.bk-includes { margin: 0.4rem 0 0.9rem; padding-left: 1.2rem; list-style: disc; }

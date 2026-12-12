@@ -952,7 +952,7 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
     if (targetIndex >= 0 && targetIndex < stepIndex) {
       goTo(targetKey);
     } else if (targetIndex > stepIndex) {
-      toast.error('Please complete the current step before proceeding.');
+      toast.error(t('wizard.completeCurrentStep', 'Please complete the current step before proceeding.'));
     }
   };
 
@@ -964,7 +964,7 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
         onClick={handleBackNavigation}
         disabled={submitting}
       >
-        <span aria-hidden="true">←</span> {stepIndex === 0 || step === 'location' ? 'Back to cart' : 'Back'}
+        <span aria-hidden="true">←</span> {stepIndex === 0 || step === 'location' ? t('wizard.backToCart', 'Back to cart') : t('common.back', 'Back')}
       </button>
 
       {/* Seven-step onboarding by default; six-step legacy navigation remains supported. */}
@@ -996,15 +996,15 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
           }}
         >
           <div>
-            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0056a2', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Selected Package</span>
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#0056a2', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{t('wizard.selectedPackage', 'Selected Package')}</span>
             <h4 style={{ margin: '0.15rem 0 0 0', fontSize: '1.1rem', fontWeight: 700, color: '#131f33' }}>
               {selectedProduct.productName}
             </h4>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.9rem', color: '#26344b', textAlign: 'right' }}>
-            <span>Monthly: <strong style={{ color: '#0056a2' }}>Rs. {(selectedProduct.monthlyPrice || 0).toLocaleString()}</strong></span>
-            <span>Installation: <strong>{Number(selectedProduct?.installationFee || 0) === 0 ? 'Free' : `Rs. ${Number(selectedProduct.installationFee).toLocaleString()}`}</strong></span>
-            {selectedProduct.quantity > 1 && <span>Qty: <strong>{selectedProduct.quantity}</strong></span>}
+            <span>{t('wizard.monthlyLabel', 'Monthly:')} <strong style={{ color: '#0056a2' }}>Rs. {(selectedProduct.monthlyPrice || 0).toLocaleString()}</strong></span>
+            <span>{t('catalog.card.installation', 'Installation:')} <strong>{Number(selectedProduct?.installationFee || 0) === 0 ? t('productDetails.free', 'Free') : `Rs. ${Number(selectedProduct.installationFee).toLocaleString()}`}</strong></span>
+            {selectedProduct.quantity > 1 && <span>{t('wizard.qtyLabel', 'Qty:')} <strong>{selectedProduct.quantity}</strong></span>}
           </div>
         </div>
       )}
@@ -1118,7 +1118,7 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
                 cursor: 'pointer',
               }}
             >
-              {stepIndex === 0 || step === 'location' ? '← Back to Cart' : '← Back'}
+              {stepIndex === 0 || step === 'location' ? `← ${t('wizard.backToCart', 'Back to Cart')}` : `← ${t('common.back', 'Back')}`}
             </button>
 
             {draftRestored && (
@@ -1135,9 +1135,9 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
                   textDecoration: 'underline',
                   padding: '0.35rem',
                 }}
-                title="Clear saved draft and start from step 1"
+                title={t('wizard.resetFormTitle', 'Clear saved draft and start from step 1')}
               >
-                Reset Form
+                {t('wizard.resetForm', 'Reset Form')}
               </button>
             )}
 
@@ -1151,19 +1151,26 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
                   color: saveStatus === 'saved' ? '#0f7a4d' : saveStatus === 'error' ? '#93560a' : '#52627a',
                 }}
               >
-                {saveStatus === 'saving' && 'Saving…'}
-                {saveStatus === 'saved' && '✓ All changes saved'}
-                {saveStatus === 'error' && '⚠ Some changes aren’t saved yet'}
+                {saveStatus === 'saving' && t('wizard.saving', 'Saving…')}
+                {saveStatus === 'saved' && `✓ ${t('wizard.allSaved', 'All changes saved')}`}
+                {saveStatus === 'error' && `⚠ ${t('wizard.saveError', 'Some changes aren’t saved yet')}`}
               </span>
             )}
           </div>
 
           {(() => {
+            const nextStepMap = {
+              location: t('wizard.next.location', 'Check Coverage →'),
+              loop: t('wizard.next.loop', 'Continue to Identity →'),
+              identity: t('wizard.next.identity', 'Continue to Signature →'),
+              signature: t('wizard.next.signature', 'Continue to Payment →'),
+              payment: t('wizard.next.payment', 'Continue to Review →'),
+            };
             const label = step === 'review'
-              ? (submitting ? 'Submitting Application...' : 'Submit Application →')
+              ? (submitting ? t('wizard.submitting', 'Submitting Application...') : `${t('common.submit', 'Submit Application')} →`)
               : (step === 'payment' && (formData.paymentReference || formData.paymentCompleted))
-              ? 'Continue to Review →'
-              : NEXT_LABEL[step];
+              ? t('wizard.next.payment', 'Continue to Review →')
+              : (nextStepMap[step] || NEXT_LABEL[step]);
             if (!label) return null;
             return (
               <button

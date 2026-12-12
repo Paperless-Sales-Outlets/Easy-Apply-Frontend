@@ -126,20 +126,22 @@ const DeclarationStep = forwardRef(({ formData, handleChange, setFields }, ref) 
       <WizardStepHeader
         stepNumber={4}
         totalSteps={7}
-        title="Digital Signature and Consent"
-        description={`Please read the declaration and each consent below, then sign to continue. Your application is for ${formData.product?.name || 'the selected package'} at ${installAddress}.`}
+        title={t('wizards.newConnection.declaration.title', 'Digital Signature and Consent')}
+        description={t('wizards.newConnection.declaration.description', {
+          product: formData.product?.name || t('wizards.newConnection.declaration.selectedPackage', 'the selected package'),
+          address: installAddress,
+          defaultValue: `Please read the declaration and each consent below, then sign to continue. Your application is for ${formData.product?.name || 'the selected package'} at ${installAddress}.`,
+        })}
       />
 
       {/* ── Declaration ── */}
       <div style={{ marginBottom: '2rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.75rem' }}>
           <FiFileText size={20} style={{ color: 'var(--slt-blue)' }} />
-          <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#0f172a', fontWeight: 800 }}>Declaration</h3>
+          <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#0f172a', fontWeight: 800 }}>{t('wizards.newConnection.declaration.heading', 'Declaration')}</h3>
         </div>
         <div style={{ ...cardStyle, fontSize: '0.92rem', lineHeight: 1.6, color: '#334155' }}>
-          I, <strong>{applicantName}</strong>, holder of NIC <strong>{formData.nic || '—'}</strong>, confirm that the information and
-          documents I have provided in this application are true, accurate and my own. I understand that SLTMOBITEL may reject or
-          cancel my application if any information is found to be false.
+          {t('wizards.newConnection.declaration.bodyPrefix', 'I,')} <strong>{applicantName}</strong>{t('wizards.newConnection.declaration.bodyMid', ', holder of NIC')} <strong>{formData.nic || '—'}</strong>{t('wizards.newConnection.declaration.bodySuffix', ', confirm that the information and documents I have provided in this application are true, accurate and my own. I understand that SLTMOBITEL may reject or cancel my application if any information is found to be false.')}
         </div>
       </div>
 
@@ -148,16 +150,16 @@ const DeclarationStep = forwardRef(({ formData, handleChange, setFields }, ref) 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.25rem' }}>
           <FiCheckSquare size={20} style={{ color: 'var(--slt-blue)' }} />
           <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#131f33', fontWeight: 700 }}>
-            {loadState === 'fallback' ? 'Terms & Conditions' : 'Consents'}
+            {loadState === 'fallback' ? t('wizards.newConnection.declaration.termsHeading', 'Terms & Conditions') : t('wizards.newConnection.declaration.consentsHeading', 'Consents')}
           </h3>
         </div>
         <p style={{ fontSize: '0.8rem', color: '#52627a', margin: '0 0 0.75rem 0' }}>
           {loadState === 'fallback'
-            ? 'Please review and accept the standard terms and conditions to proceed with your application.'
-            : 'Each consent is a separate checkbox. No checkbox is ticked in advance.'}
+            ? t('wizards.newConnection.declaration.termsSubtitle', 'Please review and accept the standard terms and conditions to proceed with your application.')
+            : t('wizards.newConnection.declaration.consentsSubtitle', 'Each consent is a separate checkbox. No checkbox is ticked in advance.')}
         </p>
 
-        {loadState === 'loading' && <div style={cardStyle}>Loading consents…</div>}
+        {loadState === 'loading' && <div style={cardStyle}>{t('wizards.newConnection.declaration.loadingConsents', 'Loading consents…')}</div>}
 
         {loadState === 'fallback' && (
           <label
@@ -190,7 +192,7 @@ const DeclarationStep = forwardRef(({ formData, handleChange, setFields }, ref) 
             />
             <span style={{ flex: 1 }}>
               <strong style={{ display: 'block', fontSize: '1.02rem', color: '#131f33' }}>
-                I accept the Terms & Conditions and Service Declaration{' '}
+                {t('wizards.newConnection.declaration.acceptTermsTitle', 'I accept the Terms & Conditions and Service Declaration')}{' '}
                 <span style={{ color: '#d92d20' }}>*</span>
               </strong>
               <span
@@ -202,7 +204,7 @@ const DeclarationStep = forwardRef(({ formData, handleChange, setFields }, ref) 
                   marginTop: '0.35rem',
                 }}
               >
-                I confirm that I have read, understood, and agree to abide by the standard Terms & Conditions, service agreements, and privacy policies of Sri Lanka Telecom PLC (SLTMOBITEL) for this connection.
+                {t('wizards.newConnection.declaration.acceptTermsBody', 'I confirm that I have read, understood, and agree to abide by the standard Terms & Conditions, service agreements, and privacy policies of Sri Lanka Telecom PLC (SLTMOBITEL) for this connection.')}
               </span>
             </span>
           </label>
@@ -245,25 +247,25 @@ const DeclarationStep = forwardRef(({ formData, handleChange, setFields }, ref) 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.75rem' }}>
           <FiEdit3 size={20} style={{ color: 'var(--slt-blue)' }} />
           <h3 style={{ margin: 0, fontSize: '1.2rem', color: '#0f172a', fontWeight: 800 }}>
-            Signature <span style={{ color: '#ef4444' }}>*</span>
+            {t('wizards.newConnection.declaration.signatureHeading', 'Signature')} <span style={{ color: '#ef4444' }}>*</span>
           </h3>
         </div>
         <div style={{ ...cardStyle, border: signatureError ? '2px solid #ef4444' : cardStyle.border }}>
           <p style={{ fontSize: '0.85rem', color: '#64748b', marginTop: 0, marginBottom: '1rem' }}>
-            Sign in the box below. Upon completion, the system will automatically generate your official customer application in a digitally signed format, incorporating your digital signature and the sales officer's endorsement signature for official records.
+            {t('wizards.newConnection.declaration.signatureDesc', "Sign in the box below. Upon completion, the system will automatically generate your official customer application in a digitally signed format, incorporating your digital signature and the sales officer's endorsement signature for official records.")}
           </p>
           {(formData.salesTrackingToken || formData.salesRef || formData.salesOfficerEmployeeNumber) && (
             <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '0.65rem 0.85rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', color: '#166534' }}>
               <span>🛡️</span>
-              <span><strong>Assisted Sales Outlet:</strong> Attributed to Sales Officer #{formData.salesOfficerEmployeeNumber || '095756'}. Both signatures will be incorporated into the certified document.</span>
+              <span><strong>{t('wizards.newConnection.declaration.assistedOutlet', 'Assisted Sales Outlet:')}</strong> {t('wizards.newConnection.declaration.attributedTo', { id: formData.salesOfficerEmployeeNumber || '095756', defaultValue: `Attributed to Sales Officer #${formData.salesOfficerEmployeeNumber || '095756'}. Both signatures will be incorporated into the certified document.` })}</span>
             </div>
           )}
           <DigitalSignatureCanvas
-            label="Draw your signature here"
+            label={t('signature.drawPlaceholder', 'Draw your signature here')}
             required
             value={signatureVal}
             onChange={handleSignatureChange}
-            error={signatureError ? 'Please sign in the signature box to continue.' : ''}
+            error={signatureError ? t('wizards.newConnection.declaration.mustSign', 'Please sign in the signature box to continue.') : ''}
           />
         </div>
       </div>

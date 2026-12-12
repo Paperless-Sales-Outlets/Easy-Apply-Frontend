@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiPhone,
@@ -210,15 +211,33 @@ function AccordionItem({ question, answer, isOpen, onToggle }) {
 
 /* ── Main Page ────────────────────────────────────────────────────────────── */
 export default function HelpSupportPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [openItems, setOpenItems] = useState({});
-  const [activeCategory, setActiveCategory] = useState(FAQ_CATEGORIES[0].category);
+  const [activeCategoryIdx, setActiveCategoryIdx] = useState(0);
 
   const toggleItem = (key) => {
     setOpenItems((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const activeFaq = FAQ_CATEGORIES.find((c) => c.category === activeCategory);
+  const faqCategories = FAQ_CATEGORIES.map((cat, cIdx) => ({
+    ...cat,
+    label: t(`help.faq.cat${cIdx}.title`, cat.category),
+    items: cat.items.map((item, iIdx) => ({
+      q: t(`help.faq.cat${cIdx}.q${iIdx}`, item.q),
+      a: t(`help.faq.cat${cIdx}.a${iIdx}`, item.a),
+    })),
+  }));
+
+  const contactChannels = CONTACT_CHANNELS.map((ch, idx) => ({
+    ...ch,
+    title: t(`help.contact.c${idx}.title`, ch.title),
+    description: t(`help.contact.c${idx}.desc`, ch.description),
+    detail: t(`help.contact.c${idx}.detail`, ch.detail),
+    detailSecondary: t(`help.contact.c${idx}.detailSecondary`, ch.detailSecondary),
+  }));
+
+  const activeFaq = faqCategories[activeCategoryIdx] || faqCategories[0];
 
   return (
     <div style={{ backgroundColor: 'var(--page-bg)', minHeight: '100vh', paddingBottom: '4rem' }}>
@@ -228,11 +247,11 @@ export default function HelpSupportPage() {
         <div style={{ marginBottom: '2.5rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
             <h1 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 700, color: '#131f33' }}>
-              Help & Support
+              {t('nav.help', 'Help & Support')}
             </h1>
           </div>
           <p style={{ margin: 0, fontSize: '0.95rem', color: '#3b4a61', maxWidth: '600px' }}>
-            Find answers to your questions, get in touch with our support team, or browse our knowledge base.
+            {t('help.subtitle', 'Find answers to your questions, get in touch with our support team, or browse our knowledge base.')}
           </p>
         </div>
 
@@ -245,7 +264,7 @@ export default function HelpSupportPage() {
             marginBottom: '3rem',
           }}
         >
-          {CONTACT_CHANNELS.map((channel) => (
+          {contactChannels.map((channel) => (
             <div
               key={channel.title}
               style={{
@@ -319,7 +338,7 @@ export default function HelpSupportPage() {
         <div style={{ marginBottom: '3rem' }}>
           <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#131f33', marginBottom: '1.5rem' }}>
             <FiHelpCircle size={20} style={{ marginRight: '0.5rem', verticalAlign: 'text-bottom' }} />
-            Frequently Asked Questions
+            {t('help.faqTitle', 'Frequently Asked Questions')}
           </h2>
 
           {/* Category Tabs */}
@@ -333,20 +352,20 @@ export default function HelpSupportPage() {
               WebkitOverflowScrolling: 'touch',
             }}
           >
-            {FAQ_CATEGORIES.map((cat) => (
+            {faqCategories.map((cat, idx) => (
               <button
                 key={cat.category}
-                onClick={() => setActiveCategory(cat.category)}
+                onClick={() => setActiveCategoryIdx(idx)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.4rem',
                   padding: '0.55rem 1rem',
                   borderRadius: '9999px',
-                  border: activeCategory === cat.category ? '2px solid #0056a2' : '1px solid #dfe5ee',
-                  backgroundColor: activeCategory === cat.category ? '#f1f7fd' : '#ffffff',
-                  color: activeCategory === cat.category ? '#0056a2' : '#3b4a61',
-                  fontWeight: activeCategory === cat.category ? 700 : 500,
+                  border: activeCategoryIdx === idx ? '2px solid #0056a2' : '1px solid #dfe5ee',
+                  backgroundColor: activeCategoryIdx === idx ? '#f1f7fd' : '#ffffff',
+                  color: activeCategoryIdx === idx ? '#0056a2' : '#3b4a61',
+                  fontWeight: activeCategoryIdx === idx ? 700 : 500,
                   fontSize: '0.83rem',
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
@@ -355,7 +374,7 @@ export default function HelpSupportPage() {
                 }}
               >
                 {cat.icon}
-                {cat.category}
+                {cat.label}
               </button>
             ))}
           </div>
@@ -364,7 +383,7 @@ export default function HelpSupportPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
             {activeFaq &&
               activeFaq.items.map((item, idx) => {
-                const key = `${activeCategory}-${idx}`;
+                const key = `${activeCategoryIdx}-${idx}`;
                 return (
                   <AccordionItem
                     key={key}
@@ -381,7 +400,7 @@ export default function HelpSupportPage() {
         {/* ── Quick Links ──────────────────────────────────────────────── */}
         <div>
           <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#131f33', marginBottom: '1.25rem' }}>
-            Quick Links
+            {t('help.quickLinksTitle', 'Quick Links')}
           </h2>
           <div
             style={{
@@ -393,8 +412,8 @@ export default function HelpSupportPage() {
             }}
           >
             {[
-              { label: 'Check Application Status', desc: 'Track your service requests in real-time', path: '/check-status' },
-              { label: 'Browse Products', desc: 'Explore our broadband, voice and PEO TV packages', path: '/new-connection/products' },
+              { label: t('help.linkStatus', 'Check Application Status'), desc: t('help.linkStatusDesc', 'Track your service requests in real-time'), path: '/check-status' },
+              { label: t('help.linkProducts', 'Browse Products'), desc: t('help.linkProductsDesc', 'Explore our broadband, voice and PEO TV packages'), path: '/new-connection/products' },
             ].map((link) => (
               <div
                 key={link.path}
@@ -458,12 +477,12 @@ export default function HelpSupportPage() {
           <FiClock size={28} style={{ flexShrink: 0, color: 'var(--blue-600)' }} />
           <div style={{ flex: 1, minWidth: '200px' }}>
             <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.1rem', fontWeight: 700, color: 'var(--grey-900)' }}>
-              Customer Support Hours
+              {t('help.hoursTitle', 'Customer Support Hours')}
             </h3>
             <p style={{ margin: 0, fontSize: '1rem', lineHeight: 1.7 }}>
-              <strong>Hotline (1212):</strong> 24 hours / 7 days<br />
-              <strong>Branch offices:</strong> Mon – Fri, 8:30 AM – 4:30 PM<br />
-              <strong>Online support:</strong> Available 24/7 via chat & email
+              <strong>{t('help.hotlineLabel', 'Hotline (1212):')}</strong> {t('help.hotlineVal', '24 hours / 7 days')}<br />
+              <strong>{t('help.branchLabel', 'Branch offices:')}</strong> {t('help.branchVal', 'Mon – Fri, 8:30 AM – 4:30 PM')}<br />
+              <strong>{t('help.onlineLabel', 'Online support:')}</strong> {t('help.onlineVal', 'Available 24/7 via chat & email')}
             </p>
           </div>
         </div>

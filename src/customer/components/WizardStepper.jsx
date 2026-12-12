@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { FiCheck } from 'react-icons/fi';
 import './WizardStepper.css';
 import toast from 'react-hot-toast';
@@ -6,23 +7,23 @@ import toast from 'react-hot-toast';
 
 // Existing New Connection wizard (original workflow points 4 through 9).
 export const SIX_WIZARD_STEPS = [
-  { id: 1, originalPoint: 4, name: 'Service Location' },
-  { id: 2, originalPoint: 5, name: 'Identity & KYC' },
-  { id: 3, originalPoint: 6, name: 'Digital Signature' },
-  { id: 4, originalPoint: 7, name: 'Payment' },
-  { id: 5, originalPoint: 8, name: 'Review & Submit' },
-  { id: 6, originalPoint: 9, name: 'Tracking' },
+  { id: 1, originalPoint: 4, name: 'Service Location', key: 'wizard.steps.serviceLocation' },
+  { id: 2, originalPoint: 5, name: 'Identity & KYC', key: 'wizard.steps.identityKyc' },
+  { id: 3, originalPoint: 6, name: 'Digital Signature', key: 'wizard.steps.digitalSignature' },
+  { id: 4, originalPoint: 7, name: 'Payment', key: 'wizard.steps.payment' },
+  { id: 5, originalPoint: 8, name: 'Review & Submit', key: 'wizard.steps.reviewSubmit' },
+  { id: 6, originalPoint: 9, name: 'Tracking', key: 'wizard.steps.tracking' },
 ];
 
 // Full seven-step onboarding, including package selection.
 export const FULL_ONBOARDING_7_STEPS = [
-  'Package Selection',
-  'Service Location',
-  'Identity & KYC',
-  'Digital Signature',
-  'Payment',
-  'Review & Submit',
-  'Tracking',
+  { id: 1, name: 'Package Selection', key: 'wizard.steps.packageSelection' },
+  { id: 2, name: 'Service Location', key: 'wizard.steps.serviceLocation' },
+  { id: 3, name: 'Identity & KYC', key: 'wizard.steps.identityKyc' },
+  { id: 4, name: 'Digital Signature', key: 'wizard.steps.digitalSignature' },
+  { id: 5, name: 'Payment', key: 'wizard.steps.payment' },
+  { id: 6, name: 'Review & Submit', key: 'wizard.steps.reviewSubmit' },
+  { id: 7, name: 'Tracking', key: 'wizard.steps.tracking' },
 ];
 
 /**
@@ -40,6 +41,7 @@ export default function WizardStepper({
   totalStepsOverride = null,
   stepNumbering = 'index',
 }) {
+  const { t } = useTranslation();
   const sourceSteps = Array.isArray(steps) && steps.length > 0
     ? steps
     : FULL_ONBOARDING_7_STEPS;
@@ -50,7 +52,7 @@ export default function WizardStepper({
       : {
           ...step,
           id: step.id ?? index + 1,
-          name: step.name ?? `Step ${index + 1}`,
+          name: step.key ? t(step.key, step.name ?? `Step ${index + 1}`) : (step.name ?? t('wizard.stepFallback', { num: index + 1, defaultValue: `Step ${index + 1}` })),
         }
   );
 
@@ -83,18 +85,18 @@ export default function WizardStepper({
         : step.id;
       onStepClick(stepId);
     } else if (stepNum > activeStep) {
-      toast.error('Please complete the current step before proceeding.');
+      toast.error(t('wizard.completeCurrentStep', 'Please complete the current step before proceeding.'));
     }
   };
 
   const current = visibleSteps[activeStep - 1];
 
   return (
-    <nav className="stepper" aria-label="Application progress">
+    <nav className="stepper" aria-label={t('wizard.progressLabel', 'Application progress')}>
       {/* Narrow screens: one line of text plus a bar instead of seven cramped labels */}
       <div className="stepper-compact">
         <p>
-          <strong>Step {activeStep} of {totalSteps}</strong>
+          <strong>{t('wizard.stepOf', { active: activeStep, total: totalSteps, defaultValue: `Step ${activeStep} of ${totalSteps}` })}</strong>
           <span>{current?.name}</span>
         </p>
         <div className="stepper-bar" aria-hidden="true">

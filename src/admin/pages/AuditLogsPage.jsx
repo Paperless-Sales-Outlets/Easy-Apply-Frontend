@@ -18,14 +18,35 @@ const ACTION_META = {
   DELETE: { label: 'Deleted', cls: 'audit-action-delete', icon: svg(<><path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></>) },
   VIEW: { label: 'Viewed', cls: 'audit-action-view', icon: svg(<><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" /><circle cx="12" cy="12" r="3" /></>) },
   ADD_COMMENT: { label: 'Comment', cls: 'audit-action-comment', icon: svg(<><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></>) },
+  CREATED: { label: 'Backup created', cls: 'audit-action-create', icon: svg(<><path d="M12 5v14M5 12h14" /></>, 2.6) },
+  VERIFIED: { label: 'Backup verified', cls: 'audit-action-view', icon: svg(<><path d="m5 12 4 4L19 6" /></>) },
+  DOWNLOADED: { label: 'Backup downloaded', cls: 'audit-action-view', icon: svg(<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5M12 15V3" /></>) },
+  TEST_RESTORED: { label: 'Backup test restored', cls: 'audit-action-status', icon: svg(<><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></>) },
+  RESTORED: { label: 'Backup restored', cls: 'audit-action-status', icon: svg(<><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></>) },
+  DELETED: { label: 'Backup deleted', cls: 'audit-action-delete', icon: svg(<><path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></>) },
+  FAILED: { label: 'Backup operation failed', cls: 'audit-action-delete', icon: svg(<><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6M9 9l6 6" /></>) },
 };
 
-const ACTIONS = Object.keys(ACTION_META);
+const ACTION_FILTERS = [
+  ...['LOGIN', 'LOGIN_LOCKED', 'LOGOUT', 'CREATE', 'UPDATE', 'STATUS_UPDATE', 'DELETE', 'VIEW', 'ADD_COMMENT']
+    .map((action) => ({ value: action, label: ACTION_META[action].label })),
+  ...[
+    ['created', 'CREATED'],
+    ['verified', 'VERIFIED'],
+    ['downloaded', 'DOWNLOADED'],
+    ['test_restored', 'TEST_RESTORED'],
+    ['restored', 'RESTORED'],
+    ['deleted', 'DELETED'],
+    ['failed', 'FAILED'],
+  ].map(([value, action]) => ({ value, label: ACTION_META[action].label })),
+];
+
+const BACKUP_ACTIONS = new Set(['CREATED', 'VERIFIED', 'DOWNLOADED', 'TEST_RESTORED', 'RESTORED', 'DELETED', 'FAILED']);
 
 // Modules the backend records today; any other module seen in the results is added to the list.
 const KNOWN_MODULES = [
   'Application', 'Appointments', 'Authentication', 'Forms/Requests', 'KYC',
-  'Lead Management', 'Sales Officer Management', 'User Management',
+  'Lead Management', 'Sales Officer Management', 'User Management', 'Backups',
 ];
 
 const EMPTY_FILTERS = { search: '', action: '', module: '', from: '', to: '' };
@@ -76,7 +97,7 @@ function getLogsFromResponse(response) {
 }
 
 function actorName(log) {
-  const actor = log.userName || log.user || log.admin || log.actor || log.performedBy;
+  const actor = log.userName || log.actorName || log.user || log.admin || log.actor || log.performedBy;
   if (!actor) return 'System';
   if (typeof actor === 'string') return actor;
   return actor.name || actor.email || actor.employeeNumber || actor.username || 'System';
@@ -103,16 +124,35 @@ function readableValue(value) {
 }
 
 function normalizeLog(log, index) {
-  const metadata = log.metadata && typeof log.metadata === 'object' ? log.metadata : null;
+  const details = log.details && typeof log.details === 'object' ? log.details : null;
+  const metadata = {
+    ...(details || {}),
+    ...(log.metadata && typeof log.metadata === 'object' ? log.metadata : {}),
+    ...(log.result != null ? { result: log.result } : {}),
+    ...(log.ipAddress ? { ipAddress: log.ipAddress } : {}),
+  };
+  const action = String(log.action || log.event || 'VIEW').toUpperCase();
+  const backupActivity = BACKUP_ACTIONS.has(action)
+    || /backup/i.test(String(log.module || log.resource || log.area || ''))
+    || log.backupId != null
+    || log.backupName != null;
+  const result = String(log.result || log.status || '').toLowerCase();
+  const detailDescription = details
+    ? [details.error, details.reason, details.note, details.stage && `During ${readableKey(details.stage)}`]
+      .filter(Boolean)
+      .join(' · ')
+    : '';
   return {
     id: log.id || log._id || `${log.timestamp || log.createdAt || 'log'}-${index}`,
     timestamp: log.timestamp || log.createdAt || log.date || log.updatedAt,
     actor: actorName(log),
-    action: String(log.action || log.event || 'VIEW').toUpperCase(),
-    module: log.module || log.resource || log.area || '—',
-    target: log.reference || log.referenceNumber || log.target || log.targetId || log.entityId || '',
-    description: log.description || log.message || (typeof log.details === 'string' ? log.details : ''),
-    metadata: metadata && Object.keys(metadata).length ? metadata : null,
+    action,
+    module: log.module || log.resource || log.area || (backupActivity ? 'Backups' : '—'),
+    target: log.reference || log.referenceNumber || log.target || log.targetId || log.entityId || log.backupName || log.backupId || '',
+    description: log.description || log.message || (typeof log.details === 'string' ? log.details : '')
+      || detailDescription
+      || (/^(failure|failed|error)$/.test(result) ? 'Operation failed' : ''),
+    metadata: Object.keys(metadata).length ? metadata : null,
   };
 }
 
@@ -328,7 +368,7 @@ export default function AuditLogsPage() {
             </div>
             <select className="admin-select" value={filters.action} aria-label="Filter by action" onChange={(event) => updateFilter('action', event.target.value)}>
               <option value="">All actions</option>
-              {ACTIONS.map((action) => <option key={action} value={action}>{ACTION_META[action].label}</option>)}
+              {ACTION_FILTERS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
             </select>
             <select className="admin-select" value={filters.module} aria-label="Filter by module" onChange={(event) => updateFilter('module', event.target.value)}>
               <option value="">All modules</option>

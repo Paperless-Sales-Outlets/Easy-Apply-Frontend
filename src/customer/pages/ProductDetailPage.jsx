@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { getProductById, addToCart } from '../services/productService';
 import ProductDetailsPanel from '../components/catalog/ProductDetailsPanel';
 import Toast from '../../shared/components/common/Toast';
@@ -20,6 +21,7 @@ const isLteOrFtthProduct = (prod = {}) => {
 
 /** Full details page for one product. */
 export default function ProductDetailPage() {
+  const { t } = useTranslation();
   const { id } = useParams();
 
   const [product, setProduct] = useState(null);
@@ -87,14 +89,14 @@ export default function ProductDetailPage() {
       await addToCart(prod._id || prod.id, qty);
 
       showToast(
-        `${prod.name || prod.productName || 'Product'} added to cart!`,
+        t('productDetail.addedToCart', { name: prod.name || prod.productName || 'Product', defaultValue: `${prod.name || prod.productName || 'Product'} added to cart!` }),
         'success'
       );
     } catch (err) {
       console.error('Error adding product to cart:', err);
 
       showToast(
-        'Could not add the product to your cart. Please try again.',
+        t('productDetail.addToCartError', 'Could not add the product to your cart. Please try again.'),
         'error'
       );
     }
@@ -138,7 +140,7 @@ export default function ProductDetailPage() {
               textDecoration: 'none',
             }}
           >
-            Home
+            {t('nav.home', 'Home')}
           </Link>
 
           <span>›</span>
@@ -150,7 +152,7 @@ export default function ProductDetailPage() {
               textDecoration: 'none',
             }}
           >
-            Product Catalogue
+            {t('productDetail.catalogueBreadcrumb', 'Product Catalogue')}
           </Link>
 
           <span>›</span>
@@ -163,7 +165,7 @@ export default function ProductDetailPage() {
           >
             {product?.name ||
               product?.productName ||
-              'Product Details'}
+              t('productDetail.defaultTitle', 'Product Details')}
           </span>
         </nav>
 
@@ -178,7 +180,7 @@ export default function ProductDetailPage() {
               color: 'var(--grey-600)',
             }}
           >
-            Loading product details...
+            {t('productDetail.loading', 'Loading product details...')}
           </div>
         ) : !product ? (
           <div
@@ -190,9 +192,9 @@ export default function ProductDetailPage() {
               color: 'var(--red-700)',
             }}
           >
-            Product not found.{' '}
+            {t('productDetail.notFound', 'Product not found.')}{' '}
             <Link to="/new-connection/products">
-              Back to catalogue
+              {t('productDetail.backToCatalogue', 'Back to catalogue')}
             </Link>
           </div>
         ) : (

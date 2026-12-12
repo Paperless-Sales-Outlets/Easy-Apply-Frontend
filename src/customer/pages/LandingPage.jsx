@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   FiZap,
@@ -12,21 +13,23 @@ import {
   FiChevronRight,
   FiPhoneCall,
   FiShield,
+  FiGlobe,
 } from 'react-icons/fi';
 import sltLogo from '../../assets/slt-logo.png';
 import './LandingPage.css';
 import { isAuthenticated } from '../../shared/utils/authSession';
 
-const HERO_PHRASES = [
-  { id: 0, text: 'Your connection,' },
-  { id: 1, text: 'just a few taps away.' },
-];
-
 /** Public landing page shown to signed-out visitors. */
 export default function LandingPage() {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const isUserAuthenticated = isAuthenticated();
   const [phraseIndex, setPhraseIndex] = useState(0);
+
+  const heroPhrases = [
+    t('landing.heroPhrase1', 'Your connection,'),
+    t('landing.heroPhrase2', 'just a few taps away.'),
+  ];
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -232,7 +235,7 @@ export default function LandingPage() {
           {/* 100% Online Live Pill */}
           <div className="landing-live-pill">
             <span className="landing-live-dot" aria-hidden="true" />
-            <span>New connections · 100% online</span>
+            <span>{t('landing.livePill', 'New connections · 100% online')}</span>
           </div>
 
           {/* Main Hero Headline - Alternating Two-Phase Cycle (Guaranteed No-Overlap) */}
@@ -246,29 +249,29 @@ export default function LandingPage() {
                 transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
                 className={`landing-phrase ${phraseIndex === 1 ? 'landing-gradient-text' : 'phrase-lead'}`}
               >
-                {HERO_PHRASES[phraseIndex].text}
+                {heroPhrases[phraseIndex]}
               </motion.span>
             </AnimatePresence>
           </h1>
 
           {/* Subtitle */}
           <p className="landing-hero-desc">
-            Apply for a new connection, manage your services and track requests — all in one secure place.
+            {t('landing.heroSubtitle', 'Apply for a new connection, manage your services and track requests — all in one secure place.')}
           </p>
 
           {/* 3 KPI Feature Metric Cards */}
           <div className="landing-kpi-grid">
             <div className="landing-kpi-card">
-              <span className="landing-kpi-val">~10 min</span>
-              <span className="landing-kpi-label">to apply</span>
+              <span className="landing-kpi-val">{t('landing.kpiTimeVal', '~10 min')}</span>
+              <span className="landing-kpi-label">{t('landing.kpiTimeLabel', 'to apply')}</span>
             </div>
             <div className="landing-kpi-card">
-              <span className="landing-kpi-val">Zero</span>
-              <span className="landing-kpi-label">paper forms or queues</span>
+              <span className="landing-kpi-val">{t('landing.kpiZeroVal', 'Zero')}</span>
+              <span className="landing-kpi-label">{t('landing.kpiZeroLabel', 'paper forms or queues')}</span>
             </div>
             <div className="landing-kpi-card">
-              <span className="landing-kpi-val">24/7</span>
-              <span className="landing-kpi-label">apply &amp; track anytime</span>
+              <span className="landing-kpi-val">{t('landing.kpiAlwaysVal', '24/7')}</span>
+              <span className="landing-kpi-label">{t('landing.kpiAlwaysLabel', 'apply & track anytime')}</span>
             </div>
           </div>
 
@@ -276,36 +279,72 @@ export default function LandingPage() {
           <div className="landing-trust-grid">
             <div className="landing-trust-item">
               <FiCheckCircle size={17} className="landing-trust-check" aria-hidden="true" />
-              <span>No password needed</span>
+              <span>{t('landing.trust1', 'No password needed')}</span>
             </div>
             <div className="landing-trust-item">
               <FiCheckCircle size={17} className="landing-trust-check" aria-hidden="true" />
-              <span>No Teleshop visit required</span>
+              <span>{t('landing.trust2', 'No Teleshop visit required')}</span>
             </div>
             <div className="landing-trust-item">
               <FiCheckCircle size={17} className="landing-trust-check" aria-hidden="true" />
-              <span>Save &amp; continue anytime</span>
+              <span>{t('landing.trust3', 'Save & continue anytime')}</span>
             </div>
             <div className="landing-trust-item">
               <FiCheckCircle size={17} className="landing-trust-check" aria-hidden="true" />
-              <span>SLT secure payment gateway</span>
+              <span>{t('landing.trust4', 'SLT secure payment gateway')}</span>
             </div>
           </div>
 
           {/* Copyright Footer */}
           <footer className="landing-hero-footer">
-            &copy; 2026 SLT-Mobitel &middot; The National ICT Solutions Provider
+            {t('landing.heroFooter', '© 2026 SLT-Mobitel · The National ICT Solutions Provider')}
           </footer>
         </div>
       </section>
 
       {/* ── RIGHT INTERACTIVE ACTION HUB ───────────────────────── */}
-      <main className="landing-hub">
+      <main className="landing-hub" style={{ position: 'relative' }}>
+        <div
+          style={{
+            position: 'absolute',
+            top: '1rem',
+            right: '1.25rem',
+            zIndex: 20,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            backgroundColor: '#f8fafc',
+            padding: '0.35rem 0.65rem',
+            borderRadius: '9999px',
+            border: '1px solid #cbd5e1',
+          }}
+        >
+          <FiGlobe style={{ color: '#0056a2' }} size={14} />
+          <select
+            value={i18n.language}
+            onChange={(e) => i18n.changeLanguage(e.target.value)}
+            aria-label={t('nav.language', 'Language')}
+            style={{
+              border: 'none',
+              backgroundColor: 'transparent',
+              outline: 'none',
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              color: '#0f172a',
+              cursor: 'pointer',
+            }}
+          >
+            <option value="en">English</option>
+            <option value="si">සිංහල</option>
+            <option value="ta">தமிழ்</option>
+          </select>
+        </div>
+
         <div className="landing-action-card">
-          <span className="landing-card-category">New Connection</span>
-          <h2 className="landing-card-title">Let's get you connected</h2>
+          <span className="landing-card-category">{t('landing.cardCategory', 'New Connection')}</span>
+          <h2 className="landing-card-title">{t('landing.cardTitle', "Let's get you connected")}</h2>
           <p className="landing-card-subtitle">
-            Start a new application or pick up right where you left off.
+            {t('landing.cardSubtitle', 'Start a new application or pick up right where you left off.')}
           </p>
 
           {/* Primary CTA Button */}
@@ -320,7 +359,7 @@ export default function LandingPage() {
             </div>
             <div className="start-btn-text">
               <span className="start-btn-title">
-                {isUserAuthenticated ? 'Continue application' : 'Start new application'}
+                {isUserAuthenticated ? t('landing.continueApp', 'Continue application') : t('landing.startApp', 'Start new application')}
               </span>
 
             </div>
@@ -331,36 +370,36 @@ export default function LandingPage() {
 
           {/* Clear Continuity Notice with High Contrast */}
           <p className="landing-continuity-notice">
-            Already started? Enter your <strong>mobile number</strong> to pick up right where you left off — your progress is automatically saved.
+            {t('landing.continuityNotice', 'Already started? Enter your mobile number to pick up right where you left off — your progress is automatically saved.')}
           </p>
 
           {/* "HAVE THESE READY" Checklist Box */}
           <div className="landing-checklist-box">
-            <span className="checklist-heading">Have these ready</span>
+            <span className="checklist-heading">{t('landing.checklistHeading', 'Have these ready')}</span>
             <div className="checklist-grid">
               <div className="checklist-item">
                 <div className="checklist-icon-wrap" aria-hidden="true">
                   <FiCreditCard size={16} />
                 </div>
-                <span>Your NIC (front &amp; back)</span>
+                <span>{t('landing.checklistNic', 'Your NIC (front & back)')}</span>
               </div>
               <div className="checklist-item">
                 <div className="checklist-icon-wrap" aria-hidden="true">
                   <FiCamera size={16} />
                 </div>
-                <span>Phone or laptop with a camera</span>
+                <span>{t('landing.checklistCamera', 'Phone or laptop with a camera')}</span>
               </div>
               <div className="checklist-item">
                 <div className="checklist-icon-wrap" aria-hidden="true">
                   <FiHome size={16} />
                 </div>
-                <span>Installation address</span>
+                <span>{t('landing.checklistAddress', 'Installation address')}</span>
               </div>
               <div className="checklist-item">
                 <div className="checklist-icon-wrap" aria-hidden="true">
                   <FiCreditCard size={16} />
                 </div>
-                <span>Card for the connection fee</span>
+                <span>{t('landing.checklistCard', 'Card for the connection fee')}</span>
               </div>
             </div>
           </div>
@@ -378,8 +417,8 @@ export default function LandingPage() {
               <FiPackage size={20} />
             </div>
             <div className="track-card-text">
-              <span className="track-card-title">Track my application</span>
-              <p className="track-card-sub">Check the status of a submitted application</p>
+              <span className="track-card-title">{t('landing.trackTitle', 'Track my application')}</span>
+              <p className="track-card-sub">{t('landing.trackSub', 'Check the status of a submitted application')}</p>
             </div>
             <FiChevronRight size={18} color="#94a3b8" aria-hidden="true" />
           </div>
@@ -388,11 +427,11 @@ export default function LandingPage() {
           <div className="landing-support-footer">
             <a href="tel:1212" className="support-item">
               <FiPhoneCall size={14} aria-hidden="true" />
-              <span>Need help? Call 1212</span>
+              <span>{t('landing.needHelpCall', 'Need help? Call 1212')}</span>
             </a>
             <div className="support-item">
               <FiShield size={14} aria-hidden="true" />
-              <span>Protected connection</span>
+              <span>{t('landing.protectedConnection', 'Protected connection')}</span>
             </div>
           </div>
         </div>
