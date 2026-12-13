@@ -83,7 +83,7 @@ export const FIELD_LABELS = {
   customerType: 'Customer Type',
 
   // Location / address
-  locationType: 'Installation Location',
+  locationType: 'Address Option',
   city: 'City / Area',
   district: 'District',
   postalCode: 'Postal Code',
@@ -195,7 +195,7 @@ const FORM_STEPS = {
   'new-connection': [
     { title: 'Selected Product', special: 'product' },
     {
-      title: 'Installation Location',
+      title: 'Installation Address',
       fields: [
         'title', 'nameFull', 'nic', 'dob', 'mobileNumber', 'isExistingCustomer',
         'locationType', 'city', 'district', 'postalCode', 'installAddress',

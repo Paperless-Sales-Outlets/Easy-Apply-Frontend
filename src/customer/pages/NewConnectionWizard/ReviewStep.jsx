@@ -59,7 +59,7 @@ export default function ReviewStep({ formData, selectedProduct, goTo, onEditCart
         <Row label={t('wizard.review.installationFee', 'Installation Fee')} value={fee === 0 ? t('wizard.review.freePromotion', 'Free (Promotion)') : `Rs. ${fee.toLocaleString()}`} />
       </Section>
 
-      <Section title={t('wizard.review.locationSection', 'Installation Location')} onEdit={() => goTo('location')} editLabel={editLabel}>
+      <Section title={t('wizard.review.locationSection', 'Installation address')} onEdit={() => goTo('location')} editLabel={editLabel}>
         <Row label={t('wizard.review.fullAddress', 'Full Address')} value={formData.installAddress || formData.address} />
         {formData.addressLine1 && <Row label={t('wizard.review.addressLine1', 'Address Line 1')} value={formData.addressLine1} />}
         {formData.addressLine2 && <Row label={t('wizard.review.addressLine2', 'Address Line 2')} value={formData.addressLine2} />}
@@ -67,8 +67,8 @@ export default function ReviewStep({ formData, selectedProduct, goTo, onEditCart
           <Row label={t('wizard.review.nearestLandmark', 'Nearest Landmark')} value={formData.nearestLandmark || formData.landmark} />
         )}
         <Row label={t('wizard.review.city', 'City')} value={formData.city} />
-        {formData.latitude && formData.longitude && (
-          <Row label={t('wizard.review.gpsCoordinates', 'GPS Coordinates')} value={`${Number(formData.latitude).toFixed(5)}° N, ${Number(formData.longitude).toFixed(5)}° E (${t('wizard.review.verifiedByGps', 'Verified by GPS')})`} />
+        {formData.gpsCoordinates && formData.latitude && formData.longitude && (
+          <Row label={t('wizard.review.gpsCoordinates', 'GPS Coordinates')} value={`${Number(formData.latitude).toFixed(5)}° N, ${Number(formData.longitude).toFixed(5)}° E (${formData.gpsCoordinates.fromAddress ? t('wizard.review.fromTypedAddress', 'From typed address') : t('wizard.review.verifiedByGps', 'Verified by GPS')})`} />
         )}
       </Section>
 
