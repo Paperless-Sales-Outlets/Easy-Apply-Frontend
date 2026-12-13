@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   FiAlertCircle,
@@ -49,6 +49,12 @@ export default function AdminLoginPage({ onLogin }) {
   const [passkeyLoading, setPasskeyLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  // Preload Admin dashboard chunk in background while user views login or enters PIN.
+  // Note: All React hooks must be declared before any conditional return statements.
+  useEffect(() => {
+    import('../index.jsx').catch(() => {});
+  }, []);
+
   // If already authenticated, redirect to admin dashboard
   if (admin && accessToken) {
     return <Navigate to="/admin" replace />;
@@ -70,8 +76,9 @@ export default function AdminLoginPage({ onLogin }) {
     setLoading(false);
   };
 
-  // 2. Passkey sign-in handler (new WebAuthn functionality)
+  // 2. Passkey sign-in handler (optimized for immediate dashboard redirect)
   const handlePasskeyLogin = async () => {
+    if (passkeyLoading || loading) return; // Prevent duplicate requests
     setError('');
     setSuccess('');
     setPasskeyLoading(true);
@@ -81,10 +88,8 @@ export default function AdminLoginPage({ onLogin }) {
       if (!result || !result.ok) {
         setError(result?.message || 'Passkey authentication failed. Please try again or use your password.');
       } else {
-        setSuccess('Passkey verified successfully! Loading Admin Dashboard…');
-        setTimeout(() => {
-          navigate('/admin', { replace: true });
-        }, 200);
+        // Redirect immediately to dashboard without artificial delay
+        navigate('/admin', { replace: true });
       }
     } catch (err) {
       setError(err.message || 'Passkey authentication failed. You can sign in using your password below.');

@@ -1,4 +1,5 @@
 import api from '../../shared/utils/api.js';
+import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 
 /**
  * Check if the current browser and platform support WebAuthn / Passkeys.
@@ -146,26 +147,37 @@ async function nativeStartRegistration(options) {
  * Helper to dynamically load @simplewebauthn/browser if available,
  * falling back to native browser WebAuthn implementation seamlessly.
  */
+/**
+ * Helper to perform WebAuthn authentication ceremony via @simplewebauthn/browser,
+ * with fallback to native browser WebAuthn API if needed.
+ */
 async function performAuthentication(options) {
   try {
-    const pkg = await import(/* @vite-ignore */ '@simplewebauthn/browser');
-    if (pkg && pkg.startAuthentication) {
-      return await pkg.startAuthentication({ optionsJSON: options });
+    if (typeof startAuthentication === 'function') {
+      return await startAuthentication({ optionsJSON: options });
     }
-  } catch {
-    // Package not installed, use robust native WebAuthn fallback
+  } catch (err) {
+    // If the ceremony was intentionally cancelled by user or timed out, do not retry
+    if (err.name === 'NotAllowedError' || err.name === 'InvalidStateError' || err.name === 'AbortError') {
+      throw err;
+    }
   }
   return await nativeStartAuthentication(options);
 }
 
+/**
+ * Helper to perform WebAuthn registration ceremony via @simplewebauthn/browser,
+ * with fallback to native browser WebAuthn API if needed.
+ */
 async function performRegistration(options) {
   try {
-    const pkg = await import(/* @vite-ignore */ '@simplewebauthn/browser');
-    if (pkg && pkg.startRegistration) {
-      return await pkg.startRegistration({ optionsJSON: options });
+    if (typeof startRegistration === 'function') {
+      return await startRegistration({ optionsJSON: options });
     }
-  } catch {
-    // Package not installed, use robust native WebAuthn fallback
+  } catch (err) {
+    if (err.name === 'NotAllowedError' || err.name === 'InvalidStateError' || err.name === 'AbortError') {
+      throw err;
+    }
   }
   return await nativeStartRegistration(options);
 }
