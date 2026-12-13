@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { useAdminAuth } from './context/AdminAuthContext';
 import AdminLayout from './components/AdminLayout';
-import AdminLoginPage from './pages/AdminLoginPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import FormsPage from './pages/FormsPage';
 import KycReviewPage from './pages/KycReviewPage';
@@ -34,7 +33,7 @@ function getPageFromPath(pathname) {
 }
 
 function AdminDashboardContent() {
-  const { admin, login } = useAdminAuth();
+  const { admin } = useAdminAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -69,9 +68,9 @@ function AdminDashboardContent() {
     }
   };
 
-  // If not logged in, render the login page
+  // If not logged in, redirect to login page
   if (!admin) {
-    return <AdminLoginPage onLogin={login} />;
+    return <Navigate to="/admin/login" replace />;
   }
 
   const handleSelectForm = (formId) => {

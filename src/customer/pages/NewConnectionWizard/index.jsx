@@ -381,8 +381,8 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
             console.warn(`Could not save ${field}:`, err?.response?.data?.message || err.message);
             // No valid token: stop; the sign-in prompt takes over.
             if (isAccessError(err)) break;
-            // A rejected image (too large / not an image) won't succeed on retry.
-            const rejected = err?.response?.status === 400;
+            // A rejected image (too large / not an image / NIC unverified) won't succeed on retry.
+            const rejected = err?.response?.status === 400 || err?.response?.status === 403;
             if (rejected || attempt >= SAVE_RETRY_DELAYS_MS.length) {
               photoGaveUp.current = { ...photoGaveUp.current, [field]: value };
               attempt = 0;
