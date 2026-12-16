@@ -6,19 +6,6 @@ import { getProductById, addToCart } from '../services/productService';
 import ProductDetailsPanel from '../components/catalog/ProductDetailsPanel';
 import Toast from '../../shared/components/common/Toast';
 
-// Identify LTE / FTTH products that use the external package portal
-const isLteOrFtthProduct = (prod = {}) => {
-  const productText = `
-    ${prod.category || ''}
-    ${prod.name || ''}
-    ${prod.productName || ''}
-  `.toLowerCase();
-
-  return /\blte\b|\b4g\b|\bftth\b|\bfibre\b|\bfiber\b/.test(
-    productText
-  );
-};
-
 /** Full details page for one product. */
 export default function ProductDetailPage() {
   const { t } = useTranslation();
@@ -44,16 +31,6 @@ export default function ProductDetailPage() {
 
         const loadedProduct =
           res.data || res.product || res;
-
-        // LTE and FTTH products are handled by the
-        // SLT external package selection portal.
-        if (isLteOrFtthProduct(loadedProduct)) {
-          window.location.replace(
-            import.meta.env.VITE_PACKAGE_SELECTION_PORTAL_URL ||
-              'https://dpdlab1.slt.lk:703'
-          );
-          return;
-        }
 
         setProduct(loadedProduct);
       } catch (err) {

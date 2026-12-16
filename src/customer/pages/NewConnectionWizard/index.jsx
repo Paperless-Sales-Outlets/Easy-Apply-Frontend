@@ -604,38 +604,6 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
     setSaveStatus('idle');
   };
 
-  // Empty the form and go back to the first step.
-  const startFresh = () => {
-    dispatch({
-      type: 'SET_FIELDS',
-      payload: {
-        ...initialState,
-        mobileNumber: verifiedMobile || '',
-        otherBroadbandPackage: selectedProduct?.productName
-          ? `${selectedProduct.productName} (Qty: ${selectedProduct.quantity || 1})`
-          : '',
-      },
-    });
-    lastSavedStep.current = 0;
-    setStepIndex(0);
-    navigate('/new-connection?step=location', { replace: true });
-  };
-
-  const handleResetDraft = async () => {
-    if (window.confirm('Are you sure you want to clear your saved progress and start from the beginning?')) {
-      try {
-        await clearSavedDraft();
-        // The fresh form can be saved again as soon as the customer edits it.
-        draftClosed.current = false;
-        startFresh();
-        toast.success('Application form reset.');
-      } catch (err) {
-        console.error('Failed to reset draft:', err);
-        toast.error('Could not reset your application. Please try again.');
-      }
-    }
-  };
-
   useEffect(() => {
     if (selectedProduct?.productName) {
       dispatch({
@@ -1120,26 +1088,6 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
             >
               {stepIndex === 0 || step === 'location' ? `← ${t('wizard.backToCart', 'Back to Cart')}` : `← ${t('common.back', 'Back')}`}
             </button>
-
-            {draftRestored && (
-              <button
-                type="button"
-                onClick={handleResetDraft}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--grey-400)',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                  padding: '0.35rem',
-                }}
-                title={t('wizard.resetFormTitle', 'Clear saved draft and start from step 1')}
-              >
-                {t('wizard.resetForm', 'Reset Form')}
-              </button>
-            )}
 
             {saveStatus !== 'idle' && (
               <span

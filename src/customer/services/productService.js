@@ -165,7 +165,8 @@ export const normalizeBackendProduct = (p) => {
       : (p.description ? [p.description, 'High Reliability', '24/7 Support'] : ['Unlimited Anytime Data', 'Free Standard Setup', '24/7 Customer Support']),
     description: p.description || '',
     popular: Boolean(p.popular || (p.price > 4000)),
-    bannerUrl: p.bannerUrl || p.imageUrl || '',
+    bannerUrl: p.bannerUrl || p.image || p.imageUrl || '',
+    image: p.image || p.bannerUrl || p.imageUrl || '',
   };
 };
 
@@ -178,7 +179,7 @@ export const getProducts = async (params = {}) => {
     const response = await api.get('/products', { params });
     const rawList = response.data?.data || response.data?.products || [];
     const count = rawList.length;
-    const hubUrl = response.data?.hubUrl || 'https://dpdlab1.slt.lk:703/api/templates';
+    const hubUrl = response.data?.hubUrl || 'https://dpdlab1.slt.lk:703/public-api/v1/products';
     const source = response.data?.source === 'LIVE_PRODUCT_HUB' ? 'LIVE PRODUCT HUB' : 'LOCAL DATABASE';
 
     // Fallback: If 0 products returned from API & DB, serve local demo products
@@ -202,7 +203,16 @@ export const getProducts = async (params = {}) => {
       'color: #2563eb; text-decoration: underline;'
     );
 
-    return response.data;
+    const normalizedList = rawList.map((p) => {
+      const img = p.bannerUrl || p.image || p.imageUrl || '';
+      return { ...p, bannerUrl: img, image: img };
+    });
+
+    return {
+      ...response.data,
+      data: normalizedList,
+      products: normalizedList,
+    };
   } catch (err) {
     console.warn(`⚠️ [Product Hub API] Connection issue (${err.response?.status || err.message}). Falling back to local catalog.`);
     try {
@@ -268,7 +278,16 @@ export const getProductDetails = async (productId) => {
   try {
     const response = await api.get(`/products/${productId}/details`);
     if (response.data && response.data.success) {
-      return response.data;
+      const normalizedList = rawList.map((p) => {
+      const img = p.bannerUrl || p.image || p.imageUrl || '';
+      return { ...p, bannerUrl: img, image: img };
+    });
+
+    return {
+      ...response.data,
+      data: normalizedList,
+      products: normalizedList,
+    };
     }
   } catch (backendErr) {
     console.warn(`[Backend Product Details API] ${backendErr.message}`);
@@ -382,7 +401,16 @@ export const addToCart = async (productOrId, quantity = 1) => {
   // ids it doesn't know fall back to the local cart below.
   try {
     const response = await api.post('/cart', { productId, quantity }, getCartConfig());
-    return response.data;
+    const normalizedList = rawList.map((p) => {
+      const img = p.bannerUrl || p.image || p.imageUrl || '';
+      return { ...p, bannerUrl: img, image: img };
+    });
+
+    return {
+      ...response.data,
+      data: normalizedList,
+      products: normalizedList,
+    };
   } catch (err) {
     console.warn('Backend cart endpoint error, fallback to local cart:', err.message);
     return { success: true, data: { items: updatedItems } };
@@ -455,7 +483,16 @@ export const removeFromCart = async (productId) => {
 
   try {
     const response = await api.delete(`/cart/${productId}`, getCartConfig());
-    return response.data;
+    const normalizedList = rawList.map((p) => {
+      const img = p.bannerUrl || p.image || p.imageUrl || '';
+      return { ...p, bannerUrl: img, image: img };
+    });
+
+    return {
+      ...response.data,
+      data: normalizedList,
+      products: normalizedList,
+    };
   } catch {
     return { success: true, data: { items: localItems } };
   }

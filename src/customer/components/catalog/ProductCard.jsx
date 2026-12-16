@@ -63,8 +63,12 @@ function ProductCard({
     category = 'Broadband',
     popular = false,
     bannerUrl,
+    image,
+    imageUrl,
     description,
   } = product;
+
+  const resolvedImage = bannerUrl || image || imageUrl || '';
 
   const name = rawName || productName || 'SLTMobitel Connection';
   const monthlyPrice = rawMonthlyPrice !== undefined ? rawMonthlyPrice : price !== undefined ? price : 0;
@@ -75,8 +79,8 @@ function ProductCard({
         ? [description]
         : ['High-speed connectivity', '24/7 SLT Customer Support'];
 
-  const visual = bannerUrl ? (
-    <img src={bannerUrl} alt="" className="pcard-img" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+  const visual = resolvedImage ? (
+    <img src={resolvedImage} alt="" className="pcard-img" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
   ) : (
     <div className="pcard-graphic">
       <ProductDeviceGraphic name={name} category={category} />
