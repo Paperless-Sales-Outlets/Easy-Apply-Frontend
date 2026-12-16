@@ -60,6 +60,8 @@ export default function IdentityCaptureField({
   helpText = '',
   instructions = [],
   cameraOnly = false, // hide the file-upload fallback — live camera capture only
+  disabled = false,
+  disabledMessage = 'Please verify your NIC before uploading documents.',
   footerContent = null,
   style: customStyle = {},
   className: customClassName = '',
@@ -96,6 +98,12 @@ export default function IdentityCaptureField({
   }, [isFace]);
 
   useEffect(() => stopCamera, [stopCamera]);
+
+  useEffect(() => {
+    if (disabled && cameraOn) {
+      stopCamera();
+    }
+  }, [disabled, cameraOn, stopCamera]);
 
   // Only offer the swap control when the device actually has more than one camera.
   useEffect(() => {
@@ -184,6 +192,7 @@ export default function IdentityCaptureField({
   }, [cameraOn, analyseFrame]);
 
   const openCamera = async (mode = facingMode) => {
+    if (disabled) return;
     setCameraError('');
     setStarting(true);
     try {
@@ -260,6 +269,7 @@ export default function IdentityCaptureField({
   const handleUpload = (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
+    if (disabled) return;
     if (!file) return;
     if (!file.type.startsWith('image/')) { setCameraError('Please choose an image file (JPG or PNG).'); return; }
     if (file.size > 5 * 1024 * 1024) { setCameraError('Image is larger than 5MB. Please choose a smaller file.'); return; }
@@ -278,11 +288,20 @@ export default function IdentityCaptureField({
   const guidanceId = `${labelId}-guidance`;
   const mirrored = facingMode === 'user';
 
+  const preventDisabledDrop = (e) => {
+    if (!disabled) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
   return (
     <div
       className={`kyc-capture-card ${customClassName}`.trim()}
       role="group"
       aria-labelledby={labelId}
+      aria-disabled={disabled || undefined}
+      onDragOver={preventDisabledDrop}
+      onDrop={preventDisabledDrop}
       style={{
         background: 'var(--paper)',
         border: '1.5px solid var(--grey-200)',
@@ -295,6 +314,7 @@ export default function IdentityCaptureField({
         boxSizing: 'border-box',
         minHeight: '220px',
         height: '100%',
+        opacity: disabled ? 0.78 : 1,
         ...customStyle,
       }}
     >
@@ -398,11 +418,13 @@ export default function IdentityCaptureField({
 
         {/* Inner Dropzone / Viewfinder */}
         <div
+          onDragOver={preventDisabledDrop}
+          onDrop={preventDisabledDrop}
           style={{
-            border: `1.5px dashed ${error ? '#f59e0b' : value ? '#9bd89a' : '#c3ccd9'}`,
+            border: `1.5px dashed ${disabled ? '#d0d7e2' : error ? '#f59e0b' : value ? '#9bd89a' : '#c3ccd9'}`,
             borderRadius: 'var(--radius-lg)',
             padding: '1.2rem 1rem',
-            backgroundColor: error ? '#fff8e8' : value ? '#f1faf1' : '#f6f8fb',
+            backgroundColor: disabled ? '#f1f5f9' : error ? '#fff8e8' : value ? '#f1faf1' : '#f6f8fb',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
@@ -453,7 +475,8 @@ export default function IdentityCaptureField({
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
                 <button
                   type="button"
-                  onClick={() => { onChange(''); openCamera(); }}
+                  onClick={() => { if (!disabled) { onChange(''); openCamera(); } }}
+                  disabled={disabled}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -465,7 +488,8 @@ export default function IdentityCaptureField({
                     backgroundColor: 'var(--blue-50)',
                     border: '1px solid var(--blue-200)',
                     borderRadius: 'var(--radius)',
-                    cursor: 'pointer',
+                    cursor: disabled ? 'not-allowed' : 'pointer',
+                    opacity: disabled ? 0.55 : 1,
                   }}
                 >
                   <FiRefreshCw size={13} /> Retake
@@ -473,7 +497,8 @@ export default function IdentityCaptureField({
                 {!cameraOnly && (
                   <button
                     type="button"
-                    onClick={() => uploadInputRef.current?.click()}
+                    onClick={() => { if (!disabled) uploadInputRef.current?.click(); }}
+                    disabled={disabled}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -485,7 +510,8 @@ export default function IdentityCaptureField({
                       backgroundColor: 'var(--paper)',
                       border: '1px solid var(--grey-300)',
                       borderRadius: 'var(--radius)',
-                      cursor: 'pointer',
+                      cursor: disabled ? 'not-allowed' : 'pointer',
+                      opacity: disabled ? 0.55 : 1,
                     }}
                   >
                     <FiUpload size={13} /> Replace
@@ -493,7 +519,8 @@ export default function IdentityCaptureField({
                 )}
                 <button
                   type="button"
-                  onClick={() => onChange('')}
+                  onClick={() => { if (!disabled) onChange(''); }}
+                  disabled={disabled}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -505,7 +532,8 @@ export default function IdentityCaptureField({
                     backgroundColor: '#fff5f5',
                     border: '1px solid var(--red-200)',
                     borderRadius: 'var(--radius)',
-                    cursor: 'pointer',
+                    cursor: disabled ? 'not-allowed' : 'pointer',
+                    opacity: disabled ? 0.55 : 1,
                   }}
                 >
                   <FiX size={13} /> Remove
@@ -650,20 +678,21 @@ export default function IdentityCaptureField({
                 <button
                   type="button"
                   onClick={() => openCamera()}
-                  disabled={starting}
+                  disabled={disabled || starting}
                   aria-busy={starting}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.45rem',
-                    backgroundColor: 'var(--blue-600)',
+                    backgroundColor: disabled ? 'var(--grey-400, #94a3b8)' : 'var(--blue-600)',
                     color: 'var(--paper)',
                     border: 'none',
                     borderRadius: 'var(--radius)',
                     padding: '0.52rem 1.15rem',
                     fontSize: '0.85rem',
                     fontWeight: 600,
-                    cursor: 'pointer',
+                    cursor: disabled ? 'not-allowed' : 'pointer',
+                    opacity: disabled ? 0.65 : 1,
                     boxShadow: 'var(--shadow-sm)',
                   }}
                 >
@@ -680,40 +709,68 @@ export default function IdentityCaptureField({
                 </button>
 
                 {!cameraOnly && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => uploadInputRef.current?.click()}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.45rem',
-                        backgroundColor: 'var(--paper)',
-                        color: 'var(--grey-800)',
-                        border: '1.5px solid var(--grey-300)',
-                        borderRadius: 'var(--radius)',
-                        padding: '0.52rem 1.15rem',
-                        fontSize: '0.85rem',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <FiUpload size={16} /> Upload Photo
-                    </button>
-
-                    <input
-                      ref={uploadInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handleUpload}
-                      tabIndex={-1}
-                      aria-hidden="true"
-                      style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }}
-                    />
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => { if (!disabled) uploadInputRef.current?.click(); }}
+                    disabled={disabled}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      backgroundColor: disabled ? 'var(--grey-100, #f1f5f9)' : 'var(--paper)',
+                      color: disabled ? 'var(--grey-500, #64748b)' : 'var(--grey-800)',
+                      border: '1.5px solid var(--grey-300)',
+                      borderRadius: 'var(--radius)',
+                      padding: '0.52rem 1.15rem',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      cursor: disabled ? 'not-allowed' : 'pointer',
+                      opacity: disabled ? 0.65 : 1,
+                    }}
+                  >
+                    <FiUpload size={16} /> Upload Photo
+                  </button>
                 )}
               </div>
             </div>
+          )}
+
+          {disabled && disabledMessage && (
+            <p
+              role="status"
+              style={{
+                marginTop: '0.85rem',
+                marginBottom: 0,
+                padding: '0.45rem 0.75rem',
+                borderRadius: 'var(--radius)',
+                backgroundColor: '#fffbeb',
+                border: '1px solid #fde68a',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                color: '#92400e',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                justifyContent: 'center',
+                textAlign: 'center',
+              }}
+            >
+              <FiAlertTriangle size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
+              <span>{disabledMessage}</span>
+            </p>
+          )}
+
+          {!cameraOnly && (
+            <input
+              ref={uploadInputRef}
+              type="file"
+              accept="image/*"
+              disabled={disabled}
+              onChange={handleUpload}
+              tabIndex={-1}
+              aria-hidden="true"
+              style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }}
+            />
           )}
 
           {cameraError && (

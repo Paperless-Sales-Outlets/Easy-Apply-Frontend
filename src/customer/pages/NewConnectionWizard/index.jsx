@@ -1,7 +1,8 @@
 import React, { useState, useReducer, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import CustomerInfoStep from './CustomerInfoStep';
+import CustomerInfoStep, { SRI_LANKA_CITY_POSTAL_DATA } from './CustomerInfoStep';
+import { getAddressPinStatus, getPinCityStatus, makeAddressCheckKey } from '../../../shared/utils/cityAddressCheck';
 import LoopCheckStep from './LoopCheckStep';
 import DeclarationStep from './DeclarationStep';
 import IdentityStep from './IdentityStep';
@@ -380,8 +381,8 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
             console.warn(`Could not save ${field}:`, err?.response?.data?.message || err.message);
             // No valid token: stop; the sign-in prompt takes over.
             if (isAccessError(err)) break;
-            // A rejected image (too large / not an image) won't succeed on retry.
-            const rejected = err?.response?.status === 400;
+            // A rejected image (too large / not an image / NIC unverified) won't succeed on retry.
+            const rejected = err?.response?.status === 400 || err?.response?.status === 403;
             if (rejected || attempt >= SAVE_RETRY_DELAYS_MS.length) {
               photoGaveUp.current = { ...photoGaveUp.current, [field]: value };
               attempt = 0;
@@ -603,38 +604,6 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
     setSaveStatus('idle');
   };
 
-  // Empty the form and go back to the first step.
-  const startFresh = () => {
-    dispatch({
-      type: 'SET_FIELDS',
-      payload: {
-        ...initialState,
-        mobileNumber: verifiedMobile || '',
-        otherBroadbandPackage: selectedProduct?.productName
-          ? `${selectedProduct.productName} (Qty: ${selectedProduct.quantity || 1})`
-          : '',
-      },
-    });
-    lastSavedStep.current = 0;
-    setStepIndex(0);
-    navigate('/new-connection?step=location', { replace: true });
-  };
-
-  const handleResetDraft = async () => {
-    if (window.confirm('Are you sure you want to clear your saved progress and start from the beginning?')) {
-      try {
-        await clearSavedDraft();
-        // The fresh form can be saved again as soon as the customer edits it.
-        draftClosed.current = false;
-        startFresh();
-        toast.success('Application form reset.');
-      } catch (err) {
-        console.error('Failed to reset draft:', err);
-        toast.error('Could not reset your application. Please try again.');
-      }
-    }
-  };
-
   useEffect(() => {
     if (selectedProduct?.productName) {
       dispatch({
@@ -734,6 +703,42 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
     prevStep();
   };
 
+  // Shows why the installation address can't be accepted, if it can't. True when it is fine.
+  const isAddressInSelectedCity = () => {
+    const city = SRI_LANKA_CITY_POSTAL_DATA.find((c) => c.city === formData.city);
+    if (!city) {
+      toast.error('Please select your city / region.');
+      return false;
+    }
+    const pin = getPinCityStatus(formData.gpsCoordinates, city, SRI_LANKA_CITY_POSTAL_DATA);
+    if (pin.status === 'outside') {
+      toast.error(`Your map pin is outside ${city.city}. Move the pin or change the city.`);
+      return false;
+    }
+    const key = makeAddressCheckKey(formData.addressLine1, formData.addressLine2, formData.city);
+    const check = formData.addressCityCheck?.key === key ? formData.addressCityCheck : null;
+    if (check?.status === 'mismatch') {
+      toast.error(`This address doesn't appear to be in ${city.city}. Correct the address or change the city.`);
+      return false;
+    }
+    const apart = getAddressPinStatus(check?.point, formData.gpsCoordinates);
+    if (apart.status === 'far') {
+      toast.error(
+        `Your address and map pin are about ${apart.distanceKm.toFixed(1)} km apart. Move the pin to your premises or correct the address.`
+      );
+      return false;
+    }
+    // Wait for the typed-address lookup to finish: an in-city pin must not let
+    // an address in another city through before its check has answered.
+    if (check?.status === 'checking') {
+      toast('Still checking your address. Please try again in a moment.');
+      return false;
+    }
+    if (check?.status === 'match' || pin.status === 'inside') return true;
+    toast.error(`We couldn't verify the address is in ${city.city}. Please pin your location on the map.`);
+    return false;
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     setSubmitError('');
@@ -756,6 +761,9 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
         toast.error('Please specify an installation address or choose your city.');
         return;
       }
+      // A new installation address must be inside the selected city / region.
+      // (A registered address is not checked here.)
+      if (formData.locationType === 'new' && !isAddressInSelectedCity()) return;
 
     }
     if (step === 'identity' && !identityRef.current?.validate()) return;
@@ -969,7 +977,21 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit}>
+      <form
+        onSubmit={handleSubmit}
+        onKeyDown={(e) => {
+          // On the location step, Enter in a text input must not submit the form
+          // (implicit submission would skip ahead before the address is complete).
+          if (
+            step === 'location' &&
+            e.key === 'Enter' &&
+            e.target.tagName === 'INPUT' &&
+            !e.nativeEvent.isComposing
+          ) {
+            e.preventDefault();
+          }
+        }}
+      >
         <div style={{ minHeight: '300px', marginBottom: '2rem' }}>
           {step === 'location' && (
             <CustomerInfoStep
@@ -1066,26 +1088,6 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
             >
               {stepIndex === 0 || step === 'location' ? `← ${t('wizard.backToCart', 'Back to Cart')}` : `← ${t('common.back', 'Back')}`}
             </button>
-
-            {draftRestored && (
-              <button
-                type="button"
-                onClick={handleResetDraft}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--grey-400)',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                  padding: '0.35rem',
-                }}
-                title={t('wizard.resetFormTitle', 'Clear saved draft and start from step 1')}
-              >
-                {t('wizard.resetForm', 'Reset Form')}
-              </button>
-            )}
 
             {saveStatus !== 'idle' && (
               <span

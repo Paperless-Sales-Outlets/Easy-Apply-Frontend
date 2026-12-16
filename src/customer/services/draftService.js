@@ -1,4 +1,4 @@
-import api from '../../shared/utils/api';
+import api from '../../shared/utils/api.js';
 
 // Saved progress on the New Connection application. Drafts live on the server
 // against the customer's verified mobile number, so they follow the customer
@@ -109,6 +109,21 @@ export const saveDraftPhoto = async (field, image, draftId) => {
 export const deleteDraft = async () => {
   if (!draftToken()) return null;
   return api.delete(DRAFT_URL, withDraftToken()).catch(forgetRejectedToken);
+};
+
+/** Look up customer profile by NIC while forwarding the draft session token for server-side verification. */
+export const getCustomerProfileByNic = async (nic) => {
+  const token = draftToken();
+  return api.get('/customers/profile', {
+    params: { nic },
+    ...(token ? { headers: { 'x-draft-token': token } } : {}),
+  });
+};
+
+/** Sync OCR-verified KYC details/documents with the draft session token attached. */
+export const syncCustomerOcr = async (payload) => {
+  const token = draftToken();
+  return api.post('/customers/sync-ocr', payload, token ? { headers: { 'x-draft-token': token } } : undefined);
 };
 
 // ── Browser-saved drafts from the previous version ──────────────────────────

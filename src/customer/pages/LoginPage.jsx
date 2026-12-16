@@ -163,6 +163,11 @@ export default function LoginPage() {
         if (prev <= 1) {
           setPhoneLockedOut(false);
           setPhoneError('');
+          // The server deleted the old code when it locked the number, so
+          // treat it as expired: this shows the Resend OTP button right away.
+          setPhoneOtpExpired(true);
+          setPhoneExpiresIn(0);
+          setPhoneOtp(Array(OTP_LENGTH).fill(''));
           return 0;
         }
         return prev - 1;
@@ -666,8 +671,6 @@ export default function LoginPage() {
 
               <div className="login-sidebar-footer">
                 <span>{t('login.officialPortal', 'SLTMobitel Official Portal')}</span>
-                <span>•</span>
-                <span>{t('login.encrypted', '256-bit Encrypted')}</span>
               </div>
             </div>
           </div>

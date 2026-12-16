@@ -9,7 +9,6 @@ import {
   FiMinus,
   FiShoppingCart,
   FiTag,
-  FiBookmark,
   FiArrowRight,
   FiInfo,
   FiGrid,
@@ -747,30 +746,6 @@ export default function CartPage() {
                   >
                     {t('cart.proceedToCheckout', 'Proceed to Checkout')} <FiArrowRight size={18} />
                   </button>
-
-                  {/* Secondary Save for Later Button */}
-                  <button
-                    onClick={() => showToast(t('cart.savedToast', 'Cart saved for later!'), 'info')}
-                    style={{
-                      backgroundColor: 'var(--paper)',
-                      color: 'var(--blue-600)',
-                      border: '1.5px solid var(--grey-300)',
-                      borderRadius: 'var(--radius-lg)',
-                      padding: '0.85rem',
-                      fontSize: '0.9rem',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.4rem',
-                    }}
-                  >
-                    <FiBookmark size={15} /> {t('cart.saveForLater', 'Save for Later')}
-                  </button>
-
-
                 </div>
               </div>
 
