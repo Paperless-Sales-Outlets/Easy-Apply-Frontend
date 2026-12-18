@@ -5,9 +5,17 @@ import { FiCreditCard, FiLock, FiShield, FiCheckCircle, FiSmartphone } from 'rea
 import SLTLoader from '../../../shared/components/SLTLoader';
 import api from '../../../shared/utils/api';
 import { loadPayHereSdk } from '../../../shared/utils/loadPayHereSdk';
-import { formatTimer, saveOtpTimers, getOtpTimers, clearOtpTimers } from '../../../shared/utils/otpSecurity';
+import {
+  OTP_EXPIRED_MESSAGE_TTL_MS,
+  formatTimer,
+  saveOtpTimers,
+  getOtpTimers,
+  clearOtpTimers,
+  clearExpiredOtpTimers,
+  cleanupExpiredOtpStorage,
+  remainingSecondsUntil,
+} from '../../../shared/utils/otpSecurity';
 
-const RESEND_SECONDS = 60;
 const OTP_EXPIRY_SECONDS = 300;
 
 /** Wizard step that confirms the order and starts PayHere payment. */
@@ -27,12 +35,75 @@ export default function PaymentStep({
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [error, setError] = useState('');
   const [expiresIn, setExpiresIn] = useState(OTP_EXPIRY_SECONDS);
-  const [, setResendIn] = useState(RESEND_SECONDS);
   const [lockoutIn, setLockoutIn] = useState(0);
   const [isOtpExpired, setIsOtpExpired] = useState(false);
   const [isLockedOut, setIsLockedOut] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const inputRefs = useRef([]);
+  const mobileRef = useRef(mobileNumber);
+  mobileRef.current = mobileNumber;
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const prevPhoneTargetRef = useRef('');
+  const otpDeadlineRef = useRef(0);
+  const expiredMessageDeadlineRef = useRef(0);
+  const expiredMsgRef = useRef('');
+  const lockoutDeadlineRef = useRef(0);
+  const otpSeqRef = useRef(0);
+
+  useEffect(() => {
+    cleanupExpiredOtpStorage();
+  }, []);
+
+  const normalisePhone = (raw) => {
+    let num = (raw || '').replace(/\D/g, '');
+    if (num.startsWith('0')) num = num.substring(1);
+    return num.slice(-9);
+  };
+
+  const clearExpiredOtpMessage = () => {
+    otpDeadlineRef.current = 0;
+    expiredMessageDeadlineRef.current = 0;
+    const num = normalisePhone(mobileRef.current);
+    if (num.length === 9) clearExpiredOtpTimers(num);
+    const msgToClear = expiredMsgRef.current;
+    expiredMsgRef.current = '';
+    setOtp(['', '', '', '', '', '']);
+    setExpiresIn(OTP_EXPIRY_SECONDS);
+    setIsOtpExpired(false);
+    if (phaseRef.current === 'otp') setPhase('mobile');
+    if (msgToClear) {
+      setError((prev) => (prev === msgToClear ? '' : prev));
+    }
+  };
+
+  const expireOtp = (message = 'Your OTP has expired. Please request a new OTP.') => {
+    const prevExpiryMs = otpDeadlineRef.current;
+    otpDeadlineRef.current = 0;
+    const now = Date.now();
+    const num = normalisePhone(mobileRef.current);
+    const clearAtMs = prevExpiryMs
+      ? (prevExpiryMs <= now ? prevExpiryMs : now) + OTP_EXPIRED_MESSAGE_TTL_MS
+      : now + OTP_EXPIRED_MESSAGE_TTL_MS;
+
+    if (num.length === 9 && (!prevExpiryMs || prevExpiryMs > now)) {
+      const nowIso = new Date(now).toISOString();
+      saveOtpTimers(num, { expiresAt: nowIso, resendAvailableAt: nowIso });
+    }
+
+    if (now >= clearAtMs) {
+      expiredMsgRef.current = message;
+      clearExpiredOtpMessage();
+      return;
+    }
+
+    expiredMessageDeadlineRef.current = clearAtMs;
+    expiredMsgRef.current = message;
+    setExpiresIn(0);
+    setIsOtpExpired(true);
+    setOtp(['', '', '', '', '', '']);
+    setError(message);
+  };
 
   const parsedAmount = parseFloat(amount) || 0;
   const parsedFee = parseFloat(feeAmount) || 0;
@@ -49,68 +120,120 @@ export default function PaymentStep({
 
   // Restore active OTP timers and lockout state from localStorage on phone change or refresh
   useEffect(() => {
-    const num = mobileNumber.replace(/\D/g, '').slice(-9);
+    if (phaseRef.current === 'verified') return;
+
+    const num = normalisePhone(mobileNumber);
+    if (num !== prevPhoneTargetRef.current) {
+      prevPhoneTargetRef.current = num;
+      otpSeqRef.current += 1;
+      otpDeadlineRef.current = 0;
+      expiredMessageDeadlineRef.current = 0;
+      expiredMsgRef.current = '';
+      lockoutDeadlineRef.current = 0;
+      setOtp(['', '', '', '', '', '']);
+      setExpiresIn(OTP_EXPIRY_SECONDS);
+      setIsOtpExpired(false);
+      setIsLockedOut(false);
+      setLockoutIn(0);
+      setError('');
+    }
+
     if (num.length === 9) {
       const timers = getOtpTimers(num);
       if (timers.lockoutIn > 0) {
+        lockoutDeadlineRef.current = Date.now() + timers.lockoutIn * 1000;
         setIsLockedOut(true);
         setLockoutIn(timers.lockoutIn);
         setError('Too many incorrect OTP attempts. OTP verification is locked for 15 minutes.');
-      } else {
-        setIsLockedOut(false);
-        setLockoutIn(0);
       }
 
       if (timers.expiresIn > 0) {
+        const expMs = timers.expiresAt ? new Date(timers.expiresAt).getTime() : 0;
+        otpDeadlineRef.current = Number.isFinite(expMs) && expMs > Date.now()
+          ? expMs
+          : Date.now() + timers.expiresIn * 1000;
+        expiredMessageDeadlineRef.current = 0;
+        expiredMsgRef.current = '';
         setExpiresIn(timers.expiresIn);
         setIsOtpExpired(false);
-        if (phase === 'mobile') setPhase('otp');
+        if (phaseRef.current === 'mobile') setPhase('otp');
       } else if (timers.isExpired) {
-        setExpiresIn(0);
-        setIsOtpExpired(true);
-        if (phase === 'mobile') setPhase('otp');
-      }
-
-      if (timers.resendIn > 0) {
-        setResendIn(timers.resendIn);
-      } else {
-        setResendIn(0);
+        // Purge stale expired OTP entries without auto-opening the expired OTP phase
+        clearExpiredOtpTimers(num);
       }
     }
   }, [mobileNumber]);
 
-  // 15-Minute Lockout Countdown
+  // Background cleanup: automatically clear expired OTP message 1 hour after expiration
   useEffect(() => {
-    if (!isLockedOut || lockoutIn <= 0) return;
-    const timer = setInterval(() => {
-      setLockoutIn((prev) => {
-        if (prev <= 1) {
-          setIsLockedOut(false);
-          setError('');
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [isLockedOut, lockoutIn]);
+    if (phase !== 'otp' || !isOtpExpired || isLockedOut) return undefined;
 
-  // 5-Minute OTP Expiry Countdown
+    const syncExpiredMessage = () => {
+      if (!expiredMessageDeadlineRef.current || Date.now() >= expiredMessageDeadlineRef.current) {
+        clearExpiredOtpMessage();
+        return true;
+      }
+      return false;
+    };
+
+    if (syncExpiredMessage()) return undefined;
+
+    const remainingMs = Math.max(0, expiredMessageDeadlineRef.current - Date.now());
+    const timer = setTimeout(syncExpiredMessage, remainingMs);
+    window.addEventListener('focus', syncExpiredMessage);
+    document.addEventListener('visibilitychange', syncExpiredMessage);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('focus', syncExpiredMessage);
+      document.removeEventListener('visibilitychange', syncExpiredMessage);
+    };
+  }, [phase, isOtpExpired, isLockedOut]);
+
+  // 15-Minute Lockout Countdown: computed from deadline timestamp to survive tab throttling
   useEffect(() => {
-    if (phase !== 'otp' || isLockedOut || expiresIn <= 0) return;
-    const timer = setInterval(() => {
-      setExpiresIn((prev) => {
-        if (prev <= 1) {
-          setIsOtpExpired(true);
-          setError('Your OTP has expired. Please request a new OTP.');
-          setOtp(['', '', '', '', '', '']);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [phase, isLockedOut, expiresIn]);
+    if (!isLockedOut) return undefined;
+    const syncLockout = () => {
+      const rem = remainingSecondsUntil(lockoutDeadlineRef.current);
+      setLockoutIn(rem);
+      if (rem <= 0) {
+        lockoutDeadlineRef.current = 0;
+        const num = normalisePhone(mobileRef.current);
+        if (num.length === 9) clearExpiredOtpTimers(num);
+        setIsLockedOut(false);
+        setError('');
+      }
+    };
+    const timer = setInterval(syncLockout, 1000);
+    window.addEventListener('focus', syncLockout);
+    document.addEventListener('visibilitychange', syncLockout);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', syncLockout);
+      document.removeEventListener('visibilitychange', syncLockout);
+    };
+  }, [isLockedOut]);
+
+  // 5-Minute OTP Expiry Countdown: computed from deadline timestamp
+  useEffect(() => {
+    if (phase !== 'otp' || isLockedOut || isOtpExpired) return undefined;
+    const syncExpiry = () => {
+      if (!otpDeadlineRef.current) return;
+      const rem = remainingSecondsUntil(otpDeadlineRef.current);
+      setExpiresIn(rem);
+      if (rem <= 0) {
+        expireOtp();
+      }
+    };
+    syncExpiry();
+    const timer = setInterval(syncExpiry, 1000);
+    window.addEventListener('focus', syncExpiry);
+    document.addEventListener('visibilitychange', syncExpiry);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', syncExpiry);
+      document.removeEventListener('visibilitychange', syncExpiry);
+    };
+  }, [phase, isLockedOut, isOtpExpired]);
 
   // Focus first input on phase switch
   useEffect(() => {
@@ -121,118 +244,184 @@ export default function PaymentStep({
 
   const handleMobileSubmit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
-    let num = mobileNumber.replace(/\D/g, '');
-    if (num.startsWith('0')) num = num.substring(1);
-    num = num.slice(-9);
+    if (isLoading) return;
 
-    if (num.length === 9) {
-      if (isLockedOut || lockoutIn > 0) {
-        setError(`Too many incorrect OTP attempts. OTP verification is locked for 15 minutes. Try again in ${formatTimer(lockoutIn)}`);
-        return;
-      }
+    const num = normalisePhone(mobileNumber);
 
-      setError('');
-      setIsLoading(true);
-      try {
-        const response = await api.post('/otp/send', { phone: num });
-        const data = response.data;
-        saveOtpTimers(num, {
-          expiresAt: data.expiresAt,
-          resendAvailableAt: data.resendAvailableAt,
-          lockedUntil: null,
-        });
+    if (num.length !== 9) {
+      setError(t('otp.invalidMobile', 'Enter a valid 9-digit mobile number.'));
+      return;
+    }
 
-        setMobileNumber(num);
-        setExpiresIn(data.expiresIn || OTP_EXPIRY_SECONDS);
-        setResendIn(data.resendCooldown || RESEND_SECONDS);
-        setIsOtpExpired(false);
-        setIsLockedOut(false);
-        setLockoutIn(0);
-        setOtp(['', '', '', '', '', '']);
-        setPhase('otp');
-      } catch (err) {
-        const resData = err.response?.data || {};
-        if (err.response?.status === 429) {
-          if (resData.code === 'OTP_LOCKED' || resData.lockoutRemaining > 0) {
-            const rem = resData.lockoutRemaining || 900;
-            setIsLockedOut(true);
-            setLockoutIn(rem);
-            saveOtpTimers(num, { lockedUntil: resData.lockedUntil || new Date(Date.now() + rem * 1000).toISOString() });
-            setError(resData.message || 'Too many incorrect OTP attempts. OTP verification is locked for 15 minutes.');
-          } else if (resData.code === 'OTP_STILL_VALID') {
-            // OTP still valid — do not show resend, update expiry display
-            const rem = resData.otpRemaining;
-            if (rem > 0) setExpiresIn(rem);
+    const liveLockoutRem = remainingSecondsUntil(lockoutDeadlineRef.current);
+    if (isLockedOut || liveLockoutRem > 0) {
+      const rem = liveLockoutRem || lockoutIn;
+      setError(`Too many incorrect OTP attempts. OTP verification is locked for 15 minutes. Try again in ${formatTimer(rem)}`);
+      return;
+    }
+
+    const liveOtpRem = remainingSecondsUntil(otpDeadlineRef.current);
+    if (phase === 'otp' && !isOtpExpired && liveOtpRem > 0) {
+      setError('A valid OTP has already been sent. Please wait for it to expire before requesting a new one.');
+      return;
+    }
+
+    clearExpiredOtpTimers(num);
+    otpDeadlineRef.current = 0;
+    expiredMessageDeadlineRef.current = 0;
+    expiredMsgRef.current = '';
+    const reqSeq = ++otpSeqRef.current;
+
+    setError('');
+    setOtp(['', '', '', '', '', '']);
+    setIsLoading(true);
+    try {
+      const response = await api.post('/otp/send', { phone: num });
+      if (reqSeq !== otpSeqRef.current) return;
+      const data = response.data;
+      const ttl = Math.max(1, Number(data.expiresIn) || OTP_EXPIRY_SECONDS);
+      const expiresAt = data.expiresAt || new Date(Date.now() + ttl * 1000).toISOString();
+      const parsedExpMs = new Date(expiresAt).getTime();
+
+      saveOtpTimers(num, {
+        expiresAt,
+        resendAvailableAt: data.resendAvailableAt || expiresAt,
+        lockedUntil: null,
+      });
+
+      otpDeadlineRef.current = Number.isFinite(parsedExpMs) && parsedExpMs > Date.now()
+        ? parsedExpMs
+        : Date.now() + ttl * 1000;
+      expiredMessageDeadlineRef.current = 0;
+      expiredMsgRef.current = '';
+      lockoutDeadlineRef.current = 0;
+      setMobileNumber(num);
+      setExpiresIn(ttl);
+      setIsOtpExpired(false);
+      setIsLockedOut(false);
+      setLockoutIn(0);
+      setOtp(['', '', '', '', '', '']);
+      setPhase('otp');
+    } catch (err) {
+      if (reqSeq !== otpSeqRef.current) return;
+      const resData = err.response?.data || {};
+      if (err.response?.status === 429) {
+        if (resData.code === 'OTP_LOCKED' || resData.lockoutRemaining > 0) {
+          const rem = resData.lockoutRemaining || 900;
+          otpDeadlineRef.current = 0;
+          expiredMessageDeadlineRef.current = 0;
+          expiredMsgRef.current = '';
+          lockoutDeadlineRef.current = Date.now() + rem * 1000;
+          setIsLockedOut(true);
+          setIsOtpExpired(false);
+          setLockoutIn(rem);
+          saveOtpTimers(num, {
+            expiresAt: null,
+            resendAvailableAt: null,
+            lockedUntil: resData.lockedUntil || new Date(Date.now() + rem * 1000).toISOString(),
+          });
+          setError(resData.message || 'Too many incorrect OTP attempts. OTP verification is locked for 15 minutes.');
+        } else if (resData.code === 'OTP_STILL_VALID') {
+          const rem = Number(resData.otpRemaining) || 0;
+          if (rem > 0) {
+            const parsedExpMs = resData.expiresAt ? new Date(resData.expiresAt).getTime() : 0;
+            otpDeadlineRef.current = Number.isFinite(parsedExpMs) && parsedExpMs > Date.now()
+              ? parsedExpMs
+              : Date.now() + rem * 1000;
+            expiredMessageDeadlineRef.current = 0;
+            expiredMsgRef.current = '';
+            setExpiresIn(rem);
             setIsOtpExpired(false);
-            if (resData.expiresAt) saveOtpTimers(num, { expiresAt: resData.expiresAt });
+            if (resData.expiresAt) {
+              saveOtpTimers(num, {
+                expiresAt: resData.expiresAt,
+                resendAvailableAt: resData.resendAvailableAt || resData.expiresAt,
+              });
+            }
             setError('A verification code is already active. Please use the code already sent or wait for it to expire.');
             setPhase('otp');
-          } else if (resData.code === 'RESEND_COOLDOWN' || resData.cooldownRemaining > 0) {
-            const rem = resData.cooldownRemaining || 60;
-            setResendIn(rem);
-            saveOtpTimers(num, { resendAvailableAt: resData.resendAvailableAt || new Date(Date.now() + rem * 1000).toISOString() });
-            setError(resData.message || `Please wait ${rem} seconds before requesting a new OTP.`);
           } else {
-            setError(resData.message || 'Rate limit exceeded.');
+            expireOtp();
+            setPhase('otp');
           }
         } else {
-          setError(resData.message || t('otp.invalidMobile', 'Enter a valid mobile number.'));
+          setError(resData.message || 'Rate limit exceeded.');
         }
-      } finally {
-        setIsLoading(false);
+      } else {
+        setError(resData.message || t('otp.invalidMobile', 'Enter a valid mobile number.'));
       }
-    } else {
-      setError(t('otp.invalidMobile', 'Enter a valid 9-digit mobile number.'));
+    } finally {
+      if (reqSeq === otpSeqRef.current) setIsLoading(false);
     }
   };
 
   const submitOtp = async (code) => {
-    if (isLockedOut || lockoutIn > 0) {
+    const liveLockoutRem = remainingSecondsUntil(lockoutDeadlineRef.current);
+    if (isLockedOut || liveLockoutRem > 0) {
       setError('Too many incorrect OTP attempts. OTP verification is locked for 15 minutes.');
       return;
     }
-    if (isOtpExpired || expiresIn <= 0) {
-      setError('Your OTP has expired. Please request a new OTP.');
+
+    const liveOtpRem = remainingSecondsUntil(otpDeadlineRef.current);
+    if (isOtpExpired || liveOtpRem <= 0 || expiresIn <= 0) {
+      expireOtp('Your OTP has expired. Please request a new OTP.');
       return;
     }
 
+    const reqSeq = otpSeqRef.current;
+    const num = normalisePhone(mobileNumber);
     setError('');
     setIsLoading(true);
 
     try {
-      const response = await api.post('/otp/verify', { phone: mobileNumber, otp: code });
+      const response = await api.post('/otp/verify', { phone: num, otp: code });
+      if (reqSeq !== otpSeqRef.current) return;
       if (response.data.success) {
-        clearOtpTimers(mobileNumber);
+        otpDeadlineRef.current = 0;
+        expiredMessageDeadlineRef.current = 0;
+        expiredMsgRef.current = '';
+        lockoutDeadlineRef.current = 0;
+        clearOtpTimers(num);
+        setIsOtpExpired(false);
+        setIsLockedOut(false);
+        setLockoutIn(0);
         setPhase('verified');
       }
     } catch (err) {
+      if (reqSeq !== otpSeqRef.current) return;
       const resData = err.response?.data || {};
       const status = err.response?.status;
 
       if (status === 429 && (resData.code === 'OTP_LOCKED' || resData.lockoutRemaining > 0)) {
         const rem = resData.lockoutRemaining || 900;
+        otpDeadlineRef.current = 0;
+        expiredMessageDeadlineRef.current = 0;
+        expiredMsgRef.current = '';
+        lockoutDeadlineRef.current = Date.now() + rem * 1000;
         setIsLockedOut(true);
+        setIsOtpExpired(false);
         setLockoutIn(rem);
-        saveOtpTimers(mobileNumber, { lockedUntil: resData.lockedUntil || new Date(Date.now() + rem * 1000).toISOString() });
+        saveOtpTimers(num, {
+          expiresAt: null,
+          resendAvailableAt: null,
+          lockedUntil: resData.lockedUntil || new Date(Date.now() + rem * 1000).toISOString(),
+        });
         setError(resData.message || 'Too many incorrect OTP attempts. OTP verification is locked for 15 minutes.');
         setOtp(['', '', '', '', '', '']);
       } else if (resData.code === 'OTP_EXPIRED') {
-        setIsOtpExpired(true);
-        setExpiresIn(0);
-        setError(resData.message || 'Your OTP has expired. Please request a new OTP.');
-        setOtp(['', '', '', '', '', '']);
+        expireOtp(resData.message || 'Your OTP has expired. Please request a new OTP.');
       } else {
         setError(resData.message || t('otp.invalidOtp', 'Invalid verification code. Please try again.'));
         setOtp(['', '', '', '', '', '']);
         setTimeout(() => inputRefs.current[0]?.focus(), 50);
       }
     } finally {
-      setIsLoading(false);
+      if (reqSeq === otpSeqRef.current) setIsLoading(false);
     }
   };
 
   const handleOtpChange = (index, raw) => {
-    if (isLoading) return;
+    if (isLoading || isLockedOut || isOtpExpired) return;
     const value = raw.replace(/\D/g, '');
     const next = [...otp];
     next[index] = value.slice(-1) || '';
@@ -408,11 +597,17 @@ export default function PaymentStep({
             )}
 
             {/* 5-Minute Expiry Countdown */}
-            {!isLockedOut && !isOtpExpired && (
+            {!isLockedOut && (
               <div style={{ marginBottom: '1.25rem', fontSize: '0.88rem' }}>
-                <span style={{ color: '#0a4b8c', fontWeight: 700 }}>
-                  {t('login.otpExpiresIn', { time: formatTimer(expiresIn), defaultValue: `OTP expires in ${formatTimer(expiresIn)}` })}
-                </span>
+                {isOtpExpired ? (
+                  <span style={{ color: '#b42318', fontWeight: 700 }}>
+                    {t('login.otpExpiredTag', 'OTP expired')}
+                  </span>
+                ) : (
+                  <span style={{ color: '#0a4b8c', fontWeight: 700 }}>
+                    {t('login.otpExpiresIn', { time: formatTimer(expiresIn), defaultValue: `OTP expires in ${formatTimer(expiresIn)}` })}
+                  </span>
+                )}
               </div>
             )}
 
@@ -445,7 +640,14 @@ export default function PaymentStep({
                 type="button"
                 className="btn btn-secondary"
                 style={{ border: 'none', background: 'transparent' }}
-                onClick={() => { setPhase('mobile'); setOtp(['', '', '', '', '', '']); setError(''); }}
+                onClick={() => {
+                  otpSeqRef.current += 1;
+                  otpDeadlineRef.current = 0;
+                  setPhase('mobile');
+                  setOtp(['', '', '', '', '', '']);
+                  setIsOtpExpired(false);
+                  setError('');
+                }}
                 disabled={isLoading}
               >
                 {t('payment.changeNumber', 'Change Number')}
