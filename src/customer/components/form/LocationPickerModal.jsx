@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { FiX, FiCheck, FiMapPin, FiNavigation, FiSearch } from 'react-icons/fi';
 import { loadGoogleMapsScript } from '../../../shared/utils/loadGoogleMaps';
 import { cleanGoogleAddress, cleanNominatimAddress, getFallbackAddressText } from '../../../shared/utils/addressFormatter';
+import { cityBox, getPinCityStatus } from '../../../shared/utils/cityAddressCheck';
 
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
@@ -63,8 +64,21 @@ function MapRecenter({ center }) {
   return null;
 }
 
-/** Map modal for picking a location and reverse-geocoding it to an address. */
-export default function LocationPickerModal({ isOpen, onClose, onSelectAddress, initialAddress = '', initialCenter = null }) {
+/**
+ * Map modal for picking a location and reverse-geocoding it to an address.
+ * When `selectedCity` is given, a pin outside that city cannot be confirmed,
+ * and searches look inside that city first.
+ */
+export default function LocationPickerModal({
+  isOpen,
+  onClose,
+  onSelectAddress,
+  initialAddress = '',
+  initialCenter = null,
+  selectedCity = null,
+  cities = [],
+  onChangeCity,
+}) {
   const [useGoogleMaps, setUseGoogleMaps] = useState(false);
   const [googleLoaded, setGoogleLoaded] = useState(false);
   const [position, setPosition] = useState(initialCenter && initialCenter.lat ? initialCenter : DEFAULT_CENTER);
@@ -81,6 +95,29 @@ export default function LocationPickerModal({ isOpen, onClose, onSelectAddress, 
   const markerInstanceRef = useRef(null);
   const autocompleteInputRef = useRef(null);
   const leafletMarkerRef = useRef(null);
+  const autocompleteInstanceRef = useRef(null);
+
+  // ── Is the pin inside the selected city? ──
+  const pinCity = getPinCityStatus(position, selectedCity, cities);
+  const pinOutsideCity = pinCity.status === 'outside';
+  // Area around the selected city: searches prefer results there.
+  const searchBounds = useMemo(() => (selectedCity ? cityBox(selectedCity) : null), [selectedCity]);
+
+  // The map's <div> goes away when the modal closes, so build a new map next time.
+  useEffect(() => {
+    if (!isOpen) {
+      mapInstanceRef.current = null;
+      markerInstanceRef.current = null;
+      autocompleteInstanceRef.current = null;
+    }
+  }, [isOpen]);
+
+  // Keep the search suggestions pointed at the current city.
+  useEffect(() => {
+    if (autocompleteInstanceRef.current && searchBounds) {
+      autocompleteInstanceRef.current.setBounds(searchBounds);
+    }
+  }, [searchBounds]);
 
   // Attempt to load Google Maps JS API when modal opens
   useEffect(() => {
@@ -124,7 +161,9 @@ export default function LocationPickerModal({ isOpen, onClose, onSelectAddress, 
         reverseGeocode(DEFAULT_CENTER.lat, DEFAULT_CENTER.lng);
       }
     }
-  }, [isOpen, initialCenter]);
+    // Only when the modal opens: switching city while it is open must not move the pin.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   // Initialize Native Google Map when Google Maps API is active
   useEffect(() => {
@@ -132,22 +171,32 @@ export default function LocationPickerModal({ isOpen, onClose, onSelectAddress, 
       const g = window.google.maps;
       
       if (!mapInstanceRef.current) {
-        const map = new g.Map(googleMapRef.current, {
-          center: position,
-          zoom: 15,
-          mapTypeControl: true,
-          streetViewControl: false,
-          fullscreenControl: false,
-          zoomControl: true,
-        });
+        let map;
+        let marker;
+        try {
+          map = new g.Map(googleMapRef.current, {
+            center: position,
+            zoom: 15,
+            mapTypeControl: true,
+            streetViewControl: false,
+            fullscreenControl: false,
+            zoomControl: true,
+          });
 
-        const marker = new g.Marker({
-          position: position,
-          map: map,
-          draggable: true,
-          animation: g.Animation.DROP,
-          title: 'Drag to select address',
-        });
+          marker = new g.Marker({
+            position: position,
+            map: map,
+            draggable: true,
+            animation: g.Animation?.DROP,
+            title: 'Drag to select address',
+          });
+        } catch (err) {
+          // Google Maps is on the page but unusable (key, billing, blocked API...):
+          // use the OpenStreetMap map instead of crashing.
+          console.warn('Google Map could not start, falling back to Leaflet:', err);
+          setUseGoogleMaps(false);
+          return;
+        }
 
         // Click on map to move marker
         map.addListener('click', (e) => {
@@ -168,25 +217,33 @@ export default function LocationPickerModal({ isOpen, onClose, onSelectAddress, 
         mapInstanceRef.current = map;
         markerInstanceRef.current = marker;
 
-        // Setup Places Autocomplete on input
-        if (autocompleteInputRef.current) {
-          const autocomplete = new g.places.Autocomplete(autocompleteInputRef.current, {
-            fields: ['formatted_address', 'geometry', 'name'],
-          });
-          autocomplete.addListener('place_changed', () => {
-            const place = autocomplete.getPlace();
-            if (place.geometry && place.geometry.location) {
-              const loc = {
-                lat: place.geometry.location.lat(),
-                lng: place.geometry.location.lng(),
-              };
-              map.setCenter(loc);
-              map.setZoom(16);
-              marker.setPosition(loc);
-              setPosition(loc);
-              setAddressText(place.formatted_address || place.name);
-            }
-          });
+        // Setup Places Autocomplete on input. Without Places the map still
+        // works; only the search suggestions are lost.
+        if (autocompleteInputRef.current && g.places?.Autocomplete) {
+          try {
+            const autocomplete = new g.places.Autocomplete(autocompleteInputRef.current, {
+              fields: ['formatted_address', 'geometry', 'name'],
+              componentRestrictions: { country: 'lk' },
+              ...(searchBounds ? { bounds: searchBounds } : {}),
+            });
+            autocompleteInstanceRef.current = autocomplete;
+            autocomplete.addListener('place_changed', () => {
+              const place = autocomplete.getPlace();
+              if (place.geometry && place.geometry.location) {
+                const loc = {
+                  lat: place.geometry.location.lat(),
+                  lng: place.geometry.location.lng(),
+                };
+                map.setCenter(loc);
+                map.setZoom(16);
+                marker.setPosition(loc);
+                setPosition(loc);
+                setAddressText(place.formatted_address || place.name);
+              }
+            });
+          } catch (err) {
+            console.warn('Places search could not start:', err);
+          }
         }
       } else {
         mapInstanceRef.current.setCenter(position);
@@ -296,7 +353,12 @@ export default function LocationPickerModal({ isOpen, onClose, onSelectAddress, 
     try {
       if (window.google && window.google.maps && window.google.maps.Geocoder) {
         const geocoder = new window.google.maps.Geocoder();
-        const res = await geocoder.geocode({ address: searchQuery });
+        const res = await geocoder.geocode({
+          address: searchQuery,
+          region: 'lk',
+          componentRestrictions: { country: 'LK' },
+          ...(searchBounds ? { bounds: searchBounds } : {}),
+        });
         if (res.results && res.results[0]) {
           const loc = res.results[0].geometry.location;
           const coords = { lat: loc.lat(), lng: loc.lng() };
@@ -309,10 +371,13 @@ export default function LocationPickerModal({ isOpen, onClose, onSelectAddress, 
       }
 
       // Fallback Search: Nominatim
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&limit=1`,
-        { headers: { 'Accept-Language': 'en' } }
-      );
+      const params = new URLSearchParams({ format: 'json', q: searchQuery, limit: '1', countrycodes: 'lk' });
+      if (searchBounds) {
+        params.set('viewbox', `${searchBounds.west},${searchBounds.north},${searchBounds.east},${searchBounds.south}`);
+      }
+      const response = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
+        headers: { 'Accept-Language': 'en' },
+      });
       const data = await response.json();
       if (data && data.length > 0) {
         const coords = { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
@@ -353,6 +418,7 @@ export default function LocationPickerModal({ isOpen, onClose, onSelectAddress, 
   };
 
   const handleConfirm = () => {
+    if (pinOutsideCity) return;
     if (addressText) {
       onSelectAddress(addressText, position, detectedDetails);
     }
@@ -376,7 +442,7 @@ export default function LocationPickerModal({ isOpen, onClose, onSelectAddress, 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <FiMapPin style={{ color: '#0056a2', fontSize: '1.25rem' }} aria-hidden="true" />
             <h3 style={{ margin: 0, fontSize: '1.1rem', color: '#26344b', fontWeight: 600 }}>
-              Select Location on Map
+              Pin your installation address
             </h3>
           </div>
           <button onClick={onClose} style={closeButtonStyle} aria-label="Close modal">
@@ -456,6 +522,23 @@ export default function LocationPickerModal({ isOpen, onClose, onSelectAddress, 
           </div>
         </div>
 
+        {/* A pin outside the selected city can't be confirmed */}
+        {pinOutsideCity && (
+          <div role="alert" style={outsideCityStyle}>
+            <span>
+              This spot is outside <strong>{selectedCity.city}</strong>
+              {pinCity.suggestedCity ? <> (it is in <strong>{pinCity.suggestedCity}</strong>)</> : null}. Move the pin
+              into {selectedCity.city}
+              {pinCity.suggestedCity && onChangeCity ? ' or switch the city.' : ', or close this and change the city.'}
+            </span>
+            {pinCity.suggestedCity && onChangeCity && (
+              <button type="button" onClick={() => onChangeCity(pinCity.suggestedCity)} style={switchCityBtnStyle}>
+                Switch city to {pinCity.suggestedCity}
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Selected Address Display & Confirmation */}
         <div style={footerStyle}>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -473,8 +556,9 @@ export default function LocationPickerModal({ isOpen, onClose, onSelectAddress, 
             <button
               type="button"
               onClick={handleConfirm}
-              disabled={isFetchingAddress || !addressText}
-              style={confirmBtnStyle}
+              disabled={isFetchingAddress || !addressText || pinOutsideCity}
+              title={pinOutsideCity ? `Move the pin into ${selectedCity.city} first` : undefined}
+              style={{ ...confirmBtnStyle, ...(pinOutsideCity ? { opacity: 0.5, cursor: 'not-allowed' } : {}) }}
             >
               <FiCheck style={{ marginRight: '0.3rem' }} />
               Confirm Address
@@ -615,6 +699,32 @@ const addressPreviewStyle = {
   whiteSpace: 'nowrap',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
+};
+
+const outsideCityStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: '0.75rem',
+  flexWrap: 'wrap',
+  backgroundColor: '#fef2f2',
+  border: '1px solid #fecaca',
+  color: '#991b1b',
+  borderRadius: 'var(--radius)',
+  padding: '0.6rem 0.8rem',
+  fontSize: '0.825rem',
+};
+
+const switchCityBtnStyle = {
+  backgroundColor: 'var(--paper)',
+  color: '#991b1b',
+  border: '1px solid #fca5a5',
+  borderRadius: 'var(--radius)',
+  padding: '0.35rem 0.75rem',
+  fontSize: '0.8rem',
+  fontWeight: 600,
+  cursor: 'pointer',
+  whiteSpace: 'nowrap',
 };
 
 const cancelBtnStyle = {
