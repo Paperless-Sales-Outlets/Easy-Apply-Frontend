@@ -1096,10 +1096,6 @@ export default function LoginPage() {
           </div>
           <div className="login-form-container">
             {/* Header Badge & Title */}
-            <div className="login-form-badge">
-              <FiZap size={13} aria-hidden="true" />
-              <span>{t('login.badge', 'Fast Onboarding')}</span>
-            </div>
 
             <div className="login-form-header">
               <h2>{t('login.title', 'Quick Identity Verification')}</h2>

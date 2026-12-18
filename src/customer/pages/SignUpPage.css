@@ -1471,20 +1471,97 @@
 }
 
 @media (max-width: 900px) {
+  .signup-root {
+    padding: 0.75rem;
+    align-items: flex-start;
+  }
+
+  .signup-card,
   .login-card {
     flex-direction: column;
     max-height: none;
     min-height: auto;
+    border-radius: 18px;
   }
+
+  .signup-sidebar,
   .login-card .signup-sidebar {
     width: 100%;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   }
+
+  /* Compact mobile brand strip on LoginPage */
+  .login-card .signup-sidebar-inner {
+    padding: 0.95rem 1.25rem;
+    height: auto;
+    justify-content: center;
+  }
+
+  .login-card .login-sidebar-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .login-card .signup-sidebar-title,
+  .login-card .signup-sidebar-desc,
+  .login-card .login-sidebar-bottom,
+  .login-card .login-sidebar-features {
+    display: none;
+  }
+
+  .login-card .login-brand-emblem {
+    height: 32px;
+  }
+
+  .login-card .login-brand-logo {
+    gap: 0.65rem;
+  }
+
+  .login-card .login-brand-title .brand-slt,
+  .login-card .login-brand-title .brand-mobitel {
+    font-size: 1.2rem;
+  }
+
+  .login-card .login-brand-tagline {
+    font-size: 0.56rem;
+    margin-top: 3px;
+  }
+
+  /* Compact mobile brand strip on SignUpPage */
+  .signup-card:not(.login-card) .signup-sidebar-inner {
+    padding: 1rem 1.25rem;
+    height: auto;
+  }
+
+  .signup-card:not(.login-card) .signup-badge,
+  .signup-card:not(.login-card) .signup-sidebar-desc,
+  .signup-card:not(.login-card) .signup-features {
+    display: none;
+  }
+
+  .signup-card:not(.login-card) .signup-sidebar-title {
+    font-size: 1.25rem;
+    line-height: 1.25;
+    margin: 0;
+  }
+
   .login-form-section {
-    padding: 2rem 1.5rem;
+    padding: 1.5rem 1.25rem 1.75rem;
   }
 }
 
 @media (max-width: 480px) {
+  .signup-root {
+    padding: 0.5rem;
+  }
+
+  .login-card .signup-sidebar-inner {
+    padding: 0.8rem 1rem;
+  }
+
   .login-form-section {
     padding: 1.35rem 0.95rem;
   }
