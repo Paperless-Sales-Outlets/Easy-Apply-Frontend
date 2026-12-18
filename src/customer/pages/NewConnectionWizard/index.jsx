@@ -1132,13 +1132,15 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
               <button
                 type="button"
                 onClick={handleResetDraft}
+                disabled={submitting}
                 style={{
                   background: 'none',
                   border: 'none',
                   color: 'var(--grey-400)',
                   fontSize: '0.78rem',
                   fontWeight: 600,
-                  cursor: 'pointer',
+                  cursor: submitting ? 'not-allowed' : 'pointer',
+                  opacity: submitting ? 0.5 : 1,
                   textDecoration: 'underline',
                   padding: '0.35rem',
                 }}

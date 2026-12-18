@@ -643,6 +643,8 @@ export default function PaymentStep({
                 onClick={() => {
                   otpSeqRef.current += 1;
                   otpDeadlineRef.current = 0;
+                  expiredMessageDeadlineRef.current = 0;
+                  expiredMsgRef.current = '';
                   setPhase('mobile');
                   setOtp(['', '', '', '', '', '']);
                   setIsOtpExpired(false);

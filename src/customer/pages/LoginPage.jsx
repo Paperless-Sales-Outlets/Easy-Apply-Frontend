@@ -600,6 +600,7 @@ export default function LoginPage() {
               : Date.now() + rem * 1000;
             phoneExpiredMessageDeadlineRef.current = 0;
             phoneExpiredMsgRef.current = '';
+            setPhoneOtpSent(true);
             setPhoneExpiresIn(rem);
             setPhoneOtpExpired(false);
             if (resData.expiresAt) {
@@ -609,7 +610,9 @@ export default function LoginPage() {
               });
             }
             setPhoneError('A verification code is already active. Please use the code already sent or wait for it to expire.');
+            setTimeout(() => phoneOtpRefs.current[0]?.focus(), 80);
           } else {
+            setPhoneOtpSent(true);
             expirePhoneOtp();
           }
         } else {
@@ -809,6 +812,7 @@ export default function LoginPage() {
               : Date.now() + rem * 1000;
             emailExpiredMessageDeadlineRef.current = 0;
             emailExpiredMsgRef.current = '';
+            setEmailOtpSent(true);
             setEmailExpiresIn(rem);
             setEmailOtpExpired(false);
             if (resData.expiresAt) {
@@ -818,7 +822,9 @@ export default function LoginPage() {
               });
             }
             setEmailError('A verification code is already active. Please use the code already sent or wait for it to expire.');
+            setTimeout(() => emailOtpRefs.current[0]?.focus(), 80);
           } else {
+            setEmailOtpSent(true);
             expireEmailOtp();
           }
         } else {
