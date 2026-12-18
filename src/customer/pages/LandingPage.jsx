@@ -259,12 +259,8 @@ export default function LandingPage() {
             {t('landing.heroSubtitle', 'Apply for a new connection, manage your services and track requests — all in one secure place.')}
           </p>
 
-          {/* 3 KPI Feature Metric Cards */}
+          {/* 2 KPI Feature Metric Cards */}
           <div className="landing-kpi-grid">
-            <div className="landing-kpi-card">
-              <span className="landing-kpi-val">{t('landing.kpiTimeVal', '~10 min')}</span>
-              <span className="landing-kpi-label">{t('landing.kpiTimeLabel', 'to apply')}</span>
-            </div>
             <div className="landing-kpi-card">
               <span className="landing-kpi-val">{t('landing.kpiZeroVal', 'Zero')}</span>
               <span className="landing-kpi-label">{t('landing.kpiZeroLabel', 'paper forms or queues')}</span>

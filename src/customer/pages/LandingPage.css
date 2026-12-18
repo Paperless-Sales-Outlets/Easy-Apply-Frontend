@@ -402,7 +402,7 @@
 /* 3 KPI Feature Metric Cards */
 .landing-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 0.85rem;
   margin-bottom: 2rem;
   max-width: 540px;
