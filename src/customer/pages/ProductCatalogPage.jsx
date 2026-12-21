@@ -270,7 +270,8 @@ export default function ProductCatalogPage() {
           const normalized = list
             .filter((p) => {
               const rawName = (p.name || p.productName || '').toLowerCase();
-              return !rawName.includes('test') && (p.monthlyPrice > 0 || p.price > 0 || rawName.includes('peo'));
+              // Hub offerings carry no price yet; the backend already drops drafts.
+              return !rawName.includes('test');
             })
             .map((p) => {
               const rawName = p.name || p.productName || 'SLT Package';
