@@ -355,9 +355,11 @@ export const addToCart = async (productOrId, quantity = 1) => {
       monthlyPrice: itemPrice,
       price: itemPrice,
       installationFee: prodObj.installationFee !== undefined ? Number(prodObj.installationFee) : 0,
-      speed: prodObj.speed || 'HD TV',
+      speed: prodObj.speed || '',
       category: prodObj.category || 'PEO TV',
       popular: !!prodObj.popular,
+      // Backend cart rows have no image column, so the hub photo lives on the local line.
+      bannerUrl: prodObj.bannerUrl || prodObj.image || '',
       quantity,
       features: prodObj.features || [
         'Live TV & Digital Quality',
@@ -405,6 +407,7 @@ export const getCart = async () => {
           category: apiItem.category || localMatch?.category || 'Broadband',
           speed: apiItem.speed || localMatch?.speed || '',
           features: apiItem.features || localMatch?.features || [],
+          bannerUrl: apiItem.bannerUrl || localMatch?.bannerUrl || '',
         };
       });
       saveLocalCart(enrichedItems);
