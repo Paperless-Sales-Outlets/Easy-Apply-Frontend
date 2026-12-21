@@ -253,41 +253,11 @@ export const getProductById = async (id) => {
 export const getProductDetails = async (productId) => {
   if (!productId) return { success: false, message: 'Invalid product ID' };
 
-  // 1. Try direct live Product Info Hub endpoint
-  try {
-    const directHubUrl = `https://dpdlab1.slt.lk:703/public-api/v1/integration/products/${productId}`;
-    const directRes = await fetch(directHubUrl, {
-      headers: { 'Accept': 'application/json' },
-      signal: AbortSignal.timeout(5000),
-    });
-
-    if (directRes.ok) {
-      const json = await directRes.json();
-      return {
-        success: true,
-        source: 'LIVE_PRODUCT_HUB',
-        product: json.product,
-        tables: json.tables || [],
-      };
-    }
-  } catch (directErr) {
-    console.warn(`[Product Hub Direct API] ${directErr.message}, trying backend proxy...`);
-  }
-
-  // 2. Try backend endpoint proxy
+  // Backend proxies the Product Info Hub; the hub rejects browser (CORS) requests.
   try {
     const response = await api.get(`/products/${productId}/details`);
     if (response.data && response.data.success) {
-      const normalizedList = rawList.map((p) => {
-      const img = p.bannerUrl || p.image || p.imageUrl || '';
-      return { ...p, bannerUrl: img, image: img };
-    });
-
-    return {
-      ...response.data,
-      data: normalizedList,
-      products: normalizedList,
-    };
+      return response.data;
     }
   } catch (backendErr) {
     console.warn(`[Backend Product Details API] ${backendErr.message}`);
@@ -401,16 +371,7 @@ export const addToCart = async (productOrId, quantity = 1) => {
   // ids it doesn't know fall back to the local cart below.
   try {
     const response = await api.post('/cart', { productId, quantity }, getCartConfig());
-    const normalizedList = rawList.map((p) => {
-      const img = p.bannerUrl || p.image || p.imageUrl || '';
-      return { ...p, bannerUrl: img, image: img };
-    });
-
-    return {
-      ...response.data,
-      data: normalizedList,
-      products: normalizedList,
-    };
+    return response.data;
   } catch (err) {
     console.warn('Backend cart endpoint error, fallback to local cart:', err.message);
     return { success: true, data: { items: updatedItems } };
@@ -483,16 +444,7 @@ export const removeFromCart = async (productId) => {
 
   try {
     const response = await api.delete(`/cart/${productId}`, getCartConfig());
-    const normalizedList = rawList.map((p) => {
-      const img = p.bannerUrl || p.image || p.imageUrl || '';
-      return { ...p, bannerUrl: img, image: img };
-    });
-
-    return {
-      ...response.data,
-      data: normalizedList,
-      products: normalizedList,
-    };
+    return response.data;
   } catch {
     return { success: true, data: { items: localItems } };
   }
