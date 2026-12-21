@@ -296,8 +296,9 @@ export default function ProductCatalogPage() {
                 else if (mock?.monthlyPrice) price = mock.monthlyPrice;
               }
 
-              // For PEO TV products, always prioritize real channel count
-              if (cat.includes('peo') || cat.includes('tv') || rawName.toLowerCase().includes('peo')) {
+              // Estimated channel bullets only when the hub sent no specs of its own
+              const hasHubSpecs = Array.isArray(p.features) && p.features.length > 0;
+              if (!hasHubSpecs && (cat.includes('peo') || cat.includes('tv') || rawName.toLowerCase().includes('peo'))) {
                 const count = getPeoTvChannelsCount(rawName, price);
                 dynamicFeatures = [
                   `${count}+ Live TV Channels`,

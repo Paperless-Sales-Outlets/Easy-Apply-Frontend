@@ -426,7 +426,11 @@ export default function CartPage() {
                               POPULAR
                             </span>
                           )}
-                          <ProductDeviceGraphic name={cleanedTitle} speed={speed} category={item.category} size="small" />
+                          {item.bannerUrl ? (
+                            <img src={item.bannerUrl} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                          ) : (
+                            <ProductDeviceGraphic name={cleanedTitle} speed={speed} category={item.category} size="small" />
+                          )}
                         </div>
 
                         {/* 2. Middle: Package Title, Features & Unit Price */}
