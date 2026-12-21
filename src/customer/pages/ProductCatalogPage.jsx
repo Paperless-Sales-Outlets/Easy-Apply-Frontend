@@ -12,190 +12,6 @@ import Toast from '../../shared/components/common/Toast';
 import HeroBannerCarousel from '../components/catalog/HeroBannerCarousel';
 import { getProducts, addToCart, removeFromCart, getLocalCart } from '../services/productService';
 
-const DEFAULT_MOCKUP_PRODUCTS = [
-  // ── 🌐 Broadband Category ──
-  {
-    _id: 'prod-fbb-100',
-    id: 'prod-fbb-100',
-    name: 'Fibre Broadband 100 Mbps',
-    category: 'Fibre Broadband',
-    monthlyPrice: 4490,
-    installationFee: 0,
-    popular: true,
-    speed: '100 Mbps',
-    features: ['100 Mbps Download & Upload', 'Unlimited Anytime Data', 'Free Standard Installation'],
-  },
-  {
-    _id: 'prod-fbb-200',
-    id: 'prod-fbb-200',
-    name: 'Fibre Broadband 200 Mbps',
-    category: 'Fibre Broadband',
-    monthlyPrice: 6990,
-    installationFee: 0,
-    popular: true,
-    speed: '200 Mbps',
-    features: ['200 Mbps Download & Upload', 'Unlimited Anytime Data', 'Free Express Setup'],
-  },
-  {
-    _id: 'prod-fbb-300',
-    id: 'prod-fbb-300',
-    name: 'Fibre Broadband 300 Mbps',
-    category: 'Fibre Broadband',
-    monthlyPrice: 8490,
-    installationFee: 0,
-    popular: false,
-    speed: '300 Mbps',
-    features: ['Ultra-fast speed', 'Great for streaming', 'Unlimited data'],
-  },
-  {
-    _id: 'prod-fbb-500',
-    id: 'prod-fbb-500',
-    name: 'Fibre Broadband 500 Mbps',
-    category: 'Fibre Broadband',
-    monthlyPrice: 9990,
-    installationFee: 0,
-    popular: true,
-    speed: '500 Mbps',
-    features: ['Ideal for smart homes', 'Ultra-fast speed', 'Unlimited data'],
-  },
-  {
-    _id: 'prod-fbb-1g',
-    id: 'prod-fbb-1g',
-    name: 'Fibre Broadband 1 Gbps',
-    category: 'Fibre Broadband',
-    monthlyPrice: 14990,
-    installationFee: 0,
-    popular: false,
-    speed: '1 Gbps',
-    features: ['Superfast downloads', 'Perfect for gaming', 'Unlimited data'],
-  },
-  {
-    _id: 'prod-lte-150',
-    id: 'prod-lte-150',
-    name: 'LTE Home 150 GB',
-    category: 'LTE Home',
-    monthlyPrice: 3990,
-    installationFee: 1500,
-    popular: false,
-    speed: '100 Mbps',
-    features: ['Plug & Play', 'Best for home use', '150GB data'],
-  },
-  {
-    _id: 'prod-lte-300',
-    id: 'prod-lte-300',
-    name: 'LTE Home 300 GB',
-    category: 'LTE Home',
-    monthlyPrice: 5990,
-    installationFee: 1500,
-    popular: false,
-    speed: '100 Mbps',
-    features: ['Plug & Play', 'Best for heavy users', '300GB data'],
-  },
-
-  // ── 📞 Voice Category ──
-  {
-    _id: 'prod-voice-home',
-    id: 'prod-voice-home',
-    name: 'Fibre Voice Home (MyPhone)',
-    category: 'Voice',
-    monthlyPrice: 890,
-    installationFee: 0,
-    popular: true,
-    speed: 'Voice',
-    features: ['Unlimited SLT Calls', 'Crystal Clear Audio', 'Caller ID Included'],
-  },
-  {
-    _id: 'prod-voice-unlimited',
-    id: 'prod-voice-unlimited',
-    name: 'Voice Unlimited Prime',
-    category: 'Voice',
-    monthlyPrice: 1490,
-    installationFee: 0,
-    popular: false,
-    speed: 'Voice',
-    features: ['Unlimited Local Calls to Any Network', 'Free Value Services', 'IDD Discount'],
-  },
-  {
-    _id: 'prod-voice-megaline',
-    id: 'prod-voice-megaline',
-    name: 'Megaline Voice Landline',
-    category: 'Voice',
-    monthlyPrice: 690,
-    installationFee: 1000,
-    popular: false,
-    speed: 'Voice',
-    features: ['Reliable Copper Line', 'Operates During Power Outages', 'Keep Existing Number'],
-  },
-
-  // ── 📺 PEO TV Category ──
-  {
-    _id: 'prod-peo-basic',
-    id: 'prod-peo-basic',
-    name: 'PEO TV Basic',
-    category: 'PEO TV',
-    monthlyPrice: 1490,
-    installationFee: 500,
-    popular: false,
-    speed: 'HD TV',
-    bannerUrl: 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg',
-    features: ['50+ Live TV Channels', 'Crystal Clear Digital Quality', 'Free Standard Setup & Support'],
-  },
-  {
-    _id: 'prod-peo-silver',
-    id: 'prod-peo-silver',
-    name: 'PEO TV Silver Plus',
-    category: 'PEO TV',
-    monthlyPrice: 1890,
-    installationFee: 500,
-    popular: true,
-    speed: 'HD TV',
-    bannerUrl: 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg',
-    features: ['85+ Live TV Channels', 'Family & Kids Entertainment Pack', '7-Day Catch-up TV'],
-  },
-  {
-    _id: 'prod-peo-gold',
-    id: 'prod-peo-gold',
-    name: 'PEO TV Gold',
-    category: 'PEO TV',
-    monthlyPrice: 2690,
-    installationFee: 500,
-    popular: true,
-    speed: 'HD TV',
-    bannerUrl: 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg',
-    features: ['120+ Live TV Channels', 'Premium Sports & Movies', '30-Day Catch-up TV & VOD'],
-  },
-  {
-    _id: 'prod-peo-titanium',
-    id: 'prod-peo-titanium',
-    name: 'PEO TV Titanium Entertainment',
-    category: 'PEO TV',
-    monthlyPrice: 3890,
-    installationFee: 500,
-    popular: false,
-    speed: 'HD TV',
-    bannerUrl: 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg',
-    features: ['140+ All-Inclusive Channels', '4K Ultra HD & Digital Audio', 'VIP Priority Support'],
-  },
-];
-
-const getPeoTvChannelsCount = (name = '', price = 0) => {
-  const lower = String(name).toLowerCase();
-  if (lower.includes('silver plus')) return 85;
-  if (lower.includes('silver')) return 77;
-  if (lower.includes('family')) return 95;
-  if (lower.includes('entertainment')) return 105;
-  if (lower.includes('gold')) return 120;
-  if (lower.includes('titanium')) return 135;
-  if (lower.includes('platinum')) return 150;
-  if (lower.includes('starter')) return 50;
-  if (price >= 3500) return 135;
-  if (price >= 2000) return 120;
-  if (price >= 1600) return 95;
-  if (price >= 1300) return 85;
-  if (price >= 1100) return 77;
-  return 75;
-};
-
 const normalizeName = (s = '') => String(s).toLowerCase().replace(/\s+/g, ' ').trim();
 
 // Maps a category/name string onto the Product Type filter ids. LTE is checked before
@@ -264,79 +80,13 @@ export default function ProductCatalogPage() {
       setError(null);
       try {
         const res = await getProducts({ limit: 100 });
-        const list = res.data || res.products || res || [];
-        if (Array.isArray(list) && list.length > 0) {
-          // Normalize and use live products directly
-          const normalized = list
-            .filter((p) => {
-              const rawName = (p.name || p.productName || '').toLowerCase();
-              // Hub offerings carry no price yet; the backend already drops drafts.
-              return !rawName.includes('test');
-            })
-            .map((p) => {
-              const rawName = p.name || p.productName || 'SLT Package';
-              const cat = (p.category || '').toLowerCase();
-              const mock = DEFAULT_MOCKUP_PRODUCTS.find(
-                (m) => m.name?.toLowerCase().trim() === rawName.toLowerCase().trim()
-              );
-
-              let dynamicFeatures = Array.isArray(p.features) && p.features.length > 0 ? p.features : (mock?.features || null);
-              
-              // Resolve non-zero price with tariff fallback
-              let price = Number(p.monthlyPrice ?? p.price ?? 0);
-              if (price === 0) {
-                const lowerName = rawName.toLowerCase();
-                if (lowerName.includes('silver plus')) price = 1375;
-                else if (lowerName.includes('silver')) price = 1125;
-                else if (lowerName.includes('family')) price = 1625;
-                else if (lowerName.includes('entertainment')) price = 1875;
-                else if (lowerName.includes('gold')) price = 2100;
-                else if (lowerName.includes('titanium')) price = 3890;
-                else if (lowerName.includes('starter') || lowerName.includes('basic')) price = 1490;
-                else if (mock?.monthlyPrice) price = mock.monthlyPrice;
-              }
-
-              // Estimated channel bullets only when the hub sent no specs of its own
-              const hasHubSpecs = Array.isArray(p.features) && p.features.length > 0;
-              if (!hasHubSpecs && (cat.includes('peo') || cat.includes('tv') || rawName.toLowerCase().includes('peo'))) {
-                const count = getPeoTvChannelsCount(rawName, price);
-                dynamicFeatures = [
-                  `${count}+ Live TV Channels`,
-                  'Crystal Clear Digital Quality',
-                  'Free Standard Setup & Support',
-                ];
-              }
-
-              if (!dynamicFeatures || dynamicFeatures.length === 0) {
-                dynamicFeatures = ['High-speed connectivity', 'Unlimited Entertainment', '24/7 SLT Support'];
-              }
-
-              const isPeo = cat.includes('peo') || cat.includes('tv') || rawName.toLowerCase().includes('peo');
-              const peoCloudinaryImg = 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg';
-
-              return {
-                ...p,
-                name: rawName,
-                monthlyPrice: price,
-                price: price,
-                installationFee: p.installationFee !== undefined ? Number(p.installationFee) : (mock?.installationFee ?? 0),
-                features: dynamicFeatures,
-                category: p.category || mock?.category || (isPeo ? 'PEO TV' : 'Broadband'),
-                speed: p.speed || mock?.speed || null,
-                popular: p.popular ?? (mock?.popular || false),
-                bannerUrl: p.bannerUrl || p.image || (isPeo ? peoCloudinaryImg : (mock?.bannerUrl || null)),
-                image: p.image || p.bannerUrl || (isPeo ? peoCloudinaryImg : (mock?.bannerUrl || null)),
-              };
-            });
-
-          // Set live products from API or fall back to local demo products
-          setProducts(normalized.length > 0 ? normalized : DEFAULT_MOCKUP_PRODUCTS);
-        } else {
-          setProducts(DEFAULT_MOCKUP_PRODUCTS);
-        }
+        const list = Array.isArray(res?.data) ? res.data : [];
+        // Backend returns the Active hub items; show them as-is, nothing estimated locally.
+        setProducts(list);
       } catch (err) {
-        console.warn('Live products fetch failed, using local demo packages:', err);
-        setProducts(DEFAULT_MOCKUP_PRODUCTS);
+        console.warn('Live products fetch failed:', err);
+        setProducts([]);
+        setError(t('catalog.loadError', 'Products are unavailable right now. Please try again shortly.'));
       } finally {
         setLoading(false);
       }
@@ -854,10 +604,14 @@ export default function ProductCatalogPage() {
             ) : filteredProducts.length === 0 ? (
               <div style={{ backgroundColor: '#ffffff', borderRadius: 'var(--radius-lg)', padding: '3rem 1.5rem', textAlign: 'center', border: '1px solid #dfe5ee' }}>
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#26344b', marginBottom: '0.5rem' }}>{t('catalog.empty.title', 'No Products Found')}</h3>
-                <p style={{ fontSize: '0.875rem', color: '#52627a', marginBottom: '1rem' }}>{t('catalog.empty.subtitle', 'Try adjusting your filters or search keywords.')}</p>
-                <button onClick={handleClearAll} style={{ backgroundColor: '#0056a2', color: '#ffffff', border: 'none', borderRadius: 'var(--radius)', padding: '0.5rem 1.25rem', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' }}>
+                <p style={{ fontSize: '0.875rem', color: '#52627a', marginBottom: '1rem' }}>
+                  {products.length === 0
+                    ? t('catalog.empty.noneAvailable', 'No packages are available right now. Please check back soon.')
+                    : t('catalog.empty.subtitle', 'Try adjusting your filters or search keywords.')}
+                </p>
+                {products.length > 0 && <button onClick={handleClearAll} style={{ backgroundColor: '#0056a2', color: '#ffffff', border: 'none', borderRadius: 'var(--radius)', padding: '0.5rem 1.25rem', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer' }}>
                   {t('catalog.empty.resetFilters', 'Reset Filters')}
-                </button>
+                </button>}
               </div>
             ) : (
               <div className="catalog-sections">

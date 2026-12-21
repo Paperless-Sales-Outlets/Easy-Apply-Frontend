@@ -10,6 +10,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { getProductDetails } from '../services/productService';
+import ProductDeviceGraphic from './catalog/ProductDeviceGraphic';
 import { normalizeProductDetail } from '../../shared/utils/productHubAdapter';
 
 // Authentic Channel metadata with genre and brand styling
@@ -277,11 +278,18 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
                     boxShadow: 'var(--shadow-md)',
                   }}
                 >
-                  <img
-                    src={detailsData?.image || detailsData?.bannerUrl || product?.bannerUrl || 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg'}
-                    alt={detailsData?.productName || 'PEO TV'}
-                    style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-                  />
+                  {(detailsData?.image || detailsData?.bannerUrl || product?.bannerUrl) ? (
+                    <img
+                      src={detailsData?.image || detailsData?.bannerUrl || product?.bannerUrl}
+                      alt={detailsData?.productName || product?.name || ''}
+                      style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                    />
+                  ) : (
+                    // Hub has no image for this product: same graphic the catalogue card uses
+                    <div style={{ transform: 'scale(0.5)' }}>
+                      <ProductDeviceGraphic name={product?.name || detailsData?.productName} category={product?.category} />
+                    </div>
+                  )}
                 </div>
               )}
               <div>
