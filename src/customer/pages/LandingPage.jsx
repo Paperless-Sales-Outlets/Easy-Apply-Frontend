@@ -14,10 +14,33 @@ import {
   FiPhoneCall,
   FiShield,
   FiGlobe,
+  FiWifi,
+  FiUserCheck,
+  FiTv,
+  FiMapPin,
+  FiHeadphones,
 } from 'react-icons/fi';
 import sltLogo from '../../assets/slt-logo.png';
 import './LandingPage.css';
 import { isAuthenticated } from '../../shared/utils/authSession';
+
+const heroContainerVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.07,
+    },
+  },
+};
+
+const heroItemVariants = {
+  hidden: { opacity: 0, y: 14 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.48, ease: [0.16, 1, 0.3, 1] },
+  },
+};
 
 /** Public landing page shown to signed-out visitors. */
 export default function LandingPage() {
@@ -57,189 +80,147 @@ export default function LandingPage() {
     }
   };
 
+  const globeNodes = [
+    { id: 'tl', Icon: FiWifi, label: t('landing.nodeFibre', 'Fibre'), tone: 'cyan' },
+    { id: 'ml', Icon: FiUserCheck, label: t('landing.nodeKyc', 'AI eKYC'), tone: 'emerald' },
+    { id: 'bl', Icon: FiCreditCard, label: t('landing.nodePay', 'Secure Pay'), tone: 'sky' },
+    { id: 'tr', Icon: FiTv, label: t('landing.nodeTv', 'PEO TV'), tone: 'emerald' },
+    { id: 'mr', Icon: FiMapPin, label: t('landing.nodeTrack', 'Live Track'), tone: 'cyan' },
+    { id: 'br', Icon: FiHeadphones, label: t('landing.nodeSupport', '24/7 Help'), tone: 'teal' },
+  ];
+
   return (
     <div className="landing-root">
       {/* ── LEFT HERO BRAND PANEL ───────────────────────────────── */}
       <section className="landing-hero">
-        {/* Animated Fiber Optic Light Streams & Network Mesh */}
-        <div className="landing-fiber-bg" aria-hidden="true">
+        {/* Clean Ambient Aurora & Edge-Faded Dot Grid Backdrop */}
+        <div className="landing-ambient-bg" aria-hidden="true">
+          <div className="ambient-orb ambient-orb-1" />
+          <div className="ambient-orb ambient-orb-2" />
+          <div className="ambient-dot-grid" />
+        </div>
+
+        {/* Background Connected Digital Globe + Floating Glass Service Cards */}
+        <div className="landing-globe-stage" aria-hidden="true">
           <svg
-            className="landing-fiber-svg"
-            viewBox="0 0 1000 1000"
+            className="globe-connectors-svg"
+            viewBox="0 0 800 800"
             preserveAspectRatio="xMidYMid slice"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
             <defs>
-              {/* Cyan Fiber Gradient */}
-              <linearGradient id="fiberGradCyan" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#00aef0" stopOpacity="0.2" />
-                <stop offset="50%" stopColor="#38bdf8" stopOpacity="1" />
-                <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
+              <linearGradient id="globeBeamGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.85" />
+                <stop offset="100%" stopColor="#4ade80" stopOpacity="0.85" />
               </linearGradient>
-
-              {/* Emerald Fiber Gradient */}
-              <linearGradient id="fiberGradEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#059669" stopOpacity="0.2" />
-                <stop offset="50%" stopColor="#34d399" stopOpacity="1" />
-                <stop offset="100%" stopColor="#a7f3d0" stopOpacity="1" />
-              </linearGradient>
-
-              {/* Blue / Violet Gradient */}
-              <linearGradient id="fiberGradBlue" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#0284c7" stopOpacity="0.2" />
-                <stop offset="50%" stopColor="#60a5fa" stopOpacity="1" />
-                <stop offset="100%" stopColor="#bae6fd" stopOpacity="1" />
-              </linearGradient>
-
-              {/* Node Radial Glow */}
-              <radialGradient id="nodeGlowCyan" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#38bdf8" stopOpacity="1" />
-                <stop offset="60%" stopColor="#0284c7" stopOpacity="0.4" />
-                <stop offset="100%" stopColor="#0284c7" stopOpacity="0" />
-              </radialGradient>
-
-              <radialGradient id="nodeGlowEmerald" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#34d399" stopOpacity="1" />
-                <stop offset="60%" stopColor="#059669" stopOpacity="0.4" />
-                <stop offset="100%" stopColor="#059669" stopOpacity="0" />
-              </radialGradient>
             </defs>
 
-            {/* ── Network Constellation Connecting Mesh Lines ── */}
-            <g className="network-mesh-lines">
-              <line x1="260" y1="200" x2="470" y2="290" className="mesh-line" />
-              <line x1="470" y1="290" x2="620" y2="460" className="mesh-line" />
-              <line x1="620" y1="460" x2="410" y2="610" className="mesh-line" />
-              <line x1="410" y1="610" x2="760" y2="770" className="mesh-line" />
-              <line x1="190" y1="450" x2="410" y2="610" className="mesh-line" />
-              <line x1="190" y1="450" x2="260" y2="200" className="mesh-line" />
-            </g>
+            {/* Base subtle dashed connectors radiating from background globe center (480, 392) */}
+            <path d="M 480,392 Q 490,210 530,90" className="globe-connector-base" />
+            <path d="M 480,392 Q 610,240 695,140" className="globe-connector-base" />
+            <path d="M 480,392 Q 290,340 110,368" className="globe-connector-base" />
+            <path d="M 480,392 Q 615,390 715,396" className="globe-connector-base" />
+            <path d="M 480,392 Q 320,560 165,675" className="globe-connector-base" />
+            <path d="M 480,392 Q 600,565 685,685" className="globe-connector-base" />
 
-            {/* ── Base Fiber Optic Strands (Subtle Glow Guides) ── */}
-            <g className="fiber-base-strands">
-              {/* Strand 1 */}
-              <path
-                d="M -50,180 C 180,90 320,310 560,250 C 780,190 860,420 1050,380"
-                className="fiber-strand fiber-strand-cyan"
-              />
-              {/* Strand 2 */}
-              <path
-                d="M -50,420 C 160,480 340,160 590,220 C 810,270 860,650 1050,710"
-                className="fiber-strand fiber-strand-emerald"
-              />
-              {/* Strand 3 */}
-              <path
-                d="M 140,-50 C 190,240 450,340 410,610 C 370,810 650,890 820,1050"
-                className="fiber-strand fiber-strand-blue"
-              />
-              {/* Strand 4 */}
-              <path
-                d="M -50,760 C 220,710 390,920 660,810 C 850,730 920,880 1050,850"
-                className="fiber-strand fiber-strand-emerald"
-              />
-              {/* Strand 5 */}
-              <path
-                d="M -50,290 C 280,240 460,540 760,470 C 920,430 970,590 1050,570"
-                className="fiber-strand fiber-strand-cyan"
-              />
-            </g>
-
-            {/* ── Active Optical Laser Light Pulses (Flowing along Fibers) ── */}
-            <g className="fiber-active-pulses">
-              {/* Pulse 1: High speed Cyan Beam */}
-              <path
-                d="M -50,180 C 180,90 320,310 560,250 C 780,190 860,420 1050,380"
-                className="fiber-pulse fiber-pulse-1"
-                stroke="url(#fiberGradCyan)"
-              />
-              {/* Pulse 2: Radiant Emerald Data Beam */}
-              <path
-                d="M -50,420 C 160,480 340,160 590,220 C 810,270 860,650 1050,710"
-                className="fiber-pulse fiber-pulse-2"
-                stroke="url(#fiberGradEmerald)"
-              />
-              {/* Pulse 3: Vertical-diagonal Blue Wave */}
-              <path
-                d="M 140,-50 C 190,240 450,340 410,610 C 370,810 650,890 820,1050"
-                className="fiber-pulse fiber-pulse-3"
-                stroke="url(#fiberGradBlue)"
-              />
-              {/* Pulse 4: Lower Loop Emerald Surge */}
-              <path
-                d="M -50,760 C 220,710 390,920 660,810 C 850,730 920,880 1050,850"
-                className="fiber-pulse fiber-pulse-4"
-                stroke="url(#fiberGradEmerald)"
-              />
-              {/* Pulse 5: Mid-line Ultra-fast Photon */}
-              <path
-                d="M -50,290 C 280,240 460,540 760,470 C 920,430 970,590 1050,570"
-                className="fiber-pulse fiber-pulse-5"
-                stroke="url(#fiberGradCyan)"
-              />
-            </g>
-
-            {/* ── Pulsing Network Hub Nodes (ODN / Distribution Hubs) ── */}
-            <g className="network-nodes">
-              {/* Node 1 */}
-              <g className="network-node" transform="translate(260, 200)">
-                <circle className="node-ring node-ring-cyan" r="16" />
-                <circle className="node-halo" r="8" fill="url(#nodeGlowCyan)" />
-                <circle className="node-core node-core-cyan" r="3.5" />
-              </g>
-
-              {/* Node 2 */}
-              <g className="network-node" transform="translate(470, 290)">
-                <circle className="node-ring node-ring-emerald" r="18" style={{ animationDelay: '1.2s' }} />
-                <circle className="node-halo" r="9" fill="url(#nodeGlowEmerald)" />
-                <circle className="node-core node-core-emerald" r="4" />
-              </g>
-
-              {/* Node 3 */}
-              <g className="network-node" transform="translate(620, 460)">
-                <circle className="node-ring node-ring-cyan" r="15" style={{ animationDelay: '0.6s' }} />
-                <circle className="node-halo" r="8" fill="url(#nodeGlowCyan)" />
-                <circle className="node-core node-core-cyan" r="3.5" />
-              </g>
-
-              {/* Node 4 */}
-              <g className="network-node" transform="translate(410, 610)">
-                <circle className="node-ring node-ring-emerald" r="20" style={{ animationDelay: '2.1s' }} />
-                <circle className="node-halo" r="10" fill="url(#nodeGlowEmerald)" />
-                <circle className="node-core node-core-emerald" r="4" />
-              </g>
-
-              {/* Node 5 */}
-              <g className="network-node" transform="translate(760, 770)">
-                <circle className="node-ring node-ring-cyan" r="16" style={{ animationDelay: '1.8s' }} />
-                <circle className="node-halo" r="8" fill="url(#nodeGlowCyan)" />
-                <circle className="node-core node-core-cyan" r="3.5" />
-              </g>
-
-              {/* Node 6 */}
-              <g className="network-node" transform="translate(190, 450)">
-                <circle className="node-ring node-ring-emerald" r="17" style={{ animationDelay: '2.7s' }} />
-                <circle className="node-halo" r="8" fill="url(#nodeGlowEmerald)" />
-                <circle className="node-core node-core-emerald" r="3.5" />
-              </g>
-            </g>
+            {/* Animated optical data pulses flowing from center hub */}
+            <path d="M 480,392 Q 490,210 530,90" className="globe-beam-pulse globe-beam-1" stroke="url(#globeBeamGrad)" />
+            <path d="M 480,392 Q 610,240 695,140" className="globe-beam-pulse globe-beam-2" stroke="url(#globeBeamGrad)" />
+            <path d="M 480,392 Q 290,340 110,368" className="globe-beam-pulse globe-beam-3" stroke="url(#globeBeamGrad)" />
+            <path d="M 480,392 Q 615,390 715,396" className="globe-beam-pulse globe-beam-4" stroke="url(#globeBeamGrad)" />
+            <path d="M 480,392 Q 320,560 165,675" className="globe-beam-pulse globe-beam-5" stroke="url(#globeBeamGrad)" />
+            <path d="M 480,392 Q 600,565 685,685" className="globe-beam-pulse globe-beam-6" stroke="url(#globeBeamGrad)" />
           </svg>
+
+          {/* Center Luminous Digital Globe */}
+          <div className="globe-core-wrap">
+            <div className="globe-aura" />
+            <div className="globe-orbit-ring globe-orbit-ring-1" />
+            <div className="globe-orbit-ring globe-orbit-ring-2" />
+
+            <svg
+              className="globe-sphere-svg"
+              viewBox="0 0 160 160"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <defs>
+                <radialGradient id="globeSphereFill" cx="38%" cy="32%" r="70%">
+                  <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.42" />
+                  <stop offset="45%" stopColor="#04567a" stopOpacity="0.72" />
+                  <stop offset="100%" stopColor="#021b3a" stopOpacity="0.95" />
+                </radialGradient>
+                <clipPath id="globeClip">
+                  <circle cx="80" cy="80" r="68" />
+                </clipPath>
+              </defs>
+
+              {/* Outer sphere shell */}
+              <circle
+                cx="80"
+                cy="80"
+                r="68"
+                fill="url(#globeSphereFill)"
+                stroke="rgba(56, 189, 248, 0.45)"
+                strokeWidth="1.25"
+              />
+
+              {/* Latitude & rotating meridian wireframe clipped to sphere */}
+              <g clipPath="url(#globeClip)">
+                <ellipse cx="80" cy="80" rx="68" ry="18" stroke="rgba(148, 224, 255, 0.28)" strokeWidth="1" />
+                <ellipse cx="80" cy="54" rx="58" ry="13" stroke="rgba(148, 224, 255, 0.2)" strokeWidth="0.9" />
+                <ellipse cx="80" cy="106" rx="58" ry="13" stroke="rgba(74, 222, 128, 0.22)" strokeWidth="0.9" />
+
+                <g className="globe-meridian-spin">
+                  <ellipse cx="80" cy="80" rx="46" ry="68" stroke="rgba(56, 189, 248, 0.28)" strokeWidth="1" />
+                  <ellipse cx="80" cy="80" rx="22" ry="68" stroke="rgba(74, 222, 128, 0.28)" strokeWidth="1" />
+                  <line x1="80" y1="12" x2="80" y2="148" stroke="rgba(186, 230, 253, 0.22)" strokeWidth="0.9" />
+                  {/* Glowing constellation nodes on globe surface */}
+                  <circle cx="52" cy="56" r="2.2" fill="#38bdf8" />
+                  <circle cx="110" cy="60" r="2.4" fill="#4ade80" />
+                  <circle cx="62" cy="104" r="2" fill="#4ade80" />
+                  <circle cx="104" cy="108" r="2.2" fill="#38bdf8" />
+                  <circle cx="42" cy="82" r="1.8" fill="#bae6fd" />
+                  <circle cx="118" cy="84" r="1.8" fill="#86efac" />
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          {/* 6 Floating Glass Service Cards */}
+          {globeNodes.map((node) => {
+            const NodeIcon = node.Icon;
+            return (
+              <div key={node.id} className={`globe-float-card node-${node.id} tone-${node.tone}`}>
+                <span className="globe-card-icon">
+                  <NodeIcon size={14} />
+                </span>
+                <span className="globe-card-label">{node.label}</span>
+              </div>
+            );
+          })}
         </div>
 
-        <div className="landing-hero-content">
+        <motion.div
+          className="landing-hero-content"
+          variants={heroContainerVariants}
+          initial="hidden"
+          animate="visible"
+        >
           {/* Brand Logo Badge */}
-          <div className="landing-brand-badge">
+          <motion.div className="landing-brand-badge" variants={heroItemVariants}>
             <img src={sltLogo} alt="SLTMobitel - The Connection" className="landing-brand-logo" />
-          </div>
+          </motion.div>
 
           {/* 100% Online Live Pill */}
-          <div className="landing-live-pill">
+          <motion.div className="landing-live-pill" variants={heroItemVariants}>
             <span className="landing-live-dot" aria-hidden="true" />
             <span>{t('landing.livePill', 'New connections · 100% online')}</span>
-          </div>
+          </motion.div>
 
           {/* Main Hero Headline - Alternating Two-Phase Cycle (Guaranteed No-Overlap) */}
-          <h1 className="landing-hero-title landing-cycle-title">
+          <motion.h1 className="landing-hero-title landing-cycle-title" variants={heroItemVariants}>
             <AnimatePresence mode="wait">
               <motion.span
                 key={phraseIndex}
@@ -252,19 +233,15 @@ export default function LandingPage() {
                 {heroPhrases[phraseIndex]}
               </motion.span>
             </AnimatePresence>
-          </h1>
+          </motion.h1>
 
           {/* Subtitle */}
-          <p className="landing-hero-desc">
-            {t('landing.heroSubtitle', 'Apply for a new connection, manage your services and track requests — all in one secure place.')}
-          </p>
+          <motion.p className="landing-hero-desc" variants={heroItemVariants}>
+            {t('landing.heroSubtitle', 'Apply for a new connection, manage your services and track requests - all in one secure place.')}
+          </motion.p>
 
-          {/* 3 KPI Feature Metric Cards */}
-          <div className="landing-kpi-grid">
-            <div className="landing-kpi-card">
-              <span className="landing-kpi-val">{t('landing.kpiTimeVal', '~10 min')}</span>
-              <span className="landing-kpi-label">{t('landing.kpiTimeLabel', 'to apply')}</span>
-            </div>
+          {/* 2 KPI Feature Metric Cards */}
+          <motion.div className="landing-kpi-grid" variants={heroItemVariants}>
             <div className="landing-kpi-card">
               <span className="landing-kpi-val">{t('landing.kpiZeroVal', 'Zero')}</span>
               <span className="landing-kpi-label">{t('landing.kpiZeroLabel', 'paper forms or queues')}</span>
@@ -273,10 +250,10 @@ export default function LandingPage() {
               <span className="landing-kpi-val">{t('landing.kpiAlwaysVal', '24/7')}</span>
               <span className="landing-kpi-label">{t('landing.kpiAlwaysLabel', 'apply & track anytime')}</span>
             </div>
-          </div>
+          </motion.div>
 
           {/* Consolidated 2x2 Trust Features Grid */}
-          <div className="landing-trust-grid">
+          <motion.div className="landing-trust-grid" variants={heroItemVariants}>
             <div className="landing-trust-item">
               <FiCheckCircle size={17} className="landing-trust-check" aria-hidden="true" />
               <span>{t('landing.trust1', 'No password needed')}</span>
@@ -293,13 +270,13 @@ export default function LandingPage() {
               <FiCheckCircle size={17} className="landing-trust-check" aria-hidden="true" />
               <span>{t('landing.trust4', 'SLT secure payment gateway')}</span>
             </div>
-          </div>
+          </motion.div>
 
           {/* Copyright Footer */}
           <footer className="landing-hero-footer">
             {t('landing.heroFooter', '© 2026 SLT-Mobitel · The National ICT Solutions Provider')}
           </footer>
-        </div>
+        </motion.div>
       </section>
 
       {/* ── RIGHT INTERACTIVE ACTION HUB ───────────────────────── */}
@@ -340,7 +317,12 @@ export default function LandingPage() {
           </select>
         </div>
 
-        <div className="landing-action-card">
+        <motion.div
+          className="landing-action-card"
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+        >
           <span className="landing-card-category">{t('landing.cardCategory', 'New Connection')}</span>
           <h2 className="landing-card-title">{t('landing.cardTitle', "Let's get you connected")}</h2>
           <p className="landing-card-subtitle">
@@ -348,11 +330,13 @@ export default function LandingPage() {
           </p>
 
           {/* Primary CTA Button */}
-          <button
+          <motion.button
             type="button"
             className="landing-start-btn"
             onClick={handleStartApplication}
             id="btn-start-application"
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.99 }}
           >
             <div className="start-btn-icon" aria-hidden="true">
               <FiZap size={22} />
@@ -361,12 +345,11 @@ export default function LandingPage() {
               <span className="start-btn-title">
                 {isUserAuthenticated ? t('landing.continueApp', 'Continue application') : t('landing.startApp', 'Start new application')}
               </span>
-
             </div>
             <div className="start-btn-arrow" aria-hidden="true">
               <FiArrowRight size={18} />
             </div>
-          </button>
+          </motion.button>
 
           {/* Clear Continuity Notice with High Contrast */}
           <p className="landing-continuity-notice">
@@ -434,7 +417,7 @@ export default function LandingPage() {
               <span>{t('landing.protectedConnection', 'Protected connection')}</span>
             </div>
           </div>
-        </div>
+        </motion.div>
       </main>
     </div>
   );

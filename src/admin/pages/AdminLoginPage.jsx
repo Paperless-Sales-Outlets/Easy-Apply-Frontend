@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   FiAlertCircle,
@@ -43,6 +43,12 @@ export default function AdminLoginPage({ onLogin }) {
   const [error, setError]               = useState('');
   const [loading, setLoading]           = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  // Preload Admin dashboard chunk in background while user views login or enters PIN.
+  // Note: All React hooks must be declared before any conditional return statements.
+  useEffect(() => {
+    import('../index.jsx').catch(() => {});
+  }, []);
 
   // If already authenticated, redirect to admin dashboard
   if (admin && accessToken) {
@@ -91,7 +97,7 @@ export default function AdminLoginPage({ onLogin }) {
             </h2>
             <p className="admin-login-aside-text">
               Review incoming applications, verify KYC, schedule appointments and
-              coordinate field technicians — all backed by real-time reporting.
+              coordinate field technicians â€” all backed by real-time reporting.
             </p>
 
             <ul className="admin-login-highlights">
@@ -110,7 +116,7 @@ export default function AdminLoginPage({ onLogin }) {
           </div>
 
           <p className="admin-login-aside-foot">
-            SLTMobitel EasyApply · Authorised personnel only
+            SLTMobitel EasyApply Â· Authorised personnel only
           </p>
         </section>
 
@@ -180,7 +186,7 @@ export default function AdminLoginPage({ onLogin }) {
                     name="password"
                     type={showPassword ? 'text' : 'password'}
                     className="admin-login-input has-toggle"
-                    placeholder="••••••••"
+                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     required
@@ -208,7 +214,7 @@ export default function AdminLoginPage({ onLogin }) {
                 {loading ? (
                   <>
                     <span className="admin-login-spinner" aria-hidden="true" />
-                    Signing in…
+                    Signing inâ€¦
                   </>
                 ) : (
                   <>

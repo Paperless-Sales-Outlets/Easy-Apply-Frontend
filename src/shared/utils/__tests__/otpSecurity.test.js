@@ -1,12 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
+  OTP_STORAGE_PREFIX,
+  OTP_EXPIRED_MESSAGE_TTL_MS,
   formatTimer,
   normalizeOtpTarget,
   saveOtpTimers,
   getOtpTimers,
   clearOtpTimers,
+  clearExpiredOtpTimers,
+  cleanupExpiredOtpStorage,
+  remainingSecondsUntil,
 } from '../otpSecurity.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const FRONTEND_SRC = path.resolve(__dirname, '../../..');
 
 // Setup minimal localStorage mock for Node test environment
 class MockLocalStorage {
@@ -231,5 +243,197 @@ test('Email OTP Security: saveOtpTimers, getOtpTimers and clearOtpTimers with em
     const timers = getOtpTimers(email);
     assert.equal(timers.isLocked, false);
     assert.equal(timers.expiresIn, 0);
+  });
+
+  await t.test('clearExpiredOtpTimers removes stale OTP cache without dropping an active lockout', () => {
+    const phone = '0771122334';
+    const pastExpiresAt = new Date(Date.now() - 30 * 1000).toISOString();
+    const futureLockout = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+    // Case 1: Expired OTP with no lockout -> storage key removed completely
+    saveOtpTimers(phone, { expiresAt: pastExpiresAt, resendAvailableAt: pastExpiresAt });
+    clearExpiredOtpTimers(phone);
+    assert.equal(globalThis.localStorage.getItem(`${OTP_STORAGE_PREFIX}771122334`), null);
+    assert.equal(getOtpTimers(phone).isExpired, false);
+    assert.equal(getOtpTimers(phone).canResend, true);
+
+    // Case 2: Expired OTP + active lockout -> expired OTP cleared, lockout preserved
+    saveOtpTimers(phone, {
+      expiresAt: pastExpiresAt,
+      resendAvailableAt: pastExpiresAt,
+      lockedUntil: futureLockout,
+    });
+    clearExpiredOtpTimers(phone);
+    const afterTimers = getOtpTimers(phone);
+    assert.equal(afterTimers.isLocked, true);
+    assert.equal(afterTimers.expiresAt, null);
+    assert.equal(afterTimers.isExpired, false);
+    clearOtpTimers(phone);
+  });
+
+  await t.test('remainingSecondsUntil calculates accurate remaining seconds from deadline', () => {
+    const now = Date.now();
+    assert.equal(remainingSecondsUntil(now + 125000, now), 125);
+    assert.equal(remainingSecondsUntil(now + 1, now), 1);
+    assert.equal(remainingSecondsUntil(now, now), 0);
+    assert.equal(remainingSecondsUntil(now - 5000, now), 0);
+    assert.equal(remainingSecondsUntil(0, now), 0);
+  });
+
+  await t.test('LoginPage enforces 1-hour background expired-message cleanup for both mobile and email without a 1-hour UI countdown', () => {
+    const loginSrc = fs.readFileSync(
+      path.join(FRONTEND_SRC, 'customer/pages/LoginPage.jsx'),
+      'utf8'
+    );
+    assert.match(loginSrc, /clearExpiredOtpTimers/);
+    assert.match(loginSrc, /cleanupExpiredOtpStorage/);
+    assert.match(loginSrc, /OTP_EXPIRED_MESSAGE_TTL_MS/);
+    assert.match(loginSrc, /remainingSecondsUntil/);
+    assert.match(loginSrc, /visibilitychange/);
+    assert.match(loginSrc, /phoneExpiredMessageDeadlineRef/);
+    assert.match(loginSrc, /emailExpiredMessageDeadlineRef/);
+    assert.match(loginSrc, /clearExpiredPhoneMessage/);
+    assert.match(loginSrc, /clearExpiredEmailMessage/);
+    assert.match(loginSrc, /setPhoneError\(\(prev\) => \(prev === msgToClear \? '' : prev\)\)/);
+    assert.match(loginSrc, /setEmailError\(\(prev\) => \(prev === msgToClear \? '' : prev\)\)/);
+    assert.match(loginSrc, /Your OTP has expired\. Please request a new OTP\./);
+    assert.match(loginSrc, /login\.otpExpiredTag/);
+  });
+
+  await t.test('LandingPage no longer displays "~10 min" or "to apply" KPI card', () => {
+    const landingSrc = fs.readFileSync(
+      path.join(FRONTEND_SRC, 'customer/pages/LandingPage.jsx'),
+      'utf8'
+    );
+    assert.doesNotMatch(landingSrc, /~10 min/);
+    assert.doesNotMatch(landingSrc, /kpiTimeVal/);
+    assert.doesNotMatch(landingSrc, /kpiTimeLabel/);
+  });
+
+  await t.test('1-hour expired OTP cleanup clears mobile and email states automatically without extending on refresh', () => {
+    assert.equal(OTP_EXPIRED_MESSAGE_TTL_MS, 60 * 60 * 1000, 'Post-expiry message TTL is exactly 1 hour');
+
+    const phone = '0779988776';
+    const emailAddr = 'Expire.Check@SLT.LK';
+    const t0 = Date.now();
+    const phoneExpiresAt = new Date(t0 + 5 * 60 * 1000).toISOString();
+    const emailExpiresAt = new Date(t0 + 5 * 60 * 1000 + 30 * 60 * 1000).toISOString(); // 30m later
+
+    saveOtpTimers(phone, { expiresAt: phoneExpiresAt, resendAvailableAt: phoneExpiresAt });
+    saveOtpTimers(emailAddr, { expiresAt: emailExpiresAt, resendAvailableAt: emailExpiresAt });
+
+    // 10 minutes after phone OTP expired (still within 1 hour): expired message window active
+    const duringHourPhone = getOtpTimers(phone, t0 + 15 * 60 * 1000);
+    assert.equal(duringHourPhone.isExpired, true);
+    assert.equal(duringHourPhone.expiresIn, 0);
+    assert.equal(
+      duringHourPhone.expiredMessageClearAt,
+      new Date(phoneExpiresAt).getTime() + OTP_EXPIRED_MESSAGE_TTL_MS
+    );
+
+    // Simulating a page reload 30 minutes later: clearAt deadline must stay anchored to original expiry
+    const reloadedPhone = getOtpTimers(phone, t0 + 45 * 60 * 1000);
+    assert.equal(reloadedPhone.isExpired, true);
+    assert.equal(
+      reloadedPhone.expiredMessageClearAt,
+      new Date(phoneExpiresAt).getTime() + OTP_EXPIRED_MESSAGE_TTL_MS
+    );
+
+    // Exactly 1 hour after phone OTP expiration (t0 + 65m): phone state clears automatically,
+    // while email OTP (expiring later) remains untouched in its own key!
+    const exactOneHourMs = t0 + 65 * 60 * 1000;
+    cleanupExpiredOtpStorage(exactOneHourMs);
+    assert.equal(globalThis.localStorage.getItem(`${OTP_STORAGE_PREFIX}779988776`), null);
+
+    const afterOneHourPhone = getOtpTimers(phone, exactOneHourMs);
+    assert.equal(afterOneHourPhone.isExpired, false);
+    assert.equal(afterOneHourPhone.expiredMessageClearAt, null);
+    assert.equal(afterOneHourPhone.canResend, true);
+
+    const emailStillWithinHour = getOtpTimers(emailAddr, exactOneHourMs);
+    assert.equal(emailStillWithinHour.isExpired, true, 'Email expired message remains independent from mobile');
+
+    // Exactly 1 hour after email OTP expiration: email state also clears automatically
+    const afterEmailHourMs = new Date(emailExpiresAt).getTime() + OTP_EXPIRED_MESSAGE_TTL_MS;
+    cleanupExpiredOtpStorage(afterEmailHourMs);
+    assert.equal(globalThis.localStorage.getItem(`${OTP_STORAGE_PREFIX}expire.check@slt.lk`), null);
+    assert.equal(getOtpTimers(emailAddr, afterEmailHourMs).isExpired, false);
+  });
+
+  await t.test('2-day-old legacy expired OTP entries (without expiredMessageExpiresAt) are purged automatically on startup and before fresh OTPs', () => {
+    const phone = '0771239876';
+    const emailAddr = 'legacy.user@slt.lk';
+    const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+
+    // Simulate legacy localStorage entries written before expiredMessageExpiresAt existed
+    globalThis.localStorage.setItem(
+      `${OTP_STORAGE_PREFIX}771239876`,
+      JSON.stringify({ expiresAt: twoDaysAgo, resendAvailableAt: twoDaysAgo, updatedAt: Date.now() })
+    );
+    globalThis.localStorage.setItem(
+      `${OTP_STORAGE_PREFIX}legacy.user@slt.lk`,
+      JSON.stringify({ expiresAt: twoDaysAgo, resendAvailableAt: twoDaysAgo, updatedAt: Date.now() })
+    );
+
+    cleanupExpiredOtpStorage();
+    assert.equal(globalThis.localStorage.getItem(`${OTP_STORAGE_PREFIX}771239876`), null);
+    assert.equal(globalThis.localStorage.getItem(`${OTP_STORAGE_PREFIX}legacy.user@slt.lk`), null);
+    assert.equal(getOtpTimers(phone).isExpired, false);
+    assert.equal(getOtpTimers(emailAddr).isExpired, false);
+
+    // Fresh OTP after 2 days works cleanly with a full 5-minute validity window
+    const freshExpiry = new Date(Date.now() + 300 * 1000).toISOString();
+    saveOtpTimers(phone, { expiresAt: freshExpiry, resendAvailableAt: freshExpiry, lockedUntil: null });
+    const freshTimers = getOtpTimers(phone);
+    assert.equal(freshTimers.isExpired, false);
+    assert.ok(freshTimers.expiresIn >= 298 && freshTimers.expiresIn <= 300);
+    clearOtpTimers(phone);
+  });
+
+  await t.test('PaymentStep clears stale expired OTP state, avoids auto-opening expired OTP phase, and auto-clears after 1 hour', () => {
+    const paymentSrc = fs.readFileSync(
+      path.join(FRONTEND_SRC, 'customer/pages/PaymentStep/index.jsx'),
+      'utf8'
+    );
+    assert.match(paymentSrc, /clearExpiredOtpTimers/);
+    assert.match(paymentSrc, /cleanupExpiredOtpStorage/);
+    assert.match(paymentSrc, /OTP_EXPIRED_MESSAGE_TTL_MS/);
+    assert.match(paymentSrc, /clearExpiredOtpMessage/);
+    assert.match(paymentSrc, /remainingSecondsUntil/);
+    assert.match(paymentSrc, /visibilitychange/);
+    assert.match(paymentSrc, /otpDeadlineRef/);
+    assert.match(paymentSrc, /expiredMessageDeadlineRef/);
+    assert.match(paymentSrc, /otpSeqRef/);
+    assert.match(paymentSrc, /if \(isLoading \|\| isLockedOut \|\| isOtpExpired\) return;/);
+    assert.match(paymentSrc, /login\.otpExpiredTag/);
+    assert.match(paymentSrc, /btn-resend-payment-otp/);
+    // Must not auto-open expired OTP phase from stale localStorage timers
+    assert.doesNotMatch(
+      paymentSrc,
+      /else if \(timers\.isExpired\)\s*\{[^}]*?(setIsOtpExpired\(true\)|setPhase\('otp'\))[^}]*?\}/
+    );
+  });
+
+  await t.test('SignUpPage clears stale expired OTP state, removes stuck resend cooldown, and auto-clears expired state after 1 hour', () => {
+    const signUpSrc = fs.readFileSync(
+      path.join(FRONTEND_SRC, 'customer/pages/SignUpPage.jsx'),
+      'utf8'
+    );
+    assert.match(signUpSrc, /clearExpiredOtpTimers/);
+    assert.match(signUpSrc, /cleanupExpiredOtpStorage/);
+    assert.match(signUpSrc, /OTP_EXPIRED_MESSAGE_TTL_MS/);
+    assert.match(signUpSrc, /clearExpiredOtpMessage/);
+    assert.match(signUpSrc, /remainingSecondsUntil/);
+    assert.match(signUpSrc, /visibilitychange/);
+    assert.match(signUpSrc, /otpDeadlineRef/);
+    assert.match(signUpSrc, /expiredMessageDeadlineRef/);
+    assert.match(signUpSrc, /otpSeqRef/);
+    assert.match(signUpSrc, /Your OTP has expired\. Please request a new OTP\./);
+    assert.match(signUpSrc, />OTP expired</);
+    assert.match(signUpSrc, /btn-resend-signup-otp/);
+    // Must not set isOtpExpired(true) from stale localStorage timers or reintroduce stuck resendIn cooldown
+    assert.doesNotMatch(signUpSrc, /else if \(timers\.isExpired\)\s*\{[^}]*?setIsOtpExpired\(true\)[^}]*?\}/);
+    assert.doesNotMatch(signUpSrc, /const RESEND_SECONDS\s*=/);
+    assert.doesNotMatch(signUpSrc, /if \(resendIn > 0/);
   });
 });

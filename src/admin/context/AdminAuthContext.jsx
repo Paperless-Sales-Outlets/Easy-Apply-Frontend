@@ -12,7 +12,7 @@ import api, {
 
 const AdminAuthContext = createContext(null);
 
-// Any account that isn't a Customer may sign into the Admin Portal — Admin,
+// Any account that isn't a Customer may sign into the Admin Portal â€” Admin,
 // legacy Staff, and any custom staff role an Admin has defined and assigned
 // from User Management.
 const isPortalRole = (role) => !!role && role !== 'Customer';
@@ -178,7 +178,7 @@ export function AdminAuthProvider({ children }) {
         }
 
         const validSession = {
-          id: user.id,
+          id: user.id || user._id,
           name: user.name,
           email: user.email,
           role: user.role,
@@ -258,7 +258,7 @@ export function AdminAuthProvider({ children }) {
       }
 
       const session = {
-        id: user.id,
+        id: user.id || user._id,
         name: user.name,
         email: user.email,
         role: user.role,
