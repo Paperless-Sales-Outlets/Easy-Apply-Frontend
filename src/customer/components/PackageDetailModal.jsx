@@ -119,8 +119,12 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
   if (!isOpen) return null;
 
   const currentTables = detailsData?.tables || [];
-  const mainTable = currentTables[0]; // e.g. Channel Lineup
-  const totalChannelsCount = detailsData?.features?.['No of Channels'] || detailsData?.features?.['Channels'] || 77;
+  // Hub tables also include e.g. "Technical Specifications"; only a channel table feeds the lineup tab.
+  const mainTable = currentTables.find((tbl) => /channel/i.test(tbl?.name || ''));
+  // Only PEO TV offerings come with a channel table; everything else opens on specs.
+  const hasLineup = Boolean(mainTable?.rows?.length);
+  const tab = hasLineup ? activeTab : 'specs';
+  const totalChannelsCount = detailsData?.features?.['No of Channels'] || detailsData?.features?.['Channels'] || mainTable?.rows?.length || 0;
 
   // Filter channels by genre & search query
   const filteredChannels = (mainTable?.rows || []).map((row) => {
@@ -219,7 +223,7 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
                   letterSpacing: '0.05em',
                 }}
               >
-                {detailsData?.category || product?.category || 'PEO TV'}
+                {product?.category || detailsData?.category || 'PEO TV'}
               </span>
               <span
                 style={{
@@ -285,14 +289,16 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
                   {detailsData?.productName || product?.name || 'Peo Silver'}
                 </h2>
                 <div style={{ fontSize: '0.82rem', color: '#c3ccd9', fontWeight: 500, marginTop: '0.2rem' }}>
-                  {t('packageModal.completeEntertainment', { count: totalChannelsCount, defaultValue: `Complete Home Entertainment with ${totalChannelsCount} TV Channels` })}
+                  {hasLineup
+                    ? t('packageModal.completeEntertainment', { count: totalChannelsCount, defaultValue: `Complete Home Entertainment with ${totalChannelsCount} TV Channels` })
+                    : (detailsData?.description || (detailsData?.categoryPath || []).slice(1, -1).join(' › '))}
                 </div>
               </div>
             </div>
 
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#ffffff', lineHeight: 1 }}>
-                Rs. {(detailsData?.monthlyPrice || product?.monthlyPrice || 1125).toLocaleString()}
+                Rs. {(detailsData?.monthlyPrice || product?.monthlyPrice || 0).toLocaleString()}
                 <span style={{ fontSize: '0.85rem', color: '#c3ccd9', fontWeight: 600 }}>{t('catalog.card.perMo', '/mo')}</span>
               </div>
               <div style={{ fontSize: '0.75rem', color: '#94a1b5', marginTop: '0.3rem', fontWeight: 500 }}>
@@ -311,17 +317,17 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
             padding: '0 1.5rem',
           }}
         >
-          <button
+          {hasLineup && <button
             type="button"
             onClick={() => setActiveTab('lineup')}
             style={{
               padding: '0.75rem 1.25rem',
               background: 'none',
               border: 'none',
-              borderBottom: activeTab === 'lineup' ? '2.5px solid #0056a2' : '2.5px solid transparent',
+              borderBottom: tab === 'lineup' ? '2.5px solid #0056a2' : '2.5px solid transparent',
               marginBottom: '-1px',
-              color: activeTab === 'lineup' ? '#0056a2' : '#52627a',
-              fontWeight: activeTab === 'lineup' ? 800 : 600,
+              color: tab === 'lineup' ? '#0056a2' : '#52627a',
+              fontWeight: tab === 'lineup' ? 800 : 600,
               fontSize: '0.86rem',
               cursor: 'pointer',
               display: 'flex',
@@ -331,7 +337,7 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
           >
             <Tv size={15} />
             <span>{t('packageModal.channelLineupTab', { count: totalChannelsCount, defaultValue: `Channel Lineup (${totalChannelsCount} Channels)` })}</span>
-          </button>
+          </button>}
 
           <button
             type="button"
@@ -340,10 +346,10 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
               padding: '0.75rem 1.25rem',
               background: 'none',
               border: 'none',
-              borderBottom: activeTab === 'specs' ? '2.5px solid #0056a2' : '2.5px solid transparent',
+              borderBottom: tab === 'specs' ? '2.5px solid #0056a2' : '2.5px solid transparent',
               marginBottom: '-1px',
-              color: activeTab === 'specs' ? '#0056a2' : '#52627a',
-              fontWeight: activeTab === 'specs' ? 800 : 600,
+              color: tab === 'specs' ? '#0056a2' : '#52627a',
+              fontWeight: tab === 'specs' ? 800 : 600,
               fontSize: '0.86rem',
               cursor: 'pointer',
               display: 'flex',
@@ -397,7 +403,7 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
               )}
 
               {/* TAB 1: Channel Lineup with Search & Real Logos */}
-              {activeTab === 'lineup' && (
+              {tab === 'lineup' && (
                 <div>
                   {/* Search Bar + Genre Pills */}
                   <div
@@ -554,7 +560,7 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
               )}
 
               {/* TAB 2: Specifications & Terms */}
-              {activeTab === 'specs' && (
+              {tab === 'specs' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                   {/* Contract Terms Grid */}
                   <div>
@@ -605,10 +611,6 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.82rem', color: '#26344b', fontWeight: 600 }}>
                         <ShieldCheck size={16} style={{ color: '#0056a2', flexShrink: 0 }} />
-                        <span>{t('packageModal.benefit2', 'Dedicated SLT optical line connection with standard setup included.')}</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.82rem', color: '#26344b', fontWeight: 600 }}>
-                        <ShieldCheck size={16} style={{ color: '#0056a2', flexShrink: 0 }} />
                         <span>{t('packageModal.benefit3', '24/7 technical customer support via 1212 / 1717 helplines.')}</span>
                       </div>
                     </div>
@@ -651,7 +653,8 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
             <button
               type="button"
               onClick={() => {
-                onSelectPackage(detailsData || product);
+                // Same object the card's own "Add to cart" sends, so cart price/fee match the card.
+                onSelectPackage(product || detailsData);
                 onClose();
               }}
               style={{
