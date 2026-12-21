@@ -4,11 +4,8 @@ import {
   FiAlertCircle,
   FiArrowRight,
   FiBarChart2,
-  FiCheckCircle,
-  FiCpu,
   FiEye,
   FiEyeOff,
-  FiKey,
   FiLock,
   FiMail,
   FiShield,
@@ -39,14 +36,12 @@ const HIGHLIGHTS = [
 
 /** Staff sign-in page for the admin portal. */
 export default function AdminLoginPage({ onLogin }) {
-  const { login: contextLogin, loginWithPasskey, admin, accessToken } = useAdminAuth();
+  const { login: contextLogin, admin, accessToken } = useAdminAuth();
   const navigate = useNavigate();
   const [email, setEmail]               = useState('');
   const [password, setPassword]         = useState('');
   const [error, setError]               = useState('');
-  const [success, setSuccess]           = useState('');
   const [loading, setLoading]           = useState(false);
-  const [passkeyLoading, setPasskeyLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   // Preload Admin dashboard chunk in background while user views login or enters PIN.
@@ -60,11 +55,10 @@ export default function AdminLoginPage({ onLogin }) {
     return <Navigate to="/admin" replace />;
   }
 
-  // 1. Password sign-in handler (existing functionality preserved)
+  // Password sign-in handler
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setSuccess('');
     setLoading(true);
     const loginFn = onLogin || contextLogin;
     const result = await loginFn(email, password);
@@ -74,28 +68,6 @@ export default function AdminLoginPage({ onLogin }) {
       navigate('/admin', { replace: true });
     }
     setLoading(false);
-  };
-
-  // 2. Passkey sign-in handler (optimized for immediate dashboard redirect)
-  const handlePasskeyLogin = async () => {
-    if (passkeyLoading || loading) return; // Prevent duplicate requests
-    setError('');
-    setSuccess('');
-    setPasskeyLoading(true);
-
-    try {
-      const result = await loginWithPasskey(email);
-      if (!result || !result.ok) {
-        setError(result?.message || 'Passkey authentication failed. Please try again or use your password.');
-      } else {
-        // Redirect immediately to dashboard without artificial delay
-        navigate('/admin', { replace: true });
-      }
-    } catch (err) {
-      setError(err.message || 'Passkey authentication failed. You can sign in using your password below.');
-    } finally {
-      setPasskeyLoading(false);
-    }
   };
 
   return (
@@ -125,7 +97,7 @@ export default function AdminLoginPage({ onLogin }) {
             </h2>
             <p className="admin-login-aside-text">
               Review incoming applications, verify KYC, schedule appointments and
-              coordinate field technicians — all backed by real-time reporting.
+              coordinate field technicians â€” all backed by real-time reporting.
             </p>
 
             <ul className="admin-login-highlights">
@@ -144,7 +116,7 @@ export default function AdminLoginPage({ onLogin }) {
           </div>
 
           <p className="admin-login-aside-foot">
-            SLTMobitel EasyApply · Authorised personnel only
+            SLTMobitel EasyApply Â· Authorised personnel only
           </p>
         </section>
 
@@ -166,7 +138,7 @@ export default function AdminLoginPage({ onLogin }) {
 
             <h1 className="admin-login-title">Sign in to continue</h1>
             <p className="admin-login-subtitle">
-              Sign in with your SLTMobitel staff credentials or device passkey.
+              Sign in with your SLTMobitel staff credentials.
             </p>
 
             {error && (
@@ -176,14 +148,7 @@ export default function AdminLoginPage({ onLogin }) {
               </div>
             )}
 
-            {success && (
-              <div className="admin-login-success" role="status">
-                <FiCheckCircle size={16} aria-hidden="true" />
-                <span>{success}</span>
-              </div>
-            )}
-
-            {/* Standard Username and Password Form (Option 1) */}
+            {/* Username and password form */}
             <form onSubmit={handleSubmit} noValidate>
               <div className="admin-login-field">
                 <label className="admin-login-label" htmlFor="admin-email">
@@ -202,7 +167,7 @@ export default function AdminLoginPage({ onLogin }) {
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     required
-                    autoComplete="username webauthn"
+                    autoComplete="username"
                     autoFocus
                   />
                 </div>
@@ -221,7 +186,7 @@ export default function AdminLoginPage({ onLogin }) {
                     name="password"
                     type={showPassword ? 'text' : 'password'}
                     className="admin-login-input has-toggle"
-                    placeholder="••••••••"
+                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     required
@@ -243,13 +208,13 @@ export default function AdminLoginPage({ onLogin }) {
               <button
                 type="submit"
                 className="admin-login-submit"
-                disabled={loading || passkeyLoading}
+                disabled={loading}
                 aria-busy={loading}
               >
                 {loading ? (
                   <>
                     <span className="admin-login-spinner" aria-hidden="true" />
-                    Signing in…
+                    Signing inâ€¦
                   </>
                 ) : (
                   <>
@@ -259,41 +224,6 @@ export default function AdminLoginPage({ onLogin }) {
                 )}
               </button>
             </form>
-
-            {/* Visual separator between the two login options */}
-            <div className="admin-login-divider" role="separator" aria-label="Alternative login options">
-              <span>or</span>
-            </div>
-
-            {/* Passkey Login Option (Option 2) */}
-            <div className="admin-passkey-login-wrapper">
-              <button
-                type="button"
-                className="admin-login-passkey-btn"
-                onClick={handlePasskeyLogin}
-                disabled={loading || passkeyLoading}
-                aria-busy={passkeyLoading}
-              >
-                {passkeyLoading ? (
-                  <>
-                    <span className="admin-login-spinner passkey-spinner" aria-hidden="true" />
-                    <span>Prompting device authenticator…</span>
-                  </>
-                ) : (
-                  <>
-                    <FiKey size={18} aria-hidden="true" className="admin-passkey-icon" />
-                    <span>Use Passkey (Touch ID / Windows Hello / PIN)</span>
-                  </>
-                )}
-              </button>
-
-              {passkeyLoading && (
-                <p className="admin-passkey-status-hint">
-                  <FiCpu size={13} aria-hidden="true" />
-                  Follow your device's prompt to authenticate with Touch ID, Windows Hello, or a security key.
-                </p>
-              )}
-            </div>
 
             <p className="admin-login-note">
               <FiLock size={13} aria-hidden="true" />
