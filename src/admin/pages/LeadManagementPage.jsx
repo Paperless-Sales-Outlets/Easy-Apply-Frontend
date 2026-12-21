@@ -89,6 +89,116 @@ const EMPTY_FILTERS = {
   stage: '',
 };
 
+const DRAFT_PIE_COLORS = [
+  '#0f57a8',
+  '#57b531',
+  '#0a3f7e',
+  '#86c95e',
+  '#2b7de9',
+  '#3e8f1f',
+  '#eab034',
+  '#c4372c',
+];
+
+function DraftPieChart({ data }) {
+  const [selected, setSelected] = useState(null);
+  const total = data.reduce((sum, item) => sum + item.count, 0);
+  if (!total) return null;
+
+  const size = 240;
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = 82;
+  const strokeWidth = 34;
+  const circumference = 2 * Math.PI * radius;
+  const gap = data.length > 1 ? 3 : 0;
+  let cumulative = 0;
+
+  const slices = data.map((item, index) => {
+    const fraction = item.count / total;
+    const start = cumulative;
+    cumulative += fraction;
+    return {
+      ...item,
+      color: DRAFT_PIE_COLORS[index % DRAFT_PIE_COLORS.length],
+      pct: Math.round(fraction * 100),
+      dashLength: Math.max(0, fraction * circumference - gap),
+      dashOffset: -start * circumference,
+    };
+  });
+
+  const active = selected == null ? null : slices[selected];
+  const toggle = (index) => setSelected((current) => (current === index ? null : index));
+
+  return (
+    <div className="lmx-pie">
+      <div className="lmx-pie-figure">
+        <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Drafts by stopped step">
+          <circle cx={cx} cy={cy} r={radius} fill="none" stroke="#eef3f9" strokeWidth={strokeWidth} />
+          <g transform={`rotate(-90 ${cx} ${cy})`}>
+            {slices.map((slice, index) => (
+              <circle
+                key={slice.label}
+                cx={cx}
+                cy={cy}
+                r={radius}
+                fill="none"
+                stroke={slice.color}
+                strokeWidth={selected === index ? strokeWidth + 8 : strokeWidth}
+                strokeDasharray={`${slice.dashLength} ${circumference - slice.dashLength}`}
+                strokeDashoffset={slice.dashOffset}
+                opacity={selected == null || selected === index ? 1 : 0.28}
+                className="lmx-pie-slice"
+                role="button"
+                tabIndex={0}
+                aria-pressed={selected === index}
+                aria-label={`${slice.label}: ${slice.count} draft${slice.count === 1 ? '' : 's'}`}
+                onClick={() => toggle(index)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    toggle(index);
+                  }
+                }}
+              />
+            ))}
+          </g>
+        </svg>
+        <div className="lmx-pie-center">
+          <strong>{active ? active.count : total}</strong>
+          <span>{active ? active.label : 'Total drafts'}</span>
+        </div>
+        {active && (
+          <div className="lmx-pie-popup" role="status">
+            <span className="lmx-pie-popup-swatch" style={{ background: active.color }} />
+            <div>
+              <div className="lmx-pie-popup-count">{active.count} draft{active.count === 1 ? '' : 's'}</div>
+              <div className="lmx-pie-popup-label">{active.label}</div>
+            </div>
+          </div>
+        )}
+      </div>
+      <ul className="lmx-pie-legend">
+        {slices.map((slice, index) => (
+          <li key={slice.label}>
+            <button
+              type="button"
+              className={`lmx-pie-legend-item${selected === index ? ' is-active' : ''}`}
+              onClick={() => toggle(index)}
+              aria-pressed={selected === index}
+            >
+              <span className="lmx-pie-swatch" style={{ background: slice.color }} />
+              <span className="lmx-pie-legend-label">{slice.label}</span>
+              <strong className="lmx-pie-legend-count">{slice.count}</strong>
+              <span className="lmx-pie-legend-pct">{slice.pct}%</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function LeadManagementPage() {
   const notice = useAdminNotice();
 
@@ -297,19 +407,9 @@ export default function LeadManagementPage() {
           <div className="lmx-reasons-body">
             <div className="lm-reasons-head">
               <h2>Where customers stop</h2>
-              <p>The step each unfinished application was last saved at.</p>
+              <p>The step each unfinished application was last saved at. Select a slice or legend entry to see its draft count.</p>
             </div>
-            <div className="lmx-reason-list">
-              {blockingReasons.map((reason) => (
-                <div className="lmx-reason" key={reason.label}>
-                  <span className="lmx-reason-label">{reason.label}</span>
-                  <span className="lmx-reason-track" aria-hidden="true">
-                    <span style={{ width: `${Math.max(8, (reason.count / blockingReasons[0].count) * 100)}%` }} />
-                  </span>
-                  <span className="lmx-reason-count">{reason.count} draft{reason.count === 1 ? '' : 's'}</span>
-                </div>
-              ))}
-            </div>
+            <DraftPieChart data={blockingReasons} />
           </div>
         </section>
       )}

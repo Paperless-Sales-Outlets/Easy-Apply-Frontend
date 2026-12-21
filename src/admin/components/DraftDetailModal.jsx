@@ -60,7 +60,6 @@ export default function DraftDetailModal({ draft, loading, error, onClose }) {
               <span className="ax-modal-eyebrow">Unfinished application</span>
               <h3 id="draft-detail-title">{draft?.customerName || (loading ? 'Loading…' : 'Draft')}</h3>
               <div className="ax-modal-sub">
-                <span className="ax-mono-chip">{draft?.referenceNumber || '—'}</span>
                 <span>{draft?.packageName || 'No package selected'}</span>
                 {draft && <span>· {draft.phone}</span>}
               </div>
