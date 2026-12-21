@@ -1186,30 +1186,8 @@ export default function LoopCheckStep({
                   Re-check OSS
                 </button>
 
-                {/* Continue button is enabled when service is feasible */}
-                {isReqFeasible && overallStatus !== 'UNAVAILABLE' ? (
-                  <button
-                    type="button"
-                    onClick={onAvailable}
-                    style={{
-                      backgroundColor: 'var(--green-700)',
-                      color: 'var(--paper)',
-                      border: 'none',
-                      padding: '0.85rem 1.85rem',
-                      borderRadius: 'var(--radius-lg)',
-                      fontWeight: 700,
-                      fontSize: '0.95rem',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      boxShadow: 'var(--shadow-md)',
-                    }}
-                  >
-                    <span>Proceed to Identity Verification</span>
-                    <FiArrowRight size={17} />
-                  </button>
-                ) : (
+                {/* Show disabled status button only when service is unavailable */}
+                {(!isReqFeasible || overallStatus === 'UNAVAILABLE') && (
                   <button
                     type="button"
                     disabled
