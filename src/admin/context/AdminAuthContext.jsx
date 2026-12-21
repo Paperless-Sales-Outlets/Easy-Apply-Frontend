@@ -8,6 +8,7 @@ import React, {
 import api, {
   setAdminAccessToken,
   setAdminLogoutHandler,
+  refreshAdminAccessToken,
 } from '../../shared/utils/api';
 
 const AdminAuthContext = createContext(null);
@@ -96,23 +97,13 @@ export function AdminAuthProvider({ children }) {
    * Refresh the short-lived access token using the refresh token.
    */
   const refreshAuthToken = useCallback(async () => {
-    const storedRefreshToken = sessionStorage.getItem('refreshToken');
-
-    if (!storedRefreshToken) {
+    if (!sessionStorage.getItem('refreshToken')) {
       clearAuthState();
       return null;
     }
 
     try {
-      const response = await api.post('/auth/refresh', {
-        refreshToken: storedRefreshToken,
-      });
-
-      const newAccessToken = response.data?.accessToken;
-
-      if (!newAccessToken) {
-        throw new Error('No access token returned from refresh endpoint.');
-      }
+      const newAccessToken = await refreshAdminAccessToken();
 
       updateAccessToken(newAccessToken);
 

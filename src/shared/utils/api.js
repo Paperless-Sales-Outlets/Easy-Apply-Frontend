@@ -26,6 +26,43 @@ export const setAdminAccessToken = (token) => {
   }
 };
 
+// One refresh at a time: everything that needs a new token while a refresh is
+// running waits for that same call.
+let refreshInFlight = null;
+let refreshInFlightFor = null;
+
+/** Exchanges the stored refresh token for a new access token and starts using it. */
+export const refreshAdminAccessToken = () => {
+  const refreshToken = sessionStorage.getItem('refreshToken');
+  if (!refreshToken) return Promise.reject(new Error('No refresh token'));
+  // Shared only within one session; a newer sign-in refreshes for itself.
+  if (refreshInFlight && refreshInFlightFor === refreshToken) return refreshInFlight;
+
+  // Plain axios, so a rejected refresh is never intercepted and refreshed again.
+  refreshInFlightFor = refreshToken;
+  const call = axios
+    .post(`${API_BASE_URL}/auth/refresh`, { refreshToken })
+    .then((res) => {
+      const token = res.data?.accessToken;
+      if (!token) throw new Error('No access token returned from refresh endpoint.');
+      // Signed out (or in again) while we were waiting: this token is not wanted.
+      if (sessionStorage.getItem('refreshToken') !== refreshToken) {
+        throw new Error('Session changed during refresh.');
+      }
+      setAdminAccessToken(token);
+      return token;
+    })
+    .finally(() => {
+      if (refreshInFlight === call) refreshInFlight = null;
+    });
+
+  refreshInFlight = call;
+  return call;
+};
+
+// A 401 from these is the answer itself, not an expired access token.
+const SESSION_ENDPOINTS = /\/auth\/(login|refresh|logout)$/;
+
 /** Registers the callback invoked when the API rejects the admin session. */
 export const setAdminLogoutHandler = (handler) => {
   onForceLogout = handler;
@@ -119,30 +156,28 @@ api.interceptors.response.use(
       originalRequest?.url?.includes('/admin') ||
       window.location.pathname.includes('/admin');
 
-    if (is401 && isAdminRequest && !originalRequest._retry) {
+    if (is401 && isAdminRequest && !originalRequest._retry && !SESSION_ENDPOINTS.test(originalRequest.url)) {
       originalRequest._retry = true;
+
+      // Sent with a token that has since been replaced: retry with the new one.
+      if (adminAccessToken && originalRequest.headers['Authorization'] !== `Bearer ${adminAccessToken}`) {
+        return api(originalRequest);
+      }
 
       const storedRefreshToken = sessionStorage.getItem('refreshToken');
 
       // 3. Try calling token refresh (POST /api/auth/refresh) once before logging out
       if (storedRefreshToken) {
         try {
-          const refreshRes = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-            refreshToken: storedRefreshToken,
-          });
-
-          const newAccessToken = refreshRes.data.accessToken;
-
-          if (newAccessToken) {
-            // Update in-memory token
-            setAdminAccessToken(newAccessToken);
-
-            // Retry original request with new token
-            originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
-            return api(originalRequest);
-          }
+          await refreshAdminAccessToken();
+          // The request interceptor attaches the new token.
+          return api(originalRequest);
         } catch (refreshErr) {
           console.error('Admin token auto-refresh failed. Status:', refreshErr?.response?.status || 'no response');
+
+          // A different session was started meanwhile; leave it alone.
+          const current = sessionStorage.getItem('refreshToken');
+          if (current && current !== storedRefreshToken) return Promise.reject(error);
         }
       }
 
@@ -155,7 +190,7 @@ api.interceptors.response.use(
         onForceLogout();
       }
 
-      const base = import.meta.env.BASE_URL || '/';
+      const base = import.meta.env?.BASE_URL || '/';
       const loginUrl = base.replace(/\/$/, '') + '/admin/login';
       if (window.location.pathname !== loginUrl) {
         window.location.href = loginUrl;
