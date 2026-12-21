@@ -17,6 +17,7 @@ import { useAdminAuth } from '../context/AdminAuthContext';
 import AdminNotice, { useAdminNotice } from '../components/AdminNotice';
 import { AnimatedNumber, timeAgo } from '../components/AdminVisuals';
 import { EMPLOYEE_NUMBER_LENGTH, employeeNumberError, normalizeEmployeeNumberInput } from '../utils/employeeNumber';
+import { passwordProblem, generatePassword, PASSWORD_HINT, PASSWORD_PLACEHOLDER } from '../../shared/utils/passwordPolicy';
 
 // Brand-family tones for roles; Administrator always uses the SLT brand sweep.
 const ADMIN_TONE = ['#0b4a91', '#00543c'];
@@ -60,13 +61,6 @@ const PRIVILEGE_DESCRIPTION_MAX = 300;
 // number — see ../utils/employeeNumber.js) and must be unique across staff accounts.
 const EMAIL_DOMAIN = 'slt.com.lk';
 const EMAIL_PATTERN = new RegExp(`^[a-zA-Z0-9._%+-]+@${EMAIL_DOMAIN.replace(/\./g, '\\.')}$`, 'i');
-
-function generatePassword() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
-  let out = '';
-  for (let i = 0; i < 10; i++) out += chars[Math.floor(Math.random() * chars.length)];
-  return out;
-}
 
 function initials(name) {
   if (!name) return '?';
@@ -126,10 +120,14 @@ function validateUserForm(form, { editingUser, users }) {
   if (!form.role) errors.role = 'Please select a role.';
 
   if (!editingUser && !form.password) errors.password = 'Password is required.';
-  else if (form.password && form.password.length < 6) errors.password = 'Password must be at least 6 characters.';
-  else if (form.password && /\s/.test(form.password)) errors.password = 'Password cannot contain spaces.';
+  else if (form.password) {
+    const problem = passwordProblem(form.password, { email, employeeNumber });
+    if (problem) errors.password = problem;
+  }
 
-  if (!editingUser || form.password) {
+  if (editingUser && !form.password && form.confirmPassword) {
+    errors.confirmPassword = 'Enter a new password too, or clear this field to keep the current one.';
+  } else if (!editingUser || form.password) {
     if (!form.confirmPassword) errors.confirmPassword = 'Please confirm the password.';
     else if (form.password !== form.confirmPassword) errors.confirmPassword = 'Passwords do not match.';
   }
@@ -1286,7 +1284,7 @@ export default function UserManagementPage({ initialTab = 'team' }) {
                         value={form.password}
                         autoComplete="new-password"
                         onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-                        placeholder={editingUser ? 'Leave blank to keep current' : 'Minimum 6 characters'}
+                        placeholder={editingUser ? 'Leave blank to keep current' : PASSWORD_PLACEHOLDER}
                       />
                       <button
                         type="button"
@@ -1301,7 +1299,9 @@ export default function UserManagementPage({ initialTab = 'team' }) {
                     <button type="button" className="um-generate-link" onClick={handleGeneratePassword}>
                       Generate a strong password
                     </button>
-                    <FieldError id={uf.password.errorId} message={uf.password.error} />
+                    {uf.password.error
+                      ? <FieldError id={uf.password.errorId} message={uf.password.error} />
+                      : <span className="um-field-hint">{PASSWORD_HINT}</span>}
                   </label>
 
                   <label className="um-field">

@@ -142,7 +142,7 @@ api.interceptors.response.use(
             return api(originalRequest);
           }
         } catch (refreshErr) {
-          console.error('Admin token auto-refresh failed:', refreshErr);
+          console.error('Admin token auto-refresh failed. Status:', refreshErr?.response?.status || 'no response');
         }
       }
 

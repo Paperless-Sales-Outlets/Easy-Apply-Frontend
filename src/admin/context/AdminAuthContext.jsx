@@ -118,7 +118,7 @@ export function AdminAuthProvider({ children }) {
 
       return newAccessToken;
     } catch (err) {
-      console.error('Token refresh failed:', err);
+      console.error('Token refresh failed. Status:', err?.response?.status || 'no response');
       clearAuthState();
 
       return null;
@@ -191,7 +191,7 @@ export function AdminAuthProvider({ children }) {
           saveSession(validSession);
         }
       } catch (err) {
-        console.error('Admin session validation failed:', err);
+        console.error('Admin session validation failed. Status:', err?.response?.status || 'no response');
 
         if (isMounted) {
           clearAuthState();
@@ -308,7 +308,7 @@ export function AdminAuthProvider({ children }) {
           : {}
       );
     } catch (err) {
-      console.error('Logout error:', err);
+      console.error('Logout error. Status:', err?.response?.status || 'no response');
     } finally {
       clearAuthState();
     }
