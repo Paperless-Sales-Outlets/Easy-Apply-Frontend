@@ -380,7 +380,12 @@ export function logoutVerifiedSession() {
   let sessionId = null;
 
   try {
-    sessionId = localStorage.getItem('slt_session_id');
+    // Every browser gets a session id, but the server creates a cart when asked to clear
+    // one, so only ask when this device actually held cart items.
+    const items = JSON.parse(localStorage.getItem('easy_apply_cart') || '[]');
+    if (Array.isArray(items) && items.length > 0) {
+      sessionId = localStorage.getItem('slt_session_id');
+    }
   } catch {
     // Private mode
   }

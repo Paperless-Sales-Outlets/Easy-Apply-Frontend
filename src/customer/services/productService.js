@@ -1,4 +1,4 @@
-import api from '../../shared/utils/api';
+import api from '../../shared/utils/api.js';
 
 // Generate or retrieve session ID for anonymous cart tracking
 const getSessionId = () => {
@@ -397,23 +397,19 @@ export const addToCart = async (productOrId, quantity = 1) => {
   }
   saveLocalCart(updatedItems);
 
+  // The server's POST /cart only adds (it rejects a quantity of zero or less), so a
+  // decrease is kept on this device only and no request is sent.
+  if (!(quantity > 0)) return { success: true, data: { items: updatedItems }, synced: true };
+
   // Try API call — the backend resolves both ObjectIds and product codes (e.g. BB-003);
   // ids it doesn't know fall back to the local cart below.
   try {
-    const response = await api.post('/cart', { productId, quantity }, getCartConfig());
-    const normalizedList = rawList.map((p) => {
-      const img = p.bannerUrl || p.image || p.imageUrl || '';
-      return { ...p, bannerUrl: img, image: img };
-    });
-
-    return {
-      ...response.data,
-      data: normalizedList,
-      products: normalizedList,
-    };
+    await api.post('/cart', { productId, quantity }, getCartConfig());
+    return { success: true, data: { items: updatedItems }, synced: true };
   } catch (err) {
     console.warn('Backend cart endpoint error, fallback to local cart:', err.message);
-    return { success: true, data: { items: updatedItems } };
+    // `synced: false` lets the page say the server copy was not updated.
+    return { success: true, data: { items: updatedItems }, synced: false };
   }
 };
 
@@ -422,6 +418,7 @@ export const addToCart = async (productOrId, quantity = 1) => {
  */
 export const getCart = async () => {
   const localItems = getLocalCart();
+  let offline = false;
   try {
     const response = await api.get('/cart', getCartConfig());
     const cartRes = response.data?.data || response.data?.cart || response.data || {};
@@ -461,10 +458,12 @@ export const getCart = async () => {
     }
   } catch (err) {
     console.warn('Backend getCart failed, using local cart fallback:', err.message);
+    offline = true;
   }
 
   return {
     success: true,
+    offline,
     data: {
       items: localItems,
     },
@@ -478,23 +477,21 @@ export const getCart = async () => {
  * Remove an item from the cart
  */
 export const removeFromCart = async (productId) => {
-  const localItems = getLocalCart().filter(i => (i.productId || i._id || i.id) !== productId);
+  const before = getLocalCart();
+  const localItems = before.filter(i => (i.productId || i._id || i.id) !== productId);
   saveLocalCart(localItems);
 
-  try {
-    const response = await api.delete(`/cart/${productId}`, getCartConfig());
-    const normalizedList = rawList.map((p) => {
-      const img = p.bannerUrl || p.image || p.imageUrl || '';
-      return { ...p, bannerUrl: img, image: img };
-    });
+  // The server creates an empty cart when it is asked to remove from one that does not
+  // exist, so only ask when this device actually held the item.
+  if (localItems.length === before.length) {
+    return { success: true, data: { items: localItems }, synced: true };
+  }
 
-    return {
-      ...response.data,
-      data: normalizedList,
-      products: normalizedList,
-    };
+  try {
+    await api.delete(`/cart/${productId}`, getCartConfig());
+    return { success: true, data: { items: localItems }, synced: true };
   } catch {
-    return { success: true, data: { items: localItems } };
+    return { success: true, data: { items: localItems }, synced: false };
   }
 };
 

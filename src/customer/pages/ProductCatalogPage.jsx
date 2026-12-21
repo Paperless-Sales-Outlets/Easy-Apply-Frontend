@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -440,8 +440,13 @@ export default function ProductCatalogPage() {
     };
   }, [cartItems]);
 
+  // Products whose add / remove is still being saved: a repeat click on the same
+  // product is ignored instead of sending (and counting) it twice.
+  const cartBusy = useRef(new Set());
+
   const handleAddToCart = async (prod, qty = 1) => {
     const prodId = String(prod._id || prod.id);
+    if (cartBusy.current.has(prodId)) return;
     const catName = (prod.category || prod.name || '').toLowerCase();
     const group = catName.includes('voice') ? 'Voice' : catName.includes('peo') ? 'PEO TV' : 'Broadband';
 
@@ -451,23 +456,31 @@ export default function ProductCatalogPage() {
       return;
     }
 
+    cartBusy.current.add(prodId);
     try {
-      await addToCart(prod, qty);
+      const result = await addToCart(prod, qty);
       setCartItems(getLocalCart());
-      showToast(`${prod.name} added to cart!`, 'success');
+      if (result?.synced === false) showToast('Added on this device, but we could not reach the server. Please check your connection.', 'info');
+      else showToast(`${prod.name} added to cart!`, 'success');
     } catch {
       showToast(`${prod.name} added to cart!`, 'success');
+    } finally {
+      cartBusy.current.delete(prodId);
     }
   };
 
   const handleRemoveFromCart = async (prod) => {
     const prodId = String(prod._id || prod.id);
+    if (cartBusy.current.has(prodId)) return;
+    cartBusy.current.add(prodId);
     try {
       await removeFromCart(prodId);
       setCartItems(getLocalCart());
       showToast(`${prod.name} removed from cart.`, 'info');
     } catch {
       setCartItems(getLocalCart());
+    } finally {
+      cartBusy.current.delete(prodId);
     }
   };
 

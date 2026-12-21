@@ -90,10 +90,22 @@ const getSessionId = () => {
  * Both steps are attempted independently so a backend failure does not
  * block the localStorage clean-up.
  */
-export const clearSessionCart = async () => {
-  // 1. Tell the backend to empty the MongoDB cart for this session
+/** True when this device holds at least one cart item. */
+export const hasLocalCartItems = () => {
   try {
-    await api.delete('/cart/clear');
+    const items = JSON.parse(localStorage.getItem('easy_apply_cart') || '[]');
+    return Array.isArray(items) && items.length > 0;
+  } catch {
+    return false;
+  }
+};
+
+export const clearSessionCart = async () => {
+  // 1. Tell the backend to empty the MongoDB cart for this session. The server creates
+  //    an empty cart when asked to clear one that does not exist, so only ask when this
+  //    device actually used the cart.
+  try {
+    if (hasLocalCartItems()) await api.delete('/cart/clear');
   } catch (err) {
     // Non-fatal — the 7-day TTL index will eventually clean up the DB document
     console.warn('Could not clear cart on server:', err?.response?.data?.message || err.message);
