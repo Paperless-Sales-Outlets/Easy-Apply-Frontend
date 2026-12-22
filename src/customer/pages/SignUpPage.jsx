@@ -1838,7 +1838,7 @@ export default function SignUpPage() {
 
                 {import.meta.env.DEV && (
                   <p className="auth-dev-hint" style={{ margin: 0 }}>
-                    Development only — demo code <strong>000000</strong> is accepted when OTP is active and valid.
+                    Development only — <strong>000000</strong> works if the backend has OTP_ALLOW_DEMO_CODE=true.
                   </p>
                 )}
               </div>
