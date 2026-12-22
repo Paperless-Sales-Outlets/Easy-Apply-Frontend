@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { openMyApplicationPdf, applicationPdfError } from '../services/applicationPdfService';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -361,8 +362,7 @@ export default function CompletionPage() {
 
   const handleDownloadPDF = () => {
     if (referenceNumber && referenceNumber !== '—') {
-      const apiBase = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || 'http://localhost:5050/api';
-      window.open(`${apiBase}/applications/by-ref/${encodeURIComponent(referenceNumber)}/pdf`, '_blank');
+      openMyApplicationPdf(referenceNumber).catch((err) => alert(applicationPdfError(err)));
       return;
     }
 

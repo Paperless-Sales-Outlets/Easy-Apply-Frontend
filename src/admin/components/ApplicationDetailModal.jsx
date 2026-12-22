@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import api from '../../shared/utils/api';
+import { openPdf } from '../../shared/utils/openPdf';
 import { FiCheck, FiCopy, FiDownload, FiEdit3, FiFlag, FiMessageSquare, FiX } from 'react-icons/fi';
 import {
   formatDate,
@@ -244,8 +246,16 @@ export default function ApplicationDetailModal({ application, onClose, onUpdated
   };
 
   const handleDownloadPdf = () => {
-    const apiBase = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || 'http://localhost:5050/api';
-    window.open(`${apiBase}/applications/by-ref/${encodeURIComponent(application.referenceNumber)}/pdf`, '_blank');
+    openPdf(
+      () => api.get(`/admin/applications/${application.id}/pdf`, { responseType: 'blob' }),
+      `Application_${application.referenceNumber}.pdf`
+    ).catch((err) => {
+      notice.error(
+        err.response?.status === 403
+          ? 'You do not have permission to download this PDF.'
+          : 'Could not open the application PDF. Please try again.'
+      );
+    });
   };
 
   const handleSaveOfficeFields = async () => {

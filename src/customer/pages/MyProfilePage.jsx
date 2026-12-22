@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { openMyApplicationPdf, applicationPdfError } from '../services/applicationPdfService';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -1288,9 +1289,7 @@ export default function MyProfilePage() {
                     <button
                       type="button"
                       onClick={() => {
-                        const ref = selectedAppForView.referenceNumber;
-                        const apiBase = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || 'http://localhost:5050/api';
-                        window.open(`${apiBase}/applications/by-ref/${encodeURIComponent(ref)}/pdf`, '_blank');
+                        openMyApplicationPdf(selectedAppForView.referenceNumber).catch((err) => alert(applicationPdfError(err)));
                       }}
                       style={{
                         display: 'inline-flex',

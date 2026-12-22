@@ -5,6 +5,7 @@ import './SignUpPage.css';
 import signupBgImage from '../../assets/team_laptop.jpg';
 import api from '../../shared/utils/api';
 import { saveSession } from '../../shared/utils/authSession';
+import { storeDraftToken } from '../services/draftService';
 import IdentityCaptureField from '../components/form/IdentityCaptureField';
 import { parseSriLankanAddress, validateNIC, cleanNIC } from '../../shared/utils/nicParser';
 import { getPostalCodeByCity } from '../../shared/utils/sriLankaPostalCodes';
@@ -802,6 +803,9 @@ export default function SignUpPage() {
       expiredMsgRef.current = '';
       lockoutDeadlineRef.current = 0;
       clearOtpTimers(digits);
+
+      // Proof of this verified number, needed to download application PDFs.
+      storeDraftToken(res.data?.draftToken || null);
 
       if (res.data?.existing) {
         // Existing registered customer -> Direct login
