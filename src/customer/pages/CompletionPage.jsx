@@ -14,6 +14,7 @@ import {
 } from 'react-icons/fi';
 import { useTranslation } from 'react-i18next';
 import { clearSessionCart } from '../../shared/utils/api';
+import { downloadApplicationPdf } from '../../shared/utils/downloadApplicationPdf';
 
 /* ─────────────────────────────────────────────
    Responsive styles injected once via a <style>
@@ -361,8 +362,7 @@ export default function CompletionPage() {
 
   const handleDownloadPDF = () => {
     if (referenceNumber && referenceNumber !== '—') {
-      const apiBase = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || 'http://localhost:5050/api';
-      window.open(`${apiBase}/applications/by-ref/${encodeURIComponent(referenceNumber)}/pdf`, '_blank');
+      downloadApplicationPdf(referenceNumber);
       return;
     }
 
