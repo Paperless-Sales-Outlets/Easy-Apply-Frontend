@@ -1,8 +1,9 @@
-import React, { useState, useReducer, useEffect, useRef } from 'react';
+import React, { useState, useReducer, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import CustomerInfoStep, { SRI_LANKA_CITY_POSTAL_DATA } from './CustomerInfoStep';
 import { getAddressPinStatus, getPinCityStatus, makeAddressCheckKey } from '../../../shared/utils/cityAddressCheck';
+import { isWizardStepReady } from '../../../shared/utils/wizardStepReadiness';
 import LoopCheckStep from './LoopCheckStep';
 import DeclarationStep from './DeclarationStep';
 import IdentityStep from './IdentityStep';
@@ -189,6 +190,25 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
   // Flow: Package Selection (Step 1) -> Service Location (Step 2) -> Identity & KYC (Step 3) -> Digital Signature (Step 4) -> Payment (Step 5) -> Review & Submit (Step 6) -> Tracking (Step 7)
   const STEPS = ['location', 'loop', 'identity', 'signature', 'payment', 'review'];
   const step = STEPS[stepIndex];
+
+  const [loopFeasibility, setLoopFeasibility] = useState({
+    canProceed: false,
+    phase: 'checking',
+    overallStatus: 'UNAVAILABLE',
+  });
+  const handleLoopFeasibilityChange = useCallback((status) => {
+    setLoopFeasibility(status);
+  }, []);
+
+  useEffect(() => {
+    if (step !== 'loop') {
+      setLoopFeasibility({
+        canProceed: false,
+        phase: 'checking',
+        overallStatus: 'UNAVAILABLE',
+      });
+    }
+  }, [step]);
 
   // ── Saved progress (draft) ────────────────────────────────────────────────
   // Progress is kept on the server against the customer's verified mobile
@@ -771,6 +791,14 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
       if (formData.locationType === 'new' && !isAddressInSelectedCity()) return;
 
     }
+    if (step === 'loop' && !loopFeasibility.canProceed) {
+      if (loopFeasibility.phase === 'checking') {
+        toast('Please wait for the coverage check to finish.');
+      } else {
+        toast.error('Requested service is unavailable at this location. Please select an alternative package or change location.');
+      }
+      return;
+    }
     if (step === 'identity' && !identityRef.current?.validate()) return;
     if (step === 'signature' && !declarationRef.current?.validate()) return;
     if (step === 'payment') {
@@ -1027,6 +1055,7 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
               onAvailable={nextStep}
               onGoBack={prevStep}
               onDiscontinue={discontinueFibreRegistration}
+              onFeasibilityChange={handleLoopFeasibilityChange}
             />
           )}
 
@@ -1125,16 +1154,36 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
               ? t('wizard.next.payment', 'Continue to Review →')
               : (nextStepMap[step] || NEXT_LABEL[step]);
             if (!label) return null;
+            const isStepReady = isWizardStepReady({
+              step,
+              formData,
+              selectedProduct,
+              loopFeasibility,
+              cityCatalog: SRI_LANKA_CITY_POSTAL_DATA,
+            });
+            const isHardDisabled = submitting || !draftRestored;
+            const isSoftDisabled = !isHardDisabled && !isStepReady;
             return (
               <button
                 type="submit"
-                className="btn btn-primary"
-                disabled={submitting || !draftRestored}
+                className={isSoftDisabled ? 'btn' : 'btn btn-primary'}
+                disabled={isHardDisabled}
+                aria-disabled={isSoftDisabled || isHardDisabled ? 'true' : undefined}
                 style={{
                   fontWeight: 700,
                   fontSize: '0.95rem',
                   padding: '0.7rem 1.5rem',
                   borderRadius: 'var(--radius)',
+                  transition: 'background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
+                  ...(isSoftDisabled
+                    ? {
+                        backgroundColor: '#cbd5e1',
+                        borderColor: '#cbd5e1',
+                        color: '#64748b',
+                        boxShadow: 'none',
+                        cursor: 'pointer',
+                      }
+                    : {}),
                 }}
               >
                 {label}
