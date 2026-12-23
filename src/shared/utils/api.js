@@ -97,6 +97,12 @@ api.interceptors.request.use(
       config.headers['Authorization'] = `Bearer ${token}`;
     }
 
+    // Forward OTP-verified customer draft token when present so protected customer/PDF routes authenticate seamlessly
+    const draftToken = localStorage.getItem('draftToken');
+    if (draftToken && !config.headers['x-draft-token']) {
+      config.headers['x-draft-token'] = draftToken;
+    }
+
     // Always send the session ID for cart operations
     config.headers['x-session-id'] = getSessionId();
 

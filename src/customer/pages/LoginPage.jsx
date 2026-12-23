@@ -938,6 +938,10 @@ export default function LoginPage() {
     setGeneralError('');
 
     try {
+      // Store draft token FIRST so /customers/sync-ocr and /customers/lookup include x-draft-token
+      const issued = draftTokenRef.current;
+      storeDraftToken(issued && issued.phone === digits ? issued.token : null);
+
       try {
         await api.post('/customers/sync-ocr', {
           phone: digits,
@@ -965,10 +969,6 @@ export default function LoginPage() {
         user: customerProfile,
         accountsList: accounts,
       });
-
-      // Only keep the token if it was issued for the number being signed in.
-      const issued = draftTokenRef.current;
-      storeDraftToken(issued && issued.phone === digits ? issued.token : null);
 
       localStorage.setItem('verifiedEmail', cleanEmail.toLowerCase());
       // The sign-in form is usually scrolled down to the Continue button; start

@@ -293,6 +293,7 @@ export default function LoopCheckStep({
   onAvailable,
   onGoBack,
   onDiscontinue,
+  onFeasibilityChange,
 }) {
   const [phase, setPhase] = useState('checking'); // 'checking' | 'completed'
   const [scanStep, setScanStep] = useState(1);
@@ -417,6 +418,15 @@ export default function LoopCheckStep({
   const isReqFeasible = ossData?.requestedServiceFeasible === true && selectedNetworkAvailable;
   const alternatives = ossData?.alternativeServices || [];
   const overallStatus = ossData?.overallStatus || 'UNAVAILABLE';
+  const canProceedLoop = phase === 'completed' && isReqFeasible && overallStatus !== 'UNAVAILABLE';
+
+  useEffect(() => {
+    onFeasibilityChange?.({
+      canProceed: canProceedLoop,
+      phase,
+      overallStatus,
+    });
+  }, [canProceedLoop, phase, overallStatus, onFeasibilityChange]);
 
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>

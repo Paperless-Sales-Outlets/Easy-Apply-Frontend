@@ -13,6 +13,7 @@ import { getApplicationDocuments, updateApplicationStatus, updateOfficeFields } 
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { getFormSections } from '../utils/formDataSchema';
 import DigitalSignatureCanvas from '../../customer/components/form/DigitalSignatureCanvas';
+import { downloadApplicationPdf } from '../../shared/utils/downloadApplicationPdf';
 
 const DOC_LABELS = {
   nicFront: 'NIC Front',
@@ -244,8 +245,7 @@ export default function ApplicationDetailModal({ application, onClose, onUpdated
   };
 
   const handleDownloadPdf = () => {
-    const apiBase = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || 'http://localhost:5050/api';
-    window.open(`${apiBase}/applications/by-ref/${encodeURIComponent(application.referenceNumber)}/pdf`, '_blank');
+    downloadApplicationPdf(application.referenceNumber);
   };
 
   const handleSaveOfficeFields = async () => {

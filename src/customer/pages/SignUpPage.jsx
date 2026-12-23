@@ -809,7 +809,11 @@ export default function SignUpPage() {
         const { accessToken, refreshToken } = res.data;
         let accounts = [];
         try {
-          const lookup = await api.post('/customers/lookup', { phoneNumber: digits });
+          const lookup = await api.post(
+            '/customers/lookup',
+            { phoneNumber: digits },
+            accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined
+          );
           if (lookup.data?.customerExists && Array.isArray(lookup.data.customers)) {
             accounts = lookup.data.customers;
           }
@@ -1055,7 +1059,11 @@ export default function SignUpPage() {
       // Registered and phone-verified — sign them straight in.
       let accounts = [];
       try {
-        const lookup = await api.post('/customers/lookup', { phoneNumber: normalisedPhone() });
+        const lookup = await api.post(
+          '/customers/lookup',
+          { phoneNumber: normalisedPhone() },
+          data?.accessToken ? { headers: { Authorization: `Bearer ${data.accessToken}` } } : undefined
+        );
         if (lookup.data?.customerExists && Array.isArray(lookup.data.customers)) {
           accounts = lookup.data.customers;
         }
