@@ -607,6 +607,8 @@
     },
     "card": {
       "addToCart": "Add to Cart",
+      "addedToCart": "Added to cart",
+      "addingToCart": "Adding...",
       "viewDetails": "View Details",
       "details": "Details",
       "inCart": "In Cart",
