@@ -607,6 +607,8 @@
     },
     "card": {
       "addToCart": "කරත්තයට එකතු කරන්න",
+      "addedToCart": "කරත්තයට එකතු කරන ලදී",
+      "addingToCart": "එකතු කරමින්...",
       "viewDetails": "විස්තර බලන්න",
       "details": "විස්තර",
       "inCart": "කරත්තයේ ඇත",

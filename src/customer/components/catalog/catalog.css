@@ -128,6 +128,39 @@
 
 .pcard-cart {
   width: 100%;
+  position: relative;
+  overflow: hidden;
+  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, transform 0.16s ease;
+}
+
+.pcard-cart.is-dropping {
+  pointer-events: none;
+}
+
+.pcard-cart-drop-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+
+.pcard-cart-parcel {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, 0) scale(0.9);
+  animation: pcardParcelDrop 480ms cubic-bezier(0.32, 0, 0.67, 0) forwards;
+}
+
+.pcard-cart-drop-icon {
+  animation: pcardCartCatch 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .pcard-cart.is-in-cart {
@@ -138,6 +171,69 @@
 
 .pcard-cart.is-in-cart:hover {
   background: var(--green-200);
+}
+
+.pcard-cart.is-just-added .pcard-cart-check {
+  animation: pcardCheckPop 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pcardParcelDrop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -6px) scale(0.85) rotate(-14deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -2px) scale(1) rotate(-6deg);
+  }
+  68% {
+    opacity: 1;
+    transform: translate(-50%, 11px) scale(0.82) rotate(12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 14px) scale(0.35) rotate(20deg);
+  }
+}
+
+@keyframes pcardCartCatch {
+  0%,
+  55% {
+    transform: translateY(0) scale(1);
+  }
+  74% {
+    transform: translateY(3px) scale(1.06, 0.9);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes pcardCheckPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcard-cart {
+    transition: none;
+  }
+
+  .pcard-cart-parcel,
+  .pcard-cart-drop-icon,
+  .pcard-cart.is-just-added .pcard-cart-check {
+    animation: none;
+  }
 }
 
 .pcard-details {

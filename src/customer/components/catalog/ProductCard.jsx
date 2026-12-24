@@ -1,19 +1,72 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FiCheck, FiShoppingCart, FiArrowRight } from 'react-icons/fi';
 import ProductDeviceGraphic from './ProductDeviceGraphic';
+import { prefersReducedMotion, triggerCartDropAnimation } from '../../../shared/utils/cartDropAnimation';
 import './catalog.css';
 
-/** Add / remove button. Flat: label and icon change, nothing bounces. */
+const DROP_DURATION_MS = 500;
+const JUST_ADDED_DURATION_MS = 450;
+
+/** Add / remove button with a drop-into-cart micro-animation and confirmed tick state. */
 function AddToCartButton({ product, isInCart, disabled, disabledReason, onAddToCart, onRemoveFromCart, t }) {
-  const handleClick = (e) => {
-    e.stopPropagation();
-    if (disabled) return;
-    if (isInCart) onRemoveFromCart?.(product);
-    else onAddToCart?.(product);
+  const [animPhase, setAnimPhase] = useState('idle');
+  const timersRef = useRef([]);
+
+  const clearTimers = () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
   };
 
-  const cls = `btn pcard-cart ${isInCart ? 'is-in-cart' : 'btn-primary'}`;
+  useEffect(() => clearTimers, []);
+
+  useEffect(() => {
+    if (!isInCart && animPhase === 'justAdded') {
+      setAnimPhase('idle');
+    }
+  }, [isInCart, animPhase]);
+
+  const handleClick = (e) => {
+    e.stopPropagation();
+    if (disabled || animPhase === 'dropping') return;
+
+    if (isInCart) {
+      clearTimers();
+      setAnimPhase('idle');
+      onRemoveFromCart?.(product);
+      return;
+    }
+
+    if (prefersReducedMotion()) {
+      onAddToCart?.(product);
+      return;
+    }
+
+    const sourceRect = e.currentTarget.getBoundingClientRect();
+    clearTimers();
+    setAnimPhase('dropping');
+    onAddToCart?.(product);
+    triggerCartDropAnimation(sourceRect);
+
+    const addedTimer = window.setTimeout(() => {
+      setAnimPhase('justAdded');
+    }, DROP_DURATION_MS);
+    const idleTimer = window.setTimeout(() => {
+      setAnimPhase('idle');
+    }, DROP_DURATION_MS + JUST_ADDED_DURATION_MS);
+    timersRef.current = [addedTimer, idleTimer];
+  };
+
+  const showDropping = animPhase === 'dropping';
+  const showAdded = !showDropping && isInCart;
+
+  const cls = `btn pcard-cart ${
+    showDropping
+      ? 'btn-primary is-dropping'
+      : showAdded
+        ? `is-in-cart${animPhase === 'justAdded' ? ' is-just-added' : ''}`
+        : 'btn-primary'
+  }`;
 
   return (
     <button
@@ -21,19 +74,28 @@ function AddToCartButton({ product, isInCart, disabled, disabledReason, onAddToC
       className={cls}
       onClick={handleClick}
       disabled={disabled}
-      title={isInCart ? t('catalog.card.removeFromCart', 'Remove from cart') : undefined}
+      aria-busy={showDropping || undefined}
+      title={showAdded ? t('catalog.card.removeFromCart', 'Remove from cart') : undefined}
     >
       {disabled ? (
         disabledReason
-      ) : isInCart ? (
+      ) : showDropping ? (
         <>
-          <FiCheck size={18} aria-hidden="true" />
-          {t('catalog.card.inCart', 'In cart')}
+          <span className="pcard-cart-drop-stage" aria-hidden="true">
+            <span className="pcard-cart-parcel" />
+            <FiShoppingCart size={18} className="pcard-cart-drop-icon" />
+          </span>
+          <span>{t('catalog.card.addingToCart', 'Adding...')}</span>
+        </>
+      ) : showAdded ? (
+        <>
+          <FiCheck size={18} className="pcard-cart-check" aria-hidden="true" />
+          <span>{t('catalog.card.addedToCart', 'Added to cart')}</span>
         </>
       ) : (
         <>
           <FiShoppingCart size={18} aria-hidden="true" />
-          {t('catalog.card.addToCart', 'Add to cart')}
+          <span>{t('catalog.card.addToCart', 'Add to cart')}</span>
         </>
       )}
     </button>
