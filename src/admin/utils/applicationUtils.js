@@ -321,15 +321,9 @@ export function getAssetUrl(path) {
   if (/^https?:\/\//.test(path)) return path;
 
   const origin = (api.defaults?.baseURL || '').replace(/\/api\/?$/, '');
-  const token = localStorage.getItem('token') || localStorage.getItem('adminToken') || localStorage.getItem('accessToken');
 
-  if (path.startsWith('/api/files/')) {
-    const separator = path.includes('?') ? '&' : '?';
-    const authQuery = token ? `${separator}token=${encodeURIComponent(token)}` : '';
-    return `${origin}${path}${authQuery}`;
-  }
-
-  if (path.startsWith('/uploads/')) {
+  // Protected files carry no token here; they are fetched with the request header (AuthImage).
+  if (path.startsWith('/api/files/') || path.startsWith('/uploads/')) {
     return `${origin}${path}`;
   }
 
