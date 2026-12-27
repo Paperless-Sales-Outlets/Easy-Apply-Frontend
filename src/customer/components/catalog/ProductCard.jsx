@@ -131,25 +131,26 @@ function ProductCard({
   } = product;
 
   const resolvedImage = bannerUrl || image || imageUrl || '';
+  const [imgFailed, setImgFailed] = useState(false);
 
   const name = rawName || productName || 'SLTMobitel Connection';
-  const monthlyPrice = rawMonthlyPrice !== undefined ? rawMonthlyPrice : price !== undefined ? price : 0;
+  const monthlyPrice = Number(rawMonthlyPrice ?? price ?? 0) || 0;
   const features =
     Array.isArray(rawFeatures) && rawFeatures.length > 0
       ? rawFeatures
       : description
         ? [description]
-        : ['High-speed connectivity', '24/7 SLT Customer Support'];
+        : [];
 
-  const visual = resolvedImage ? (
-    <img src={resolvedImage} alt="" className="pcard-img" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+  const visual = resolvedImage && !imgFailed ? (
+    <img src={resolvedImage} alt="" className="pcard-img" onError={() => setImgFailed(true)} />
   ) : (
     <div className="pcard-graphic">
       <ProductDeviceGraphic name={name} category={category} />
     </div>
   );
 
-  const featureList = (
+  const featureList = features.length > 0 ? (
     <ul className="pcard-features">
       {features.slice(0, 3).map((feat, idx) => (
         <li key={idx}>
@@ -158,7 +159,7 @@ function ProductCard({
         </li>
       ))}
     </ul>
-  );
+  ) : null;
 
   const price_ = (
     <div className="pcard-price">

@@ -171,8 +171,7 @@ export const normalizeBackendProduct = (p) => {
 };
 
 /**
- * Fetch all active products from Product Hub API.
- * Falls back to local backend or rich mock data when unavailable.
+ * Fetch all active products from Product Hub API (no mock fallback).
  */
 export const getProducts = async (params = {}) => {
   try {
@@ -181,18 +180,6 @@ export const getProducts = async (params = {}) => {
     const count = rawList.length;
     const hubUrl = response.data?.hubUrl || 'https://dpdlab1.slt.lk:703/public-api/v1/products';
     const source = response.data?.source === 'LIVE_PRODUCT_HUB' ? 'LIVE PRODUCT HUB' : 'LOCAL DATABASE';
-
-    // Fallback: If 0 products returned from API & DB, serve local demo products
-    if (count === 0) {
-      console.warn('⚠️ [Product Hub API & DB] Empty product list returned. Falling back to local demo products.');
-      return {
-        success: true,
-        data: MOCK_PRODUCTS,
-        products: MOCK_PRODUCTS,
-        source: 'LOCAL_DEMO',
-        hubUrl,
-      };
-    }
 
     console.log(
       `%c[Product Hub API]%c Connected! %c${count} Live Products Loaded %c| Source: ${source} | %c${hubUrl}`,
@@ -205,7 +192,14 @@ export const getProducts = async (params = {}) => {
 
     const normalizedList = rawList.map((p) => {
       const img = p.bannerUrl || p.image || p.imageUrl || '';
-      return { ...p, bannerUrl: img, image: img };
+      const price = p.monthlyPrice ?? p.price ?? 0;
+      return {
+        ...p,
+        monthlyPrice: Number(price) || 0,
+        price: Number(price) || 0,
+        bannerUrl: img,
+        image: img,
+      };
     });
 
     return {
@@ -214,21 +208,14 @@ export const getProducts = async (params = {}) => {
       products: normalizedList,
     };
   } catch (err) {
-    console.warn(`⚠️ [Product Hub API] Connection issue (${err.response?.status || err.message}). Falling back to local catalog.`);
-    try {
-      const backendRes = await api.get('/products', { params });
-      const rawBackendList = backendRes.data?.data || backendRes.data?.products || backendRes.data || [];
-      const packagesOnly = Array.isArray(rawBackendList)
-        ? rawBackendList.filter((p) => {
-            const cat = (p.category || '').toLowerCase();
-            return !['devices', 'accessories', 'hardware'].includes(cat) && !p.productCode?.startsWith('SLT-ROUTER') && !p.productCode?.startsWith('SLT-SPLITTER') && !p.productCode?.startsWith('SLT-CAT6');
-          })
-        : [];
-      const normalized = packagesOnly.length > 0 ? packagesOnly.map(normalizeBackendProduct) : MOCK_PRODUCTS;
-      return { success: true, data: normalized, products: normalized, source: 'LOCAL_DEMO' };
-    } catch {
-      return { success: true, data: MOCK_PRODUCTS, products: MOCK_PRODUCTS, source: 'LOCAL_DEMO' };
-    }
+    console.warn(`⚠️ [Product Hub API] Connection issue (${err.response?.status || err.message}).`);
+    return {
+      success: false,
+      data: [],
+      products: [],
+      source: 'UNAVAILABLE',
+      error: err.message,
+    };
   }
 };
 
@@ -240,10 +227,9 @@ export const getProductById = async (id) => {
     const response = await api.get(`/products/${id}`);
     if (response.data?.data) return response.data;
   } catch {
-    console.warn('Backend /products/:id unavailable, using mock data.');
+    console.warn('Backend /products/:id unavailable.');
   }
-  const found = MOCK_PRODUCTS.find(p => p._id === id || p.id === id || p.productId === id || p.productCode === id);
-  return { success: true, data: found || null };
+  return { success: false, data: null };
 };
 
 /**
@@ -278,16 +264,7 @@ export const getProductDetails = async (productId) => {
   try {
     const response = await api.get(`/products/${productId}/details`);
     if (response.data && response.data.success) {
-      const normalizedList = rawList.map((p) => {
-      const img = p.bannerUrl || p.image || p.imageUrl || '';
-      return { ...p, bannerUrl: img, image: img };
-    });
-
-    return {
-      ...response.data,
-      data: normalizedList,
-      products: normalizedList,
-    };
+      return response.data;
     }
   } catch (backendErr) {
     console.warn(`[Backend Product Details API] ${backendErr.message}`);
