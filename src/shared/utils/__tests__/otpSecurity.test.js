@@ -413,27 +413,4 @@ test('Email OTP Security: saveOtpTimers, getOtpTimers and clearOtpTimers with em
       /else if \(timers\.isExpired\)\s*\{[^}]*?(setIsOtpExpired\(true\)|setPhase\('otp'\))[^}]*?\}/
     );
   });
-
-  await t.test('SignUpPage clears stale expired OTP state, removes stuck resend cooldown, and auto-clears expired state after 1 hour', () => {
-    const signUpSrc = fs.readFileSync(
-      path.join(FRONTEND_SRC, 'customer/pages/SignUpPage.jsx'),
-      'utf8'
-    );
-    assert.match(signUpSrc, /clearExpiredOtpTimers/);
-    assert.match(signUpSrc, /cleanupExpiredOtpStorage/);
-    assert.match(signUpSrc, /OTP_EXPIRED_MESSAGE_TTL_MS/);
-    assert.match(signUpSrc, /clearExpiredOtpMessage/);
-    assert.match(signUpSrc, /remainingSecondsUntil/);
-    assert.match(signUpSrc, /visibilitychange/);
-    assert.match(signUpSrc, /otpDeadlineRef/);
-    assert.match(signUpSrc, /expiredMessageDeadlineRef/);
-    assert.match(signUpSrc, /otpSeqRef/);
-    assert.match(signUpSrc, /Your OTP has expired\. Please request a new OTP\./);
-    assert.match(signUpSrc, />OTP expired</);
-    assert.match(signUpSrc, /btn-resend-signup-otp/);
-    // Must not set isOtpExpired(true) from stale localStorage timers or reintroduce stuck resendIn cooldown
-    assert.doesNotMatch(signUpSrc, /else if \(timers\.isExpired\)\s*\{[^}]*?setIsOtpExpired\(true\)[^}]*?\}/);
-    assert.doesNotMatch(signUpSrc, /const RESEND_SECONDS\s*=/);
-    assert.doesNotMatch(signUpSrc, /if \(resendIn > 0/);
-  });
 });

@@ -50,7 +50,7 @@ export default function SessionTimeoutHandler() {
       }
       // If another tab cleared the session (e.g. timed out)
       if ((e.key === 'verifiedPhone' || e.key === 'verifiedEmail') && !e.newValue) {
-        const isAuthPage = location.pathname === '/login' || location.pathname === '/signup';
+        const isAuthPage = location.pathname === '/login';
         const isAdminPage = location.pathname.startsWith('/admin');
         if (!isAuthPage && !isAdminPage && !isNavigatingRef.current) {
           isNavigatingRef.current = true;
@@ -70,8 +70,8 @@ export default function SessionTimeoutHandler() {
 
     // Inactivity check interval
     const intervalId = setInterval(() => {
-      // Do not run timeout logic if already on /login or /signup or admin pages
-      const isAuthPage = location.pathname === '/login' || location.pathname === '/signup';
+      // Do not run timeout logic if already on /login or admin pages
+      const isAuthPage = location.pathname === '/login';
       const isAdminPage = location.pathname.startsWith('/admin');
       if (isAuthPage || isAdminPage) return;
 

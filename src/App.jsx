@@ -14,16 +14,12 @@ const Dashboard = lazy(() => import('./customer/pages/Dashboard'));
 const NewConnectionWizard = lazy(() => import('./customer/pages/NewConnectionWizard'));
 const CheckStatusPage = lazy(() => import('./customer/pages/CheckStatusPage'));
 const CompletionPage = lazy(() => import('./customer/pages/CompletionPage'));
-const InstallationSchedulingPage = lazy(() => import('./customer/pages/InstallationSchedulingPage'));
-const ThankYouPage = lazy(() => import('./customer/pages/ThankYouPage'));
 const PaymentSuccessPage = lazy(() => import('./customer/pages/PaymentSuccessPage'));
 const PaymentCancelPage = lazy(() => import('./customer/pages/PaymentCancelPage'));
 const ProductCatalogPage = lazy(() => import('./customer/pages/ProductCatalogPage'));
-const ProductDetailPage = lazy(() => import('./customer/pages/ProductDetailPage'));
 const CartPage = lazy(() => import('./customer/pages/CartPage'));
 const HelpSupportPage = lazy(() => import('./customer/pages/HelpSupportPage'));
 const MyProfilePage = lazy(() => import('./customer/pages/MyProfilePage'));
-const SignUpPage = lazy(() => import('./customer/pages/SignUpPage'));
 const LoginPage = lazy(() => import('./customer/pages/LoginPage'));
 const LandingPage = lazy(() => import('./customer/pages/LandingPage'));
 
@@ -137,16 +133,6 @@ const AnimatedRoutes = () => {
           }
         />
 
-        <Route
-          path="/welcome"
-          element={<LandingPage />}
-        />
-
-        <Route
-          path="/landing"
-          element={<LandingPage />}
-        />
-
         {/* Product Catalog */}
         <Route
           path="/new-connection/products"
@@ -154,17 +140,6 @@ const AnimatedRoutes = () => {
             <RequireAuth>
               <PageWrapper fullBleed>
                 <ProductCatalogPage />
-              </PageWrapper>
-            </RequireAuth>
-          }
-        />
-
-        <Route
-          path="/new-connection/product/:id"
-          element={
-            <RequireAuth>
-              <PageWrapper>
-                <ProductDetailPage />
               </PageWrapper>
             </RequireAuth>
           }
@@ -182,15 +157,6 @@ const AnimatedRoutes = () => {
           }
         />
 
-        {/* Customer Selection */}
-        <Route
-          path="/customer-selection"
-          element={<Navigate to="/new-connection" replace />}
-        />
-
-        {/* Legacy phone-verification entry point — sign-in lives on /login now */}
-        <Route path="/verify-phone" element={<Navigate to="/login" replace />} />
-
         {/* New Connection Wizard */}
         <Route
           path="/new-connection"
@@ -205,7 +171,6 @@ const AnimatedRoutes = () => {
 
         {/* Auth — rendered without the site header/footer */}
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignUpPage />} />
 
         {/* General Pages */}
         <Route
@@ -243,33 +208,6 @@ const AnimatedRoutes = () => {
           element={
             <PageWrapper>
               <CompletionPage />
-            </PageWrapper>
-          }
-        />
-
-        <Route
-          path="/schedule-installation"
-          element={
-            <PageWrapper fullBleed>
-              <InstallationSchedulingPage />
-            </PageWrapper>
-          }
-        />
-
-        <Route
-          path="/schedule-installation/:ref"
-          element={
-            <PageWrapper fullBleed>
-              <InstallationSchedulingPage />
-            </PageWrapper>
-          }
-        />
-
-        <Route
-          path="/thank-you"
-          element={
-            <PageWrapper>
-              <ThankYouPage />
             </PageWrapper>
           }
         />
@@ -312,10 +250,10 @@ const AnimatedRoutes = () => {
 const NavigationLayout = ({ children }) => {
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/admin');
-  // Landing, sign-in and registration are shown on their own — no site header, footer or
+  // Landing and sign-in are shown on their own — no site header, footer or
   // cart button competing with the hero or form.
   const isAuthOrLanding =
-    ['/login', '/signup', '/welcome', '/landing'].includes(location.pathname) ||
+    location.pathname === '/login' ||
     (location.pathname === '/' && !isAuthenticated());
 
   if (isAdmin || isAuthOrLanding) {
