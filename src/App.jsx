@@ -206,9 +206,11 @@ const AnimatedRoutes = () => {
         <Route
           path="/completion"
           element={
-            <PageWrapper>
-              <CompletionPage />
-            </PageWrapper>
+            <RequireAuth>
+              <PageWrapper>
+                <CompletionPage />
+              </PageWrapper>
+            </RequireAuth>
           }
         />
 
