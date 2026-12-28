@@ -22,6 +22,7 @@ const HelpSupportPage = lazy(() => import('./customer/pages/HelpSupportPage'));
 const MyProfilePage = lazy(() => import('./customer/pages/MyProfilePage'));
 const LoginPage = lazy(() => import('./customer/pages/LoginPage'));
 const LandingPage = lazy(() => import('./customer/pages/LandingPage'));
+const NotFoundPage = lazy(() => import('./customer/pages/NotFoundPage'));
 
 import Navbar from './customer/components/layout/Navbar';
 import Footer from './customer/components/layout/Footer';
@@ -244,6 +245,9 @@ const AnimatedRoutes = () => {
             </ProtectedRoute>
           }
         />
+
+        {/* Catch-all 404 route for unknown, mistyped, or stale URLs */}
+        <Route path="*" element={<PageWrapper><NotFoundPage /></PageWrapper>} />
       </Routes>
     </AnimatePresence>
   );

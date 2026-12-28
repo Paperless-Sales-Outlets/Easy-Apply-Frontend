@@ -1,4 +1,4 @@
-import api from '../../shared/utils/api';
+import api from '../../shared/utils/api.js';
 
 // Generate or retrieve session ID for anonymous cart tracking
 const getSessionId = () => {
@@ -171,8 +171,7 @@ export const normalizeBackendProduct = (p) => {
 };
 
 /**
- * Fetch all active products from Product Hub API.
- * Falls back to local backend or rich mock data when unavailable.
+ * Fetch all active products from Product Hub API (no mock fallback).
  */
 export const getProducts = async (params = {}) => {
   try {
@@ -181,18 +180,6 @@ export const getProducts = async (params = {}) => {
     const count = rawList.length;
     const hubUrl = response.data?.hubUrl || 'https://dpdlab1.slt.lk:703/public-api/v1/products';
     const source = response.data?.source === 'LIVE_PRODUCT_HUB' ? 'LIVE PRODUCT HUB' : 'LOCAL DATABASE';
-
-    // Fallback: If 0 products returned from API & DB, serve local demo products
-    if (count === 0) {
-      console.warn('⚠️ [Product Hub API & DB] Empty product list returned. Falling back to local demo products.');
-      return {
-        success: true,
-        data: MOCK_PRODUCTS,
-        products: MOCK_PRODUCTS,
-        source: 'LOCAL_DEMO',
-        hubUrl,
-      };
-    }
 
     console.log(
       `%c[Product Hub API]%c Connected! %c${count} Live Products Loaded %c| Source: ${source} | %c${hubUrl}`,
@@ -205,7 +192,14 @@ export const getProducts = async (params = {}) => {
 
     const normalizedList = rawList.map((p) => {
       const img = p.bannerUrl || p.image || p.imageUrl || '';
-      return { ...p, bannerUrl: img, image: img };
+      const price = p.monthlyPrice ?? p.price ?? 0;
+      return {
+        ...p,
+        monthlyPrice: Number(price) || 0,
+        price: Number(price) || 0,
+        bannerUrl: img,
+        image: img,
+      };
     });
 
     return {
@@ -214,21 +208,14 @@ export const getProducts = async (params = {}) => {
       products: normalizedList,
     };
   } catch (err) {
-    console.warn(`⚠️ [Product Hub API] Connection issue (${err.response?.status || err.message}). Falling back to local catalog.`);
-    try {
-      const backendRes = await api.get('/products', { params });
-      const rawBackendList = backendRes.data?.data || backendRes.data?.products || backendRes.data || [];
-      const packagesOnly = Array.isArray(rawBackendList)
-        ? rawBackendList.filter((p) => {
-            const cat = (p.category || '').toLowerCase();
-            return !['devices', 'accessories', 'hardware'].includes(cat) && !p.productCode?.startsWith('SLT-ROUTER') && !p.productCode?.startsWith('SLT-SPLITTER') && !p.productCode?.startsWith('SLT-CAT6');
-          })
-        : [];
-      const normalized = packagesOnly.length > 0 ? packagesOnly.map(normalizeBackendProduct) : MOCK_PRODUCTS;
-      return { success: true, data: normalized, products: normalized, source: 'LOCAL_DEMO' };
-    } catch {
-      return { success: true, data: MOCK_PRODUCTS, products: MOCK_PRODUCTS, source: 'LOCAL_DEMO' };
-    }
+    console.warn(`⚠️ [Product Hub API] Connection issue (${err.response?.status || err.message}).`);
+    return {
+      success: false,
+      data: [],
+      products: [],
+      source: 'UNAVAILABLE',
+      error: err.message,
+    };
   }
 };
 
@@ -236,88 +223,90 @@ export const getProducts = async (params = {}) => {
  * Fetch a single product by ID
  */
 export const getProductById = async (id) => {
+  const cleanId = String(id || '').trim();
+  if (!cleanId) return { success: false, notFound: true, data: null };
+
   try {
-    const response = await api.get(`/products/${id}`);
+    const response = await api.get(`/products/${encodeURIComponent(cleanId)}`);
     if (response.data?.data) return response.data;
-  } catch {
-    console.warn('Backend /products/:id unavailable, using mock data.');
+    return { success: false, notFound: true, data: null };
+  } catch (err) {
+    console.warn('Backend /products/:id unavailable.');
+    return {
+      success: false,
+      notFound: err?.response?.status === 404,
+      error: err?.response?.status !== 404,
+      message: err?.response?.data?.message || 'Unable to load product.',
+      data: null,
+    };
   }
-  const found = MOCK_PRODUCTS.find(p => p._id === id || p.id === id || p.productId === id || p.productCode === id);
-  return { success: true, data: found || null };
 };
 
 /**
- * Fetch deep product specifications, fixed terms, and tables from Product Info Hub
- * (API 2: https://dpdlab1.slt.lk:703/public-api/v1/integration/products/{productId})
+ * Fetch deep product specifications, fixed terms, and tables via the backend Product Info Hub proxy
+ * (GET /api/products/:productId/details).
  */
-export const getProductDetails = async (productId) => {
-  if (!productId) return { success: false, message: 'Invalid product ID' };
+export const getProductDetails = async (productId, options = {}) => {
+  const cleanId = String(productId || '').trim();
+  if (!cleanId) {
+    return {
+      success: false,
+      source: 'INVALID_ID',
+      message: 'Invalid product ID.',
+      product: null,
+      tables: [],
+    };
+  }
 
-  // 1. Try direct live Product Info Hub endpoint
   try {
-    const directHubUrl = `https://dpdlab1.slt.lk:703/public-api/v1/integration/products/${productId}`;
-    const directRes = await fetch(directHubUrl, {
-      headers: { 'Accept': 'application/json' },
-      signal: AbortSignal.timeout(5000),
-    });
+    const config = options.signal ? { signal: options.signal } : undefined;
+    const response = await api.get(`/products/${encodeURIComponent(cleanId)}/details`, config);
+    const payload = response?.data || {};
+    const product = payload.product || payload.data || null;
 
-    if (directRes.ok) {
-      const json = await directRes.json();
+    if (payload.success && product) {
+      const img = product.bannerUrl || product.image || product.imageUrl || '';
       return {
+        ...payload,
         success: true,
-        source: 'LIVE_PRODUCT_HUB',
-        product: json.product,
-        tables: json.tables || [],
+        product: { ...product, bannerUrl: img, image: img },
+        tables: Array.isArray(payload.tables) ? payload.tables : [],
       };
     }
-  } catch (directErr) {
-    console.warn(`[Product Hub Direct API] ${directErr.message}, trying backend proxy...`);
-  }
-
-  // 2. Try backend endpoint proxy
-  try {
-    const response = await api.get(`/products/${productId}/details`);
-    if (response.data && response.data.success) {
-      const normalizedList = rawList.map((p) => {
-      const img = p.bannerUrl || p.image || p.imageUrl || '';
-      return { ...p, bannerUrl: img, image: img };
-    });
 
     return {
-      ...response.data,
-      data: normalizedList,
-      products: normalizedList,
+      success: false,
+      source: payload.source || 'NOTICE',
+      message:
+        payload.message ||
+        'Detailed specifications are currently unavailable from Product Info Hub.',
+      product: null,
+      tables: [],
+      data: null,
     };
-    }
   } catch (backendErr) {
-    console.warn(`[Backend Product Details API] ${backendErr.message}`);
-  }
-
-  // 3. Fallback Notice (Preserving reference fallback structure commented as requested)
-  /*
-  const FALLBACK_SPEC_REFERENCE = {
-    product: {
-      id: productId,
-      productName: 'SLT Fibre & Entertainment Package',
-      category: 'Broadband',
-      monthlyPrice: 4490,
-      fixedFields: [
-        { name: 'Commitment Period', type: 'Fixed', value: '1 Year' },
-        { name: 'Applicable Tax Rate', type: 'Fixed', value: '42.02%' },
-        { name: 'Early Termination Fee', type: 'Fixed', value: '2500' },
-      ],
-      features: { 'High Speed Fibre': 'Symmetric 100 Mbps' },
-      tables: []
+    if (
+      backendErr?.name === 'CanceledError' ||
+      backendErr?.name === 'AbortError' ||
+      backendErr?.code === 'ERR_CANCELED'
+    ) {
+      return { success: false, aborted: true, product: null, tables: [] };
     }
-  };
-  */
 
-  return {
-    success: false,
-    source: 'NOTICE',
-    message: 'Network Notice: Detailed specifications currently in design or unavailable from Product Info Hub.',
-    data: null,
-  };
+    console.warn(`[Backend Product Details API] ${backendErr.message}`);
+    return {
+      success: false,
+      error: true,
+      source: 'ERROR',
+      status: backendErr?.response?.status || 0,
+      message:
+        backendErr?.response?.data?.message ||
+        'Unable to connect to the product service right now. Please try again.',
+      product: null,
+      tables: [],
+      data: null,
+    };
+  }
 };
 
 // Helper to get local cart array
@@ -401,15 +390,10 @@ export const addToCart = async (productOrId, quantity = 1) => {
   // ids it doesn't know fall back to the local cart below.
   try {
     const response = await api.post('/cart', { productId, quantity }, getCartConfig());
-    const normalizedList = rawList.map((p) => {
-      const img = p.bannerUrl || p.image || p.imageUrl || '';
-      return { ...p, bannerUrl: img, image: img };
-    });
-
+    const cartPayload = response.data?.data || response.data?.cart || { items: updatedItems };
     return {
       ...response.data,
-      data: normalizedList,
-      products: normalizedList,
+      data: cartPayload,
     };
   } catch (err) {
     console.warn('Backend cart endpoint error, fallback to local cart:', err.message);
@@ -482,16 +466,11 @@ export const removeFromCart = async (productId) => {
   saveLocalCart(localItems);
 
   try {
-    const response = await api.delete(`/cart/${productId}`, getCartConfig());
-    const normalizedList = rawList.map((p) => {
-      const img = p.bannerUrl || p.image || p.imageUrl || '';
-      return { ...p, bannerUrl: img, image: img };
-    });
-
+    const response = await api.delete(`/cart/${encodeURIComponent(productId)}`, getCartConfig());
+    const cartPayload = response.data?.data || response.data?.cart || { items: localItems };
     return {
       ...response.data,
-      data: normalizedList,
-      products: normalizedList,
+      data: cartPayload,
     };
   } catch {
     return { success: true, data: { items: localItems } };
@@ -515,11 +494,13 @@ export const getProductHierarchy = async () => {
  * Fetch Product Cart item by ID from backend /api/products/cart-item/:id
  */
 export const getProductCartItem = async (productId) => {
+  const cleanId = String(productId || '').trim();
+  if (!cleanId) return null;
   try {
-    const res = await api.get(`/products/cart-item/${productId}`);
+    const res = await api.get(`/products/cart-item/${encodeURIComponent(cleanId)}`);
     return res.data?.data || res.data || null;
   } catch (err) {
-    console.warn(`Failed to fetch cart product ${productId}:`, err);
+    console.warn(`Failed to fetch cart product ${cleanId}:`, err);
     return null;
   }
 };
