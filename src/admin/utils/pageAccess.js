@@ -2,6 +2,8 @@
 // the privilege that grants it; Admins can open every page.
 
 const ADMIN_ONLY_PAGES = new Set(['users', 'branches', 'sales-officers', 'audit-logs']);
+// These show every customer's data. Sales Officers have My Dashboard for their own.
+const NOT_FOR_SALES_OFFICERS = new Set(['dashboard', 'analytics']);
 
 // Where an account lands when the page it asked for is not available to it.
 const LANDING_PAGES = ['so-dashboard', 'dashboard', 'leads', 'kyc', 'forms', 'analytics', 'appointments', 'technician', 'users'];
@@ -20,6 +22,7 @@ export function canOpenPage(account, page, { backups = false } = {}) {
   if (page === 'so-dashboard') return roleIs(account, /^sales\s*officer$/i);
   if (roleIs(account, /^admin$/i)) return true;
   if (ADMIN_ONLY_PAGES.has(page)) return false;
+  if (NOT_FOR_SALES_OFFICERS.has(page) && roleIs(account, /^sales\s*officer$/i)) return false;
   return (account?.permissions || []).includes(page);
 }
 
