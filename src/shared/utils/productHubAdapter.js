@@ -123,38 +123,95 @@ export function flattenHubHierarchyToProducts(nodes, parentCategory = null) {
 
 /**
  * Normalizes live Product Info Hub Single Product Details API payload
- * (from /public-api/v1/integration/products/{productId})
+ * (from /public-api/v1/integration/products/{productId}), optionally merging
+ * verified card metadata from the catalog listing without fabricating values.
  */
-export function normalizeProductDetail(data) {
-  if (!data) return null;
-  const p = data.product || data;
-  const tables = data.tables || [];
+export function normalizeProductDetail(data, fallbackProduct = null) {
+  if (!data && !fallbackProduct) return null;
+  const p = data?.product || data || {};
+  const base = fallbackProduct || {};
+  const tables = Array.isArray(data?.tables) ? data.tables : [];
 
-  const fixedFields = Array.isArray(p.fixedFields) ? p.fixedFields : [];
-  const features = typeof p.features === 'object' && p.features !== null ? p.features : {};
+  const fixedFields = Array.isArray(p.fixedFields)
+    ? p.fixedFields.filter((f) => f && f.name && f.value !== undefined && f.value !== null && String(f.value).trim() !== '')
+    : [];
 
-  // Extract key terms
-  const commitment = fixedFields.find(f => f.name?.toLowerCase().includes('commitment'))?.value || '1 Year';
-  const taxRate = fixedFields.find(f => f.name?.toLowerCase().includes('tax'))?.value || '42.02%';
-  const terminationFee = fixedFields.find(f => f.name?.toLowerCase().includes('termination'))?.value || '2500';
-  const downgradeFee = fixedFields.find(f => f.name?.toLowerCase().includes('downgrade'))?.value || '500';
+  const featuresObj =
+    p.features && typeof p.features === 'object' && !Array.isArray(p.features)
+      ? p.features
+      : {};
+
+  const featureHighlights = [];
+  if (Array.isArray(p.features)) {
+    p.features.forEach((f) => {
+      if (f) featureHighlights.push(String(f));
+    });
+  } else {
+    Object.entries(featuresObj).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && String(value).trim() !== '') {
+        featureHighlights.push(`${key}: ${value}`);
+      }
+    });
+  }
+  if (Array.isArray(base.features)) {
+    base.features.forEach((f) => {
+      if (f) featureHighlights.push(String(f));
+    });
+  }
+
+  const rawPrice =
+    p.monthlyPrice !== undefined && p.monthlyPrice !== null && Number(p.monthlyPrice) > 0
+      ? Number(p.monthlyPrice)
+      : p.price !== undefined && p.price !== null && Number(p.price) > 0
+        ? Number(p.price)
+        : base.monthlyPrice !== undefined && base.monthlyPrice !== null
+          ? Number(base.monthlyPrice) || 0
+          : Number(base.price) || 0;
+
+  const rawInstall =
+    p.installationFee !== undefined && p.installationFee !== null
+      ? Number(p.installationFee) || 0
+      : base.installationFee !== undefined && base.installationFee !== null
+        ? Number(base.installationFee) || 0
+        : 0;
+
+  const commitment = fixedFields.find((f) => f.name?.toLowerCase().includes('commitment'))?.value || null;
+  const taxRate = fixedFields.find((f) => f.name?.toLowerCase().includes('tax'))?.value || null;
+  const terminationFee = fixedFields.find((f) => f.name?.toLowerCase().includes('termination'))?.value || null;
+  const downgradeFee = fixedFields.find((f) => f.name?.toLowerCase().includes('downgrade'))?.value || null;
+
+  const category = p.category || base.category || 'Broadband';
+  const image = p.image || p.bannerUrl || p.imageUrl || base.bannerUrl || base.image || '';
 
   return {
-    id: p.id,
-    productName: p.productName || p.name || 'SLT Connection Package',
-    category: p.category || 'Broadband',
-    categoryPath: p.categoryPath || [p.category || 'Broadband'],
-    description: p.description || '',
-    price: p.price ?? p.monthlyPrice ?? 0,
-    monthlyPrice: p.monthlyPrice ?? p.price ?? 0,
-    installationFee: p.installationFee ?? (p.price > 5000 ? 0 : 2500),
-    fixedFields: fixedFields,
-    features: features,
-    image: p.image || '',
-    productStatus: p.productStatus || 'Active',
-    version: p.version || '1.0',
-    lastUpdate: p.lastUpdate || new Date().toISOString(),
-    tables: tables,
+    id: p.id || p._id || base.id || base._id || base.productId || '',
+    _id: p._id || p.id || base._id || base.id || '',
+    productId: p.productId || p.id || base.productId || base._id || base.id || '',
+    productCode: p.productCode || base.productCode || '',
+    productName: p.productName || p.name || base.name || base.productName || 'SLTMobitel Package',
+    name: p.productName || p.name || base.name || base.productName || 'SLTMobitel Package',
+    category,
+    categoryPath:
+      Array.isArray(p.categoryPath) && p.categoryPath.length > 0
+        ? p.categoryPath
+        : Array.isArray(base.categoryPath) && base.categoryPath.length > 0
+          ? base.categoryPath
+          : [category],
+    description: p.description || base.description || '',
+    price: rawPrice,
+    monthlyPrice: rawPrice,
+    installationFee: rawInstall,
+    speed: p.speed || base.speed || '',
+    popular: Boolean(p.popular ?? base.popular),
+    fixedFields,
+    features: featuresObj,
+    featureHighlights: [...new Set(featureHighlights)],
+    image,
+    bannerUrl: image,
+    productStatus: p.productStatus || base.status || 'Active',
+    version: p.version || '',
+    lastUpdate: p.lastUpdate || '',
+    tables,
     terms: {
       commitment,
       taxRate,

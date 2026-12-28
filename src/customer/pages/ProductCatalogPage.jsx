@@ -716,17 +716,42 @@ export default function ProductCatalogPage() {
       </div>
 
       {/* Product Details & Specifications Hub Modal */}
-      {selectedProduct && (
-        <PackageDetailModal
-          isOpen={Boolean(selectedProduct)}
-          product={selectedProduct}
-          onClose={() => setSelectedProduct(null)}
-          onSelectPackage={(prod) => {
-            handleAddToCart(prod, 1);
-            setSelectedProduct(null);
-          }}
-        />
-      )}
+      {selectedProduct && (() => {
+        const modalProdId = String(selectedProduct._id || selectedProduct.id || selectedProduct.productId || '');
+        const modalCatName = (selectedProduct.category || selectedProduct.name || '').toLowerCase();
+        const modalProdGroup = modalCatName.includes('voice') ? 'Voice' : modalCatName.includes('peo') ? 'PEO TV' : 'Broadband';
+        const modalInCart = cartCategoryAnalysis.selectedProdIds.has(modalProdId);
+        const modalGroupTaken = cartCategoryAnalysis.categoriesInCart.has(modalProdGroup);
+        const modalDisabled = modalGroupTaken && !modalInCart;
+        const modalGroupLabel = modalProdGroup === 'Voice'
+          ? t('catalog.categories.voice', 'Voice')
+          : modalProdGroup === 'PEO TV'
+            ? t('catalog.categories.peoTv', 'PEO TV')
+            : t('catalog.categories.broadband', 'Broadband');
+        const modalDisabledReason = t('catalog.card.categorySelectedReason', {
+          group: modalGroupLabel,
+          defaultValue: '1 {{group}} Selected',
+        });
+
+        return (
+          <PackageDetailModal
+            isOpen={Boolean(selectedProduct)}
+            product={selectedProduct}
+            isInCart={modalInCart}
+            disabled={modalDisabled}
+            disabledReason={modalDisabledReason}
+            onClose={() => setSelectedProduct(null)}
+            onSelectPackage={(prod) => {
+              handleAddToCart(prod, 1);
+              setSelectedProduct(null);
+            }}
+            onRemovePackage={(prod) => {
+              handleRemoveFromCart(prod);
+              setSelectedProduct(null);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }
