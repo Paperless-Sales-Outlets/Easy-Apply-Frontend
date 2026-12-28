@@ -1,9 +1,10 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { getProductById, addToCart } from '../services/productService';
+import { getProductById, getLoadErrorReason, addToCart } from '../services/productService';
 import ProductDetailsPanel from '../components/catalog/ProductDetailsPanel';
+import LoadErrorCard from '../components/catalog/LoadErrorCard';
 import Toast from '../../shared/components/common/Toast';
 
 /** Full details page for one product. */
@@ -13,6 +14,9 @@ export default function ProductDetailPage() {
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
+  // null | { reason: 'offline' | 'unavailable', at: Date, id }
+  const [loadError, setLoadError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -23,6 +27,8 @@ export default function ProductDetailPage() {
     const fetchProduct = async () => {
       setLoading(true);
       setProduct(null);
+      // Keep the card up while retrying the same product; drop it for a different one
+      setLoadError((prev) => (prev?.id === id ? prev : null));
 
       try {
         const res = await getProductById(id);
@@ -33,9 +39,14 @@ export default function ProductDetailPage() {
           res.data || res.product || res;
 
         setProduct(loadedProduct);
+        setLoadError(null);
       } catch (err) {
         if (!cancelled) {
           console.error('Error fetching product:', err);
+          // A 404 means the product does not exist, so retrying would not help
+          setLoadError(
+            err.response?.status === 404 ? null : { reason: getLoadErrorReason(err), at: new Date(), id }
+          );
         }
       } finally {
         if (!cancelled) {
@@ -49,7 +60,9 @@ export default function ProductDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, retryCount]);
+
+  const handleRetry = useCallback(() => setRetryCount((count) => count + 1), []);
 
   // Display notification toast
   const showToast = (message, type = 'success') => {
@@ -147,7 +160,16 @@ export default function ProductDetailPage() {
         </nav>
 
         {/* Product Content */}
-        {loading ? (
+        {loadError ? (
+          <LoadErrorCard
+            reason={loadError.reason}
+            title={loadError.reason === 'unavailable' ? t('productDetail.loadErrorTitle') : undefined}
+            message={loadError.reason === 'unavailable' ? t('productDetail.loadErrorMessage') : undefined}
+            onRetry={handleRetry}
+            retrying={loading}
+            lastTriedAt={loadError.at}
+          />
+        ) : loading ? (
           <div
             style={{
               backgroundColor: 'var(--paper)',

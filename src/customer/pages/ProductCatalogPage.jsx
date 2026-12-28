@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -8,175 +8,10 @@ import SidebarFilters from '../components/catalog/SidebarFilters';
 import ProductCard from '../components/catalog/ProductCard';
 import PackageDetailModal from '../components/PackageDetailModal';
 import SkeletonCard from '../components/catalog/SkeletonCard';
+import LoadErrorCard from '../components/catalog/LoadErrorCard';
 import Toast from '../../shared/components/common/Toast';
 import HeroBannerCarousel from '../components/catalog/HeroBannerCarousel';
-import { getProducts, addToCart, removeFromCart, getLocalCart } from '../services/productService';
-
-const DEFAULT_MOCKUP_PRODUCTS = [
-  // ── 🌐 Broadband Category ──
-  {
-    _id: 'prod-fbb-100',
-    id: 'prod-fbb-100',
-    name: 'Fibre Broadband 100 Mbps',
-    category: 'Fibre Broadband',
-    monthlyPrice: 4490,
-    installationFee: 0,
-    popular: true,
-    speed: '100 Mbps',
-    features: ['100 Mbps Download & Upload', 'Unlimited Anytime Data', 'Free Standard Installation'],
-  },
-  {
-    _id: 'prod-fbb-200',
-    id: 'prod-fbb-200',
-    name: 'Fibre Broadband 200 Mbps',
-    category: 'Fibre Broadband',
-    monthlyPrice: 6990,
-    installationFee: 0,
-    popular: true,
-    speed: '200 Mbps',
-    features: ['200 Mbps Download & Upload', 'Unlimited Anytime Data', 'Free Express Setup'],
-  },
-  {
-    _id: 'prod-fbb-300',
-    id: 'prod-fbb-300',
-    name: 'Fibre Broadband 300 Mbps',
-    category: 'Fibre Broadband',
-    monthlyPrice: 8490,
-    installationFee: 0,
-    popular: false,
-    speed: '300 Mbps',
-    features: ['Ultra-fast speed', 'Great for streaming', 'Unlimited data'],
-  },
-  {
-    _id: 'prod-fbb-500',
-    id: 'prod-fbb-500',
-    name: 'Fibre Broadband 500 Mbps',
-    category: 'Fibre Broadband',
-    monthlyPrice: 9990,
-    installationFee: 0,
-    popular: true,
-    speed: '500 Mbps',
-    features: ['Ideal for smart homes', 'Ultra-fast speed', 'Unlimited data'],
-  },
-  {
-    _id: 'prod-fbb-1g',
-    id: 'prod-fbb-1g',
-    name: 'Fibre Broadband 1 Gbps',
-    category: 'Fibre Broadband',
-    monthlyPrice: 14990,
-    installationFee: 0,
-    popular: false,
-    speed: '1 Gbps',
-    features: ['Superfast downloads', 'Perfect for gaming', 'Unlimited data'],
-  },
-  {
-    _id: 'prod-lte-150',
-    id: 'prod-lte-150',
-    name: 'LTE Home 150 GB',
-    category: 'LTE Home',
-    monthlyPrice: 3990,
-    installationFee: 1500,
-    popular: false,
-    speed: '100 Mbps',
-    features: ['Plug & Play', 'Best for home use', '150GB data'],
-  },
-  {
-    _id: 'prod-lte-300',
-    id: 'prod-lte-300',
-    name: 'LTE Home 300 GB',
-    category: 'LTE Home',
-    monthlyPrice: 5990,
-    installationFee: 1500,
-    popular: false,
-    speed: '100 Mbps',
-    features: ['Plug & Play', 'Best for heavy users', '300GB data'],
-  },
-
-  // ── 📞 Voice Category ──
-  {
-    _id: 'prod-voice-home',
-    id: 'prod-voice-home',
-    name: 'Fibre Voice Home (MyPhone)',
-    category: 'Voice',
-    monthlyPrice: 890,
-    installationFee: 0,
-    popular: true,
-    speed: 'Voice',
-    features: ['Unlimited SLT Calls', 'Crystal Clear Audio', 'Caller ID Included'],
-  },
-  {
-    _id: 'prod-voice-unlimited',
-    id: 'prod-voice-unlimited',
-    name: 'Voice Unlimited Prime',
-    category: 'Voice',
-    monthlyPrice: 1490,
-    installationFee: 0,
-    popular: false,
-    speed: 'Voice',
-    features: ['Unlimited Local Calls to Any Network', 'Free Value Services', 'IDD Discount'],
-  },
-  {
-    _id: 'prod-voice-megaline',
-    id: 'prod-voice-megaline',
-    name: 'Megaline Voice Landline',
-    category: 'Voice',
-    monthlyPrice: 690,
-    installationFee: 1000,
-    popular: false,
-    speed: 'Voice',
-    features: ['Reliable Copper Line', 'Operates During Power Outages', 'Keep Existing Number'],
-  },
-
-  // ── 📺 PEO TV Category ──
-  {
-    _id: 'prod-peo-basic',
-    id: 'prod-peo-basic',
-    name: 'PEO TV Basic',
-    category: 'PEO TV',
-    monthlyPrice: 1490,
-    installationFee: 500,
-    popular: false,
-    speed: 'HD TV',
-    bannerUrl: 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg',
-    features: ['50+ Live TV Channels', 'Crystal Clear Digital Quality', 'Free Standard Setup & Support'],
-  },
-  {
-    _id: 'prod-peo-silver',
-    id: 'prod-peo-silver',
-    name: 'PEO TV Silver Plus',
-    category: 'PEO TV',
-    monthlyPrice: 1890,
-    installationFee: 500,
-    popular: true,
-    speed: 'HD TV',
-    bannerUrl: 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg',
-    features: ['85+ Live TV Channels', 'Family & Kids Entertainment Pack', '7-Day Catch-up TV'],
-  },
-  {
-    _id: 'prod-peo-gold',
-    id: 'prod-peo-gold',
-    name: 'PEO TV Gold',
-    category: 'PEO TV',
-    monthlyPrice: 2690,
-    installationFee: 500,
-    popular: true,
-    speed: 'HD TV',
-    bannerUrl: 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg',
-    features: ['120+ Live TV Channels', 'Premium Sports & Movies', '30-Day Catch-up TV & VOD'],
-  },
-  {
-    _id: 'prod-peo-titanium',
-    id: 'prod-peo-titanium',
-    name: 'PEO TV Titanium Entertainment',
-    category: 'PEO TV',
-    monthlyPrice: 3890,
-    installationFee: 500,
-    popular: false,
-    speed: 'HD TV',
-    bannerUrl: 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg',
-    features: ['140+ All-Inclusive Channels', '4K Ultra HD & Digital Audio', 'VIP Priority Support'],
-  },
-];
+import { getProducts, getLoadErrorReason, addToCart, removeFromCart, getLocalCart } from '../services/productService';
 
 const getPeoTvChannelsCount = (name = '', price = 0) => {
   const lower = String(name).toLowerCase();
@@ -228,6 +63,7 @@ export default function ProductCatalogPage() {
   const [products, setProducts] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [loading, setLoading] = useState(true);
+  // null | { reason: 'offline' | 'unavailable' | 'empty', at: Date }
   const [error, setError] = useState(null);
 
   // Filters
@@ -258,90 +94,88 @@ export default function ProductCatalogPage() {
   const [favorites, setFavorites] = useState([]);
   const [toast, setToast] = useState(null);
 
-  useEffect(() => {
-    const fetchCatalogData = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await getProducts({ limit: 100 });
-        const list = res.data || res.products || res || [];
-        if (Array.isArray(list) && list.length > 0) {
-          // Normalize and use live products directly
-          const normalized = list
-            .filter((p) => {
-              const rawName = (p.name || p.productName || '').toLowerCase();
-              return !rawName.includes('test') && (p.monthlyPrice > 0 || p.price > 0 || rawName.includes('peo'));
-            })
-            .map((p) => {
-              const rawName = p.name || p.productName || 'SLT Package';
-              const cat = (p.category || '').toLowerCase();
-              const mock = DEFAULT_MOCKUP_PRODUCTS.find(
-                (m) => m.name?.toLowerCase().trim() === rawName.toLowerCase().trim()
-              );
+  const fetchCatalogData = useCallback(async () => {
+    // A previous error stays on screen while retrying, so its card can show progress
+    setLoading(true);
+    try {
+      const res = await getProducts({ limit: 100 });
+      const list = res.data || res.products || res || [];
+      if (Array.isArray(list) && list.length > 0) {
+        // Normalize and use live products directly
+        const normalized = list
+          .filter((p) => {
+            const rawName = (p.name || p.productName || '').toLowerCase();
+            return !rawName.includes('test') && (p.monthlyPrice > 0 || p.price > 0 || rawName.includes('peo'));
+          })
+          .map((p) => {
+            const rawName = p.name || p.productName || 'SLT Package';
+            const cat = (p.category || '').toLowerCase();
 
-              let dynamicFeatures = Array.isArray(p.features) && p.features.length > 0 ? p.features : (mock?.features || null);
-              
-              // Resolve non-zero price with tariff fallback
-              let price = Number(p.monthlyPrice ?? p.price ?? 0);
-              if (price === 0) {
-                const lowerName = rawName.toLowerCase();
-                if (lowerName.includes('silver plus')) price = 1375;
-                else if (lowerName.includes('silver')) price = 1125;
-                else if (lowerName.includes('family')) price = 1625;
-                else if (lowerName.includes('entertainment')) price = 1875;
-                else if (lowerName.includes('gold')) price = 2100;
-                else if (lowerName.includes('titanium')) price = 3890;
-                else if (lowerName.includes('starter') || lowerName.includes('basic')) price = 1490;
-                else if (mock?.monthlyPrice) price = mock.monthlyPrice;
-              }
+            let dynamicFeatures = Array.isArray(p.features) && p.features.length > 0 ? p.features : null;
+            
+            // Resolve non-zero price with tariff fallback
+            let price = Number(p.monthlyPrice ?? p.price ?? 0);
+            if (price === 0) {
+              const lowerName = rawName.toLowerCase();
+              if (lowerName.includes('silver plus')) price = 1375;
+              else if (lowerName.includes('silver')) price = 1125;
+              else if (lowerName.includes('family')) price = 1625;
+              else if (lowerName.includes('entertainment')) price = 1875;
+              else if (lowerName.includes('gold')) price = 2100;
+              else if (lowerName.includes('titanium')) price = 3890;
+              else if (lowerName.includes('starter') || lowerName.includes('basic')) price = 1490;
+            }
 
-              // For PEO TV products, always prioritize real channel count
-              if (cat.includes('peo') || cat.includes('tv') || rawName.toLowerCase().includes('peo')) {
-                const count = getPeoTvChannelsCount(rawName, price);
-                dynamicFeatures = [
-                  `${count}+ Live TV Channels`,
-                  'Crystal Clear Digital Quality',
-                  'Free Standard Setup & Support',
-                ];
-              }
+            // For PEO TV products, always prioritize real channel count
+            if (cat.includes('peo') || cat.includes('tv') || rawName.toLowerCase().includes('peo')) {
+              const count = getPeoTvChannelsCount(rawName, price);
+              dynamicFeatures = [
+                `${count}+ Live TV Channels`,
+                'Crystal Clear Digital Quality',
+                'Free Standard Setup & Support',
+              ];
+            }
 
-              if (!dynamicFeatures || dynamicFeatures.length === 0) {
-                dynamicFeatures = ['High-speed connectivity', 'Unlimited Entertainment', '24/7 SLT Support'];
-              }
+            if (!dynamicFeatures || dynamicFeatures.length === 0) {
+              dynamicFeatures = ['High-speed connectivity', 'Unlimited Entertainment', '24/7 SLT Support'];
+            }
 
-              const isPeo = cat.includes('peo') || cat.includes('tv') || rawName.toLowerCase().includes('peo');
-              const peoCloudinaryImg = 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg';
+            const isPeo = cat.includes('peo') || cat.includes('tv') || rawName.toLowerCase().includes('peo');
+            const peoCloudinaryImg = 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg';
 
-              return {
-                ...p,
-                name: rawName,
-                monthlyPrice: price,
-                price: price,
-                installationFee: p.installationFee !== undefined ? Number(p.installationFee) : (mock?.installationFee ?? 0),
-                features: dynamicFeatures,
-                category: p.category || mock?.category || (isPeo ? 'PEO TV' : 'Broadband'),
-                speed: p.speed || mock?.speed || null,
-                popular: p.popular ?? (mock?.popular || false),
-                bannerUrl: p.bannerUrl || p.image || (isPeo ? peoCloudinaryImg : (mock?.bannerUrl || null)),
-                image: p.image || p.bannerUrl || (isPeo ? peoCloudinaryImg : (mock?.bannerUrl || null)),
-              };
-            });
+            return {
+              ...p,
+              name: rawName,
+              monthlyPrice: price,
+              price: price,
+              installationFee: p.installationFee !== undefined ? Number(p.installationFee) : 0,
+              features: dynamicFeatures,
+              category: p.category || (isPeo ? 'PEO TV' : 'Broadband'),
+              speed: p.speed || null,
+              popular: p.popular ?? false,
+              bannerUrl: p.bannerUrl || p.image || (isPeo ? peoCloudinaryImg : null),
+              image: p.image || p.bannerUrl || (isPeo ? peoCloudinaryImg : null),
+            };
+          });
 
-          // Set live products from API or fall back to local demo products
-          setProducts(normalized.length > 0 ? normalized : DEFAULT_MOCKUP_PRODUCTS);
-        } else {
-          setProducts(DEFAULT_MOCKUP_PRODUCTS);
-        }
-      } catch (err) {
-        console.warn('Live products fetch failed, using local demo packages:', err);
-        setProducts(DEFAULT_MOCKUP_PRODUCTS);
-      } finally {
-        setLoading(false);
+        setProducts(normalized);
+        setError(normalized.length === 0 ? { reason: 'empty', at: new Date() } : null);
+      } else {
+        setProducts([]);
+        setError({ reason: 'empty', at: new Date() });
       }
-    };
-
-    fetchCatalogData();
+    } catch (err) {
+      console.error('Failed to load products:', err);
+      setProducts([]);
+      setError({ reason: getLoadErrorReason(err), at: new Date() });
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchCatalogData();
+  }, [fetchCatalogData]);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -755,8 +589,8 @@ export default function ProductCatalogPage() {
               onSelectCategory={handleSelectCategory}
               onSelectTreeNode={handleSelectTreeNode}
               activeTreeKey={treeFilter?.key || null}
-              typeCounts={loading ? undefined : typeCounts}
-              speedCounts={loading ? undefined : speedCounts}
+              typeCounts={loading || error ? undefined : typeCounts}
+              speedCounts={loading || error ? undefined : speedCounts}
               selectedTypes={selectedTypes}
               onTypeToggle={handleTypeToggle}
               selectedSpeeds={selectedSpeeds}
@@ -787,8 +621,8 @@ export default function ProductCatalogPage() {
                       setShowMobileFilters(false);
                     }}
                     activeTreeKey={treeFilter?.key || null}
-                    typeCounts={loading ? undefined : typeCounts}
-                    speedCounts={loading ? undefined : speedCounts}
+                    typeCounts={loading || error ? undefined : typeCounts}
+                    speedCounts={loading || error ? undefined : speedCounts}
                     selectedTypes={selectedTypes}
                     onTypeToggle={handleTypeToggle}
                     selectedSpeeds={selectedSpeeds}
@@ -804,50 +638,55 @@ export default function ProductCatalogPage() {
 
           {/* Right Product Listing Area */}
           <div>
-            {/* Toolbar */}
-            <div className="catalog-toolbar">
-              <p className="catalog-count">
-                {t('catalog.controls.showingResults', { count: filteredProducts.length, defaultValue: 'Showing {{count}} total packages' })}
-              </p>
+            {/* Toolbar (nothing to count or sort while products failed to load) */}
+            {!error && (
+              <div className="catalog-toolbar">
+                <p className="catalog-count">
+                  {t('catalog.controls.showingResults', { count: filteredProducts.length, defaultValue: 'Showing {{count}} total packages' })}
+                </p>
 
-              <div className="catalog-controls">
-                <button
-                  type="button"
-                  className="btn btn-secondary catalog-filter-toggle-btn"
-                  onClick={() => setShowMobileFilters((prev) => !prev)}
-                >
-                  <FiSliders size={16} aria-hidden="true" />
-                  {t('catalog.controls.filters', 'Filters')}
-                </button>
-
-                <label className="catalog-sort">
-                  <span>{t('catalog.controls.sortBy', 'Sort by:')}</span>
-                  <select className="form-control" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                    <option value="Popularity">{t('catalog.controls.popularity', 'Popularity')}</option>
-                    <option value="Price Low to High">{t('catalog.controls.priceLowHigh', 'Price: Low → High')}</option>
-                    <option value="Price High to Low">{t('catalog.controls.priceHighLow', 'Price: High → Low')}</option>
-                  </select>
-                </label>
-
-                <div className="catalog-view-toggle" role="group" aria-label="View">
-                  <button type="button" onClick={() => setViewMode('grid')} aria-label="Grid view" aria-pressed={viewMode === 'grid'}>
-                    <FiGrid size={18} aria-hidden="true" />
+                <div className="catalog-controls">
+                  <button
+                    type="button"
+                    className="btn btn-secondary catalog-filter-toggle-btn"
+                    onClick={() => setShowMobileFilters((prev) => !prev)}
+                  >
+                    <FiSliders size={16} aria-hidden="true" />
+                    {t('catalog.controls.filters', 'Filters')}
                   </button>
-                  <button type="button" onClick={() => setViewMode('list')} aria-label="List view" aria-pressed={viewMode === 'list'}>
-                    <FiList size={18} aria-hidden="true" />
-                  </button>
+
+                  <label className="catalog-sort">
+                    <span>{t('catalog.controls.sortBy', 'Sort by:')}</span>
+                    <select className="form-control" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                      <option value="Popularity">{t('catalog.controls.popularity', 'Popularity')}</option>
+                      <option value="Price Low to High">{t('catalog.controls.priceLowHigh', 'Price: Low → High')}</option>
+                      <option value="Price High to Low">{t('catalog.controls.priceHighLow', 'Price: High → Low')}</option>
+                    </select>
+                  </label>
+
+                  <div className="catalog-view-toggle" role="group" aria-label="View">
+                    <button type="button" onClick={() => setViewMode('grid')} aria-label="Grid view" aria-pressed={viewMode === 'grid'}>
+                      <FiGrid size={18} aria-hidden="true" />
+                    </button>
+                    <button type="button" onClick={() => setViewMode('list')} aria-label="List view" aria-pressed={viewMode === 'list'}>
+                      <FiList size={18} aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Category-Wise Product Sections */}
-            {loading ? (
+            {error ? (
+              <LoadErrorCard
+                reason={error.reason}
+                onRetry={fetchCatalogData}
+                retrying={loading}
+                lastTriedAt={error.at}
+              />
+            ) : loading ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '1.25rem' }}>
                 <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
-              </div>
-            ) : error ? (
-              <div style={{ backgroundColor: '#fef3f2', border: '1px solid #f5c2bd', borderRadius: 'var(--radius-lg)', padding: '2rem', color: '#b42318', textAlign: 'center' }}>
-                <p style={{ fontWeight: 600, margin: 0 }}>{error}</p>
               </div>
             ) : filteredProducts.length === 0 ? (
               <div style={{ backgroundColor: '#ffffff', borderRadius: 'var(--radius-lg)', padding: '3rem 1.5rem', textAlign: 'center', border: '1px solid #dfe5ee' }}>
