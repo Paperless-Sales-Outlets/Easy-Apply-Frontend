@@ -605,6 +605,18 @@
       "subtitle": "Try adjusting your filters or search keywords.",
       "resetFilters": "Reset Filters"
     },
+    "error": {
+      "unavailableTitle": "Packages are temporarily unavailable",
+      "unavailableMessage": "We're having trouble loading our packages right now. Please try again in a few moments, or call us for help.",
+      "offlineTitle": "You're offline",
+      "offlineMessage": "Check your internet connection. This page will load automatically when you're back online.",
+      "emptyTitle": "No packages to show right now",
+      "emptyMessage": "Our package list is being updated. Please check again shortly, or call us for help choosing a package.",
+      "retry": "Try again",
+      "retrying": "Trying again…",
+      "callSupport": "Call 1212",
+      "lastTried": "Last tried at {{time}}"
+    },
     "card": {
       "addToCart": "Add to Cart",
       "viewDetails": "View Details",
@@ -628,6 +640,8 @@
     }
   },
   "productDetail": {
+    "loadErrorTitle": "This package is temporarily unavailable",
+    "loadErrorMessage": "We're having trouble loading the details right now. Please try again in a few moments, or call us for help.",
     "addedToCart": "{{name}} added to cart!",
     "addToCartError": "Could not add the product to your cart. Please try again.",
     "catalogueBreadcrumb": "Product Catalogue",
