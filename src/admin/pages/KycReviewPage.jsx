@@ -1090,7 +1090,7 @@ export default function KycReviewPage() {
                   </>
                 ) : (
                   <div className="kycv-nochecks">
-                    New cases are reviewed automatically within a minute. You can also press <strong>Run automatic review</strong> on the page, or re-run this case.
+                    New cases are reviewed automatically within 15 minutes. You can also press <strong>Run automatic review</strong> on the page, or re-run this case.
                   </div>
                 )}
               </section>
