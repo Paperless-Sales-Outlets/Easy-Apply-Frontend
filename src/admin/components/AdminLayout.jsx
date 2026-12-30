@@ -96,13 +96,13 @@ const NAV_ICONS = {
 const NAV_BY_KEY = {
   ...Object.fromEntries(MODULE_ACCESS.map((item) => [item.key, { ...item, icon: NAV_ICONS[item.key] }])),
   users: { key: 'users', label: 'User Management', icon: NAV_ICONS.users },
-  // Sales Officer Management â€” Admin can manage all officers + their QR codes
+  // Sales Officer Management — Admin can manage all officers + their QR codes
   'sales-officers': { key: 'sales-officers', label: 'QR Management', icon: NAV_ICONS['sales-officers'] },
   'audit-logs': { key: 'audit-logs', label: 'Audit Logs', icon: NAV_ICONS['audit-logs'] },
   branches: { key: 'branches', label: 'Branches', icon: NAV_ICONS.branches },
-  // Backup Dashboard â€” shown only when the server says this user may use backups (BACKUP_ALLOWED_ROLES)
+  // Backup Dashboard — shown only when the server says this user may use backups (BACKUP_ALLOWED_ROLES)
   backups: { key: 'backups', label: 'Backups', icon: NAV_ICONS.backups },
-  // Sales Officer personal dashboard â€” visible only to Sales Officer role
+  // Sales Officer personal dashboard — visible only to Sales Officer role
   'so-dashboard': { key: 'so-dashboard', label: 'My Dashboard', icon: NAV_ICONS['so-dashboard'] },
 };
 
@@ -172,13 +172,13 @@ export default function AdminLayout({ activePage, setActivePage, children, onSel
     ? admin.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
     : 'A';
 
-  // 'Admin' and 'Staff' are the only fixed labels â€” everything else is a
+  // 'Admin' and 'Staff' are the only fixed labels — everything else is a
   // custom role name an Admin defined in User Management, shown as-is.
   const roleLabel = { Admin: 'Administrator', Staff: 'Staff' }[admin?.role] || admin?.role || 'Staff';
 
   return (
     <div className="admin-shell">
-      {/* â”€â”€ Mobile hamburger â”€â”€ */}
+      {/* ── Mobile hamburger ── */}
       <button
         type="button"
         className="admin-mobile-toggle"
@@ -197,7 +197,7 @@ export default function AdminLayout({ activePage, setActivePage, children, onSel
         )}
       </button>
 
-      {/* â”€â”€ Mobile overlay â”€â”€ */}
+      {/* ── Mobile overlay ── */}
       {mobileNavOpen && (
         <div
           className="admin-sidebar-overlay"
@@ -206,7 +206,7 @@ export default function AdminLayout({ activePage, setActivePage, children, onSel
         />
       )}
 
-      {/* â”€â”€ Sidebar â”€â”€ */}
+      {/* ── Sidebar ── */}
       <aside className={`admin-sidebar${mobileNavOpen ? ' open' : ''}`} aria-label="Admin Navigation">
         <div className="admin-sidebar-logo">
           <img className="admin-sidebar-logo-img" src={sltLogo} alt="SLTMobitel" />
@@ -236,7 +236,7 @@ export default function AdminLayout({ activePage, setActivePage, children, onSel
                     <span style={{ fontSize: '1rem' }}>{item.icon}</span>
                     {item.label}
                     {item.key === 'forms' && (
-                      <span className={`admin-nav-caret${openForms ? ' open' : ''}`}>â–¾</span>
+                      <span className={`admin-nav-caret${openForms ? ' open' : ''}`}>▾</span>
                     )}
                   </button>
                   {item.key === 'forms' && openForms && (
@@ -279,7 +279,7 @@ export default function AdminLayout({ activePage, setActivePage, children, onSel
           </div>
       </aside>
 
-      {/* â”€â”€ Main Content â”€â”€ */}
+      {/* ── Main Content ── */}
       <div className="admin-main">
         <div className="admin-topbar" />
         <div className={`admin-page${['dashboard', 'forms', 'analytics', 'kyc', 'appointments', 'technician', 'users', 'branches', 'audit-logs', 'sales-officers', 'so-dashboard', 'leads'].includes(activePage) ? ' admin-page-wide' : ''}`}>

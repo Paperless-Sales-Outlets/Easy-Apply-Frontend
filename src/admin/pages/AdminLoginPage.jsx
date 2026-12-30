@@ -97,7 +97,7 @@ export default function AdminLoginPage({ onLogin }) {
             </h2>
             <p className="admin-login-aside-text">
               Review incoming applications, verify KYC, schedule appointments and
-              coordinate field technicians â€” all backed by real-time reporting.
+              coordinate field technicians — all backed by real-time reporting.
             </p>
 
             <ul className="admin-login-highlights">
@@ -116,7 +116,7 @@ export default function AdminLoginPage({ onLogin }) {
           </div>
 
           <p className="admin-login-aside-foot">
-            SLTMobitel EasyApply Â· Authorised personnel only
+            SLTMobitel EasyApply · Authorised personnel only
           </p>
         </section>
 
@@ -186,7 +186,7 @@ export default function AdminLoginPage({ onLogin }) {
                     name="password"
                     type={showPassword ? 'text' : 'password'}
                     className="admin-login-input has-toggle"
-                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                    placeholder="••••••••"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     required
@@ -214,7 +214,7 @@ export default function AdminLoginPage({ onLogin }) {
                 {loading ? (
                   <>
                     <span className="admin-login-spinner" aria-hidden="true" />
-                    Signing inâ€¦
+                    Signing in…
                   </>
                 ) : (
                   <>

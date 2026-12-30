@@ -13,7 +13,7 @@ import api, {
 
 const AdminAuthContext = createContext(null);
 
-// Any account that isn't a Customer may sign into the Admin Portal â€” Admin,
+// Any account that isn't a Customer may sign into the Admin Portal — Admin,
 // legacy Staff, and any custom staff role an Admin has defined and assigned
 // from User Management.
 const isPortalRole = (role) => !!role && role !== 'Customer';
