@@ -862,6 +862,29 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
     nextStep();
   };
 
+  // Compact large Base64 images before final submission so the JSON payload stays well under proxy/server limits (HTTP 413)
+  const compactImageForSubmit = (dataUrl, maxWidth = 1000, quality = 0.72, maxBytes = 180 * 1024) =>
+    new Promise((resolve) => {
+      if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/') || dataUrl.length <= maxBytes) {
+        resolve(dataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+
   // Real submission — fired when user reviews all details and clicks Submit Application
   const submitApplication = async (paymentRef, phoneOverride) => {
     const authUser = getAuthUser();
@@ -880,6 +903,17 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
     setSubmitting(true);
     setSubmitError('');
     try {
+      const [compactNicFront, compactNicBack, compactFacePhoto, compactSignature] = await Promise.all([
+        compactImageForSubmit(formData.nicFront),
+        compactImageForSubmit(formData.nicBack),
+        compactImageForSubmit(formData.facePhoto),
+        compactImageForSubmit(formData.signature, 800, 0.75, 250 * 1024),
+      ]);
+
+      const compactProduct = selectedProduct
+        ? (({ rawTemplate: _ignored, ...rest }) => rest)(selectedProduct)
+        : selectedProduct;
+
       const res = await api.post('/applications', {
         serviceType: 'new-connection',
         // Pass the tracking token at the top level so the backend picks it up
@@ -888,13 +922,16 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
         verifiedEmail: formData.email && getVerifiedEmail() === String(formData.email).trim().toLowerCase() ? getVerifiedEmail() : '',
         formData: {
           ...formData,
+          nicFront: compactNicFront,
+          nicBack: compactNicBack,
+          facePhoto: compactFacePhoto,
           nic,
           nameFull,
           mobileNumber: phone,
           declarationAccepted: Boolean(formData.declarationAccepted),
-          signature: formData.signature || 'DIGITALLY_VERIFIED_OTP',
+          signature: compactSignature || 'DIGITALLY_VERIFIED_OTP',
           paymentReference: effectivePaymentRef,
-          product: selectedProduct,
+          product: compactProduct,
         },
         phone,
       });
@@ -908,7 +945,11 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
       await goToTracking(officialRef);
       return officialRef;
     } catch (err) {
-      setSubmitError(err.response?.data?.message || err.message || t('common.submitError'));
+      const msg =
+        err.response?.status === 413
+          ? 'Your uploaded images are too large to submit. Please re-capture or upload smaller photos and try again.'
+          : err.response?.data?.message || err.message || t('common.submitError');
+      setSubmitError(msg);
       setSubmitting(false);
       return null;
     }
