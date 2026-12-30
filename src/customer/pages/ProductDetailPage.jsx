@@ -1,5 +1,5 @@
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { getProductById, addToCart } from '../services/productService';
@@ -61,19 +61,13 @@ export default function ProductDetailPage() {
   };
 
   // Add product to shopping cart
-  const adding = useRef(false);
-
   const handleAddToCart = async (prod, qty = 1) => {
-    if (adding.current) return; // a repeat click while the first is still being saved
-    adding.current = true;
     try {
-      const result = await addToCart(prod._id || prod.id, qty);
+      await addToCart(prod._id || prod.id, qty);
 
       showToast(
-        result?.synced === false
-          ? t('productDetail.addedOffline', 'Added on this device, but we could not reach the server. Please check your connection.')
-          : t('productDetail.addedToCart', { name: prod.name || prod.productName || 'Product', defaultValue: `${prod.name || prod.productName || 'Product'} added to cart!` }),
-        result?.synced === false ? 'info' : 'success'
+        t('productDetail.addedToCart', { name: prod.name || prod.productName || 'Product', defaultValue: `${prod.name || prod.productName || 'Product'} added to cart!` }),
+        'success'
       );
     } catch (err) {
       console.error('Error adding product to cart:', err);
@@ -82,8 +76,6 @@ export default function ProductDetailPage() {
         t('productDetail.addToCartError', 'Could not add the product to your cart. Please try again.'),
         'error'
       );
-    } finally {
-      adding.current = false;
     }
   };
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
@@ -51,8 +51,6 @@ export default function CartPage() {
   const [loading, setLoading] = useState(true);
   const [recommended, setRecommended] = useState([]);
   const [toast, setToast] = useState(null);
-  const syncChain = useRef(Promise.resolve());
-  const addingRecommended = useRef(new Set());
 
   const fetchCartData = async () => {
     setLoading(true);
@@ -60,11 +58,9 @@ export default function CartPage() {
       const res = await getCart();
       const items = res?.data?.items || res?.cart?.items || res?.items || getLocalCart();
       setCart({ items });
-      if (res?.offline) showToast('We could not refresh your cart from the server. Showing the items saved on this device.', 'error');
     } catch (err) {
       console.warn('Could not fetch backend cart, using fallback:', err);
       setCart({ items: getLocalCart() });
-      showToast('We could not refresh your cart from the server. Showing the items saved on this device.', 'error');
     } finally {
       setLoading(false);
     }
@@ -101,9 +97,8 @@ export default function CartPage() {
     });
 
     try {
-      const result = await removeFromCart(productId);
-      if (result?.synced === false) showToast('Item removed here, but we could not reach the server. Please check your connection.', 'error');
-      else showToast('Item removed from cart', 'info');
+      await removeFromCart(productId);
+      showToast('Item removed from cart', 'info');
     } catch {
       showToast('Item removed', 'info');
     }
@@ -127,12 +122,12 @@ export default function CartPage() {
       };
     });
 
-    // 2. Persist in background (backend API & localStorage) without full page reload.
-    //    One change at a time, in click order, so quick clicks neither race nor get lost.
-    syncChain.current = syncChain.current
-      // Items loaded from the server carry the cart-row id as `_id` / `id`; the product id is what the cart is keyed by.
-      .then(() => addToCart({ ...item, _id: itemId, id: itemId }, delta))
-      .catch((err) => console.warn('Could not sync cart quantity:', err));
+    // 2. Persist in background (backend API & localStorage) without full page reload
+    try {
+      await addToCart(item, delta);
+    } catch (err) {
+      console.warn('Could not sync cart quantity:', err);
+    }
   };
 
   const items = cart?.items || [];
@@ -334,18 +329,10 @@ export default function CartPage() {
                       product={product}
                       onSelect={() => navigate('/new-connection/products')}
                       onToggleFavorite={() => { }}
-                      onAddToCart={async () => {
-                        const id = product._id || product.id;
-                        if (addingRecommended.current.has(id)) return; // repeat click while saving
-                        addingRecommended.current.add(id);
-                        try {
-                          const result = await addToCart(product, 1);
-                          setCart({ items: getLocalCart() });
-                          if (result?.synced === false) showToast('Added on this device, but we could not reach the server. Please check your connection.', 'error');
-                          else showToast(`${product.name} added to cart!`, 'success');
-                        } finally {
-                          addingRecommended.current.delete(id);
-                        }
+                      onAddToCart={() => {
+                        addToCart(product, 1);
+                        fetchCartData();
+                        showToast(`${product.name} added to cart!`, 'success');
                       }}
                     />
                   ))
