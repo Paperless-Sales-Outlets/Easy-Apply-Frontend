@@ -25,6 +25,7 @@ import { useVerifiedContext } from '../components/verification';
 import { getAuthUser, notifyAuthUpdated } from '../../shared/utils/authSession';
 import api from '../../shared/utils/api';
 import { downloadApplicationPdf } from '../../shared/utils/downloadApplicationPdf';
+import { SRI_LANKA_DISTRICTS, validateProfileAddress } from '../../shared/utils/profileAddress';
 import toast from 'react-hot-toast';
 import InstallationReviewModal from '../components/InstallationReviewModal';
 import sltlogoOnly from '../../assets/sltlogoOnly.png';
@@ -336,7 +337,7 @@ function ActionIconButton({ icon, label, onClick, color, hoverBg, borderColor, b
   );
 }
 
-function EditableField({ label, name, value, onChange, type = 'text' }) {
+function EditableField({ label, name, value, onChange, type = 'text', error, options, ...inputProps }) {
   return (
     <div style={{ marginBottom: '1.15rem' }}>
       <label
@@ -360,11 +361,15 @@ function EditableField({ label, name, value, onChange, type = 'text' }) {
         type={type}
         value={value}
         onChange={onChange}
+        list={options ? `${name}-options` : undefined}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${name}-error` : undefined}
+        {...inputProps}
         className="form-control"
         style={{
           width: '100%',
           padding: '0.65rem 0.85rem',
-          border: '1px solid var(--grey-300)',
+          border: `1px solid ${error ? '#b91c1c' : 'var(--grey-300)'}`,
           borderRadius: 'var(--radius)',
           fontFamily: 'var(--font-body)',
           fontSize: '0.94rem',
@@ -380,10 +385,20 @@ function EditableField({ label, name, value, onChange, type = 'text' }) {
           e.target.style.boxShadow = '0 0 0 3px rgba(0, 86, 162, 0.12)';
         }}
         onBlur={(e) => {
-          e.target.style.borderColor = 'var(--grey-300)';
+          e.target.style.borderColor = error ? '#b91c1c' : 'var(--grey-300)';
           e.target.style.boxShadow = 'none';
         }}
       />
+      {options && (
+        <datalist id={`${name}-options`}>
+          {options.map((o) => <option key={o} value={o} />)}
+        </datalist>
+      )}
+      {error && (
+        <div id={`${name}-error`} role="alert" style={{ marginTop: '0.35rem', color: '#b91c1c', fontSize: '0.8rem', fontWeight: 600 }}>
+          {error}
+        </div>
+      )}
     </div>
   );
 }
@@ -496,8 +511,19 @@ export default function MyProfilePage() {
     setEditDraft((prev) => ({ ...prev, [name]: value }));
   };
 
+  // Shown as the customer types, and block Save.
+  const fieldErrors = Object.fromEntries(
+    Object.entries(validateProfileAddress(editDraft)).map(([field, message]) => [field, t(`profile.invalid.${field}`, message)])
+  );
+
   const handleSave = async () => {
     setSaveError('');
+
+    const firstInvalid = Object.keys(fieldErrors)[0];
+    if (firstInvalid) {
+      document.getElementById(firstInvalid)?.focus();
+      return;
+    }
 
     if (editDraft.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(editDraft.email)) {
       setSaveError('Enter a valid email address.');
@@ -538,6 +564,11 @@ export default function MyProfilePage() {
       setIsEditing(false);
       toast.success('Profile updated successfully!');
     } catch (err) {
+      // The server refused these values, so don't keep them locally either.
+      if (err.response?.status === 400) {
+        setSaveError(err.response.data?.message || 'Please check your details and try again.');
+        return;
+      }
       console.warn('Backend update failed, falling back to local storage:', err);
       const fallback = { ...(authUser || {}) };
       EDITABLE_FIELDS.forEach((f) => {
@@ -803,9 +834,9 @@ export default function MyProfilePage() {
                 <EditableField label={t('wizard.review.email', 'Email')} name="email" value={editDraft.email} onChange={handleEditChange} type="email" />
                 <EditableField label={t('wizard.review.addressLine1', 'Address Line 1')} name="addressLine1" value={editDraft.addressLine1} onChange={handleEditChange} />
                 <EditableField label={t('wizard.review.addressLine2', 'Address Line 2')} name="addressLine2" value={editDraft.addressLine2} onChange={handleEditChange} />
-                <EditableField label={t('wizard.review.city', 'City')} name="city" value={editDraft.city} onChange={handleEditChange} />
-                <EditableField label={t('profile.district', 'District')} name="district" value={editDraft.district} onChange={handleEditChange} />
-                <EditableField label={t('profile.postalCode', 'Postal Code')} name="postalCode" value={editDraft.postalCode} onChange={handleEditChange} />
+                <EditableField label={t('wizard.review.city', 'City')} name="city" value={editDraft.city} onChange={handleEditChange} error={fieldErrors.city} />
+                <EditableField label={t('profile.district', 'District')} name="district" value={editDraft.district} onChange={handleEditChange} error={fieldErrors.district} options={SRI_LANKA_DISTRICTS} />
+                <EditableField label={t('profile.postalCode', 'Postal Code')} name="postalCode" value={editDraft.postalCode} onChange={handleEditChange} error={fieldErrors.postalCode} inputMode="numeric" maxLength={5} />
               </motion.div>
             ) : (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
