@@ -293,6 +293,7 @@ export default function LoopCheckStep({
   onAvailable,
   onGoBack,
   onDiscontinue,
+  onFeasibilityChange,
 }) {
   const [phase, setPhase] = useState('checking'); // 'checking' | 'completed'
   const [scanStep, setScanStep] = useState(1);
@@ -417,6 +418,15 @@ export default function LoopCheckStep({
   const isReqFeasible = ossData?.requestedServiceFeasible === true && selectedNetworkAvailable;
   const alternatives = ossData?.alternativeServices || [];
   const overallStatus = ossData?.overallStatus || 'UNAVAILABLE';
+  const canProceedLoop = phase === 'completed' && isReqFeasible && overallStatus !== 'UNAVAILABLE';
+
+  useEffect(() => {
+    onFeasibilityChange?.({
+      canProceed: canProceedLoop,
+      phase,
+      overallStatus,
+    });
+  }, [canProceedLoop, phase, overallStatus, onFeasibilityChange]);
 
   return (
     <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
@@ -1186,30 +1196,8 @@ export default function LoopCheckStep({
                   Re-check OSS
                 </button>
 
-                {/* Continue button is enabled when service is feasible */}
-                {isReqFeasible && overallStatus !== 'UNAVAILABLE' ? (
-                  <button
-                    type="button"
-                    onClick={onAvailable}
-                    style={{
-                      backgroundColor: 'var(--green-700)',
-                      color: 'var(--paper)',
-                      border: 'none',
-                      padding: '0.85rem 1.85rem',
-                      borderRadius: 'var(--radius-lg)',
-                      fontWeight: 700,
-                      fontSize: '0.95rem',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      boxShadow: 'var(--shadow-md)',
-                    }}
-                  >
-                    <span>Proceed to Identity Verification</span>
-                    <FiArrowRight size={17} />
-                  </button>
-                ) : (
+                {/* Show disabled status button only when service is unavailable */}
+                {(!isReqFeasible || overallStatus === 'UNAVAILABLE') && (
                   <button
                     type="button"
                     disabled

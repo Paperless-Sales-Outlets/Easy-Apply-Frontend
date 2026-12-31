@@ -24,6 +24,7 @@ import {
 import { useVerifiedContext } from '../components/verification';
 import { getAuthUser, notifyAuthUpdated } from '../../shared/utils/authSession';
 import api from '../../shared/utils/api';
+import { downloadApplicationPdf } from '../../shared/utils/downloadApplicationPdf';
 import toast from 'react-hot-toast';
 import InstallationReviewModal from '../components/InstallationReviewModal';
 import sltlogoOnly from '../../assets/sltlogoOnly.png';
@@ -1287,11 +1288,7 @@ export default function MyProfilePage() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexShrink: 0 }}>
                     <button
                       type="button"
-                      onClick={() => {
-                        const ref = selectedAppForView.referenceNumber;
-                        const apiBase = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) || 'http://localhost:5050/api';
-                        window.open(`${apiBase}/applications/by-ref/${encodeURIComponent(ref)}/pdf`, '_blank');
-                      }}
+                      onClick={() => downloadApplicationPdf(selectedAppForView.referenceNumber)}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',

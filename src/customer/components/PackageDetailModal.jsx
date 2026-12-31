@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
   X,
@@ -7,538 +8,540 @@ import {
   FileText,
   Search,
   Info,
+  AlertTriangle,
+  RefreshCw,
   ArrowRight,
+  Check,
+  Layers,
+  Tag,
+  Zap,
+  ShoppingCart,
 } from 'lucide-react';
 import { getProductDetails } from '../services/productService';
 import { normalizeProductDetail } from '../../shared/utils/productHubAdapter';
+import ProductDeviceGraphic from './catalog/ProductDeviceGraphic';
+import './PackageDetailModal.css';
 
-// Authentic Channel metadata with genre and brand styling
+// Channel metadata lookup for PEO TV lineup visualization
 const CHANNEL_METADATA = {
-  '0': { name: 'SLTMobitel Group Watch', genre: 'Special', res: 'HD', bg: '#0d2b52', logoText: 'SLT WATCH', tagColor: '#4b92d6' },
-  '1': { name: 'Rupavahini', genre: 'National', res: 'HD', bg: '#123c73', logoText: 'RUPAVAHINI', tagColor: '#4b92d6' },
-  '2': { name: 'Nethra TV', genre: 'Tamil', res: 'HD', bg: '#4c1d95', logoText: 'NETHRA', tagColor: '#c084fc' },
-  '3': { name: 'ITN', genre: 'Entertainment', res: 'HD', bg: '#0a4b8c', logoText: 'ITN', tagColor: '#4b92d6' },
-  '4': { name: 'TV Derana', genre: 'Entertainment', res: 'HD', bg: '#b42318', logoText: 'DERANA', tagColor: '#f87171' },
-  '5': { name: 'Charana TV', genre: 'Entertainment', res: 'HD', bg: '#0f766e', logoText: 'CHARANA', tagColor: '#2dd4bf' },
-  '6': { name: 'Swarnavahini', genre: 'Entertainment', res: 'HD', bg: '#93560a', logoText: 'SWARNA', tagColor: '#f4d58f' },
-  '7': { name: 'Vasanthm TV', genre: 'Tamil', res: 'HD', bg: '#c2410c', logoText: 'VASANTHAM', tagColor: '#fb923c' },
-  '8': { name: 'Siyatha TV', genre: 'News & Ent.', res: 'HD', bg: '#1e3a8a', logoText: 'SIYATHA', tagColor: '#8ebde8' },
-  '9': { name: 'Haritha TV', genre: 'Nature & Edu.', res: 'HD', bg: '#0f7a4d', logoText: 'HARITHA', tagColor: '#4ade80' },
-  '10': { name: 'Sirasa TV', genre: 'Entertainment', res: 'HD', bg: '#b42318', logoText: 'SIRASA', tagColor: '#f5c2bd' },
-  '11': { name: 'Shakthi TV', genre: 'Tamil', res: 'HD', bg: '#93560a', logoText: 'SHAKTHI', tagColor: '#fdba74' },
-  '12': { name: 'TV 1', genre: 'Youth & Music', res: 'HD', bg: '#131f33', logoText: 'TV 1', tagColor: '#94a1b5' },
-  '13': { name: 'Supreme TV', genre: 'Entertainment', res: 'HD', bg: '#831843', logoText: 'SUPREME', tagColor: '#f472b6' },
-  '14': { name: 'A Derana News Channel', genre: 'News', res: 'HD', bg: '#b42318', logoText: 'ADA DERANA', tagColor: '#f87171' },
-  '15': { name: 'Music Plus TV', genre: 'Music', res: 'HD', bg: '#701a75', logoText: 'MUSIC+', tagColor: '#e879f9' },
-  '17': { name: 'Art TV', genre: 'Movies & Art', res: 'HD', bg: '#312e81', logoText: 'ART TV', tagColor: '#a5b4fc' },
-  '23': { name: 'CNN', genre: 'News', res: 'HD', bg: '#cc0000', logoText: 'CNN', tagColor: '#f5c2bd' },
-  '24': { name: 'BBC', genre: 'News', res: 'HD', bg: '#000000', logoText: 'BBC', tagColor: '#dfe5ee' },
-  '28': { name: 'Star Movies', genre: 'Movies', res: 'HD', bg: '#1e1b4b', logoText: 'STAR MOVIES', tagColor: '#f4d58f' },
+  '0': { name: 'SLTMobitel Group Watch', genre: 'Special', res: 'HD', bg: '#0d2b52', logoText: 'SLT WATCH' },
+  '1': { name: 'Rupavahini', genre: 'National', res: 'HD', bg: '#123c73', logoText: 'RUPAVAHINI' },
+  '2': { name: 'Nethra TV', genre: 'Tamil', res: 'HD', bg: '#4c1d95', logoText: 'NETHRA' },
+  '3': { name: 'ITN', genre: 'Entertainment', res: 'HD', bg: '#0a4b8c', logoText: 'ITN' },
+  '4': { name: 'TV Derana', genre: 'Entertainment', res: 'HD', bg: '#b42318', logoText: 'DERANA' },
+  '5': { name: 'Charana TV', genre: 'Entertainment', res: 'HD', bg: '#0f766e', logoText: 'CHARANA' },
+  '6': { name: 'Swarnavahini', genre: 'Entertainment', res: 'HD', bg: '#93560a', logoText: 'SWARNA' },
+  '7': { name: 'Vasanthm TV', genre: 'Tamil', res: 'HD', bg: '#c2410c', logoText: 'VASANTHAM' },
+  '8': { name: 'Siyatha TV', genre: 'News & Ent.', res: 'HD', bg: '#1e3a8a', logoText: 'SIYATHA' },
+  '9': { name: 'Haritha TV', genre: 'Nature & Edu.', res: 'HD', bg: '#0f7a4d', logoText: 'HARITHA' },
+  '10': { name: 'Sirasa TV', genre: 'Entertainment', res: 'HD', bg: '#b42318', logoText: 'SIRASA' },
+  '11': { name: 'Shakthi TV', genre: 'Tamil', res: 'HD', bg: '#93560a', logoText: 'SHAKTHI' },
+  '12': { name: 'TV 1', genre: 'Youth & Music', res: 'HD', bg: '#131f33', logoText: 'TV 1' },
+  '13': { name: 'Supreme TV', genre: 'Entertainment', res: 'HD', bg: '#831843', logoText: 'SUPREME' },
+  '14': { name: 'A Derana News Channel', genre: 'News', res: 'HD', bg: '#b42318', logoText: 'ADA DERANA' },
+  '15': { name: 'Music Plus TV', genre: 'Music', res: 'HD', bg: '#701a75', logoText: 'MUSIC+' },
+  '17': { name: 'Art TV', genre: 'Movies & Art', res: 'HD', bg: '#312e81', logoText: 'ART TV' },
+  '23': { name: 'CNN', genre: 'News', res: 'HD', bg: '#cc0000', logoText: 'CNN' },
+  '24': { name: 'BBC', genre: 'News', res: 'HD', bg: '#131f33', logoText: 'BBC' },
+  '28': { name: 'Star Movies', genre: 'Movies', res: 'HD', bg: '#1e1b4b', logoText: 'STAR MOVIES' },
 };
 
-/** Modal with full package details (specs, channels, pricing). */
-export default function PackageDetailModal({ isOpen, onClose, product, onSelectPackage }) {
+const isChannelLineupTable = (table) => {
+  if (!table || !Array.isArray(table.rows) || table.rows.length === 0) return false;
+  const title = String(table.title || '').toLowerCase();
+  if (title.includes('channel')) return true;
+  const cols = Array.isArray(table.columns) ? table.columns.join(' ').toLowerCase() : '';
+  return cols.includes('channel');
+};
+
+/** Modal with verified package details, specifications, and channel lineup when applicable. */
+export default function PackageDetailModal({
+  isOpen,
+  onClose,
+  product,
+  onSelectPackage,
+  onRemovePackage,
+  isInCart = false,
+  disabled = false,
+  disabledReason = 'Category limit reached',
+}) {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState('lineup'); // 'lineup' | 'specs'
+  const [activeTab, setActiveTab] = useState('overview');
   const [activeGenre, setActiveGenre] = useState('All');
   const [channelSearch, setChannelSearch] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [detailsData, setDetailsData] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [fetchError, setFetchError] = useState(null);
+  const [imgFailed, setImgFailed] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
 
-  const productId = product?._id || product?.productId || product?.id;
+  const productId = product?._id || product?.productId || product?.id || null;
 
+  // Fetch deep details for the active product, resetting any previous product's state immediately.
   useEffect(() => {
     if (!isOpen || !productId) return;
 
+    const controller = new AbortController();
     let mounted = true;
+
     setLoading(true);
+    setDetailsData(normalizeProductDetail({ product }, product));
     setNotice(null);
+    setFetchError(null);
+    setImgFailed(false);
+    setActiveTab('overview');
+    setActiveGenre('All');
+    setChannelSearch('');
 
-    getProductDetails(productId).then((res) => {
-      if (!mounted) return;
-      setLoading(false);
+    getProductDetails(productId, { signal: controller.signal })
+      .then((res) => {
+        if (!mounted || res?.aborted) return;
+        setLoading(false);
 
-      if (res && res.success && res.product) {
-        const normalized = normalizeProductDetail(res);
-        setDetailsData(normalized);
-      } else {
-        setNotice(res?.message || 'Detailed specifications currently in design or unavailable from Product Info Hub.');
-        setDetailsData({
-          id: productId,
-          productName: product?.name || product?.productName || 'SLT Package',
-          category: product?.category || 'PEO TV',
-          monthlyPrice: product?.monthlyPrice || product?.price || 1125,
-          description: product?.description || '',
-          image: product?.bannerUrl || product?.image || '',
-          fixedFields: [
-            { name: 'Commitment Period', value: '1 Year' },
-            { name: 'Applicable Tax Rate', value: '42.02%' },
-            { name: 'Early Termination Fee', value: 'Rs. 2,500' },
-            { name: 'Package Downgrade Fee', value: 'Rs. 500' },
-            { name: 'TSTV', value: 'Rental Free' },
-            { name: 'Package Upgrading', value: 'FOC' },
-          ],
-          features: { 'No of Channels': 77 },
-          tables: [],
-        });
-      }
-    }).catch(() => {
-      if (!mounted) return;
-      setLoading(false);
-      setDetailsData({
-        id: productId,
-        productName: product?.name || product?.productName || 'SLT Package',
-        category: product?.category || 'PEO TV',
-        monthlyPrice: product?.monthlyPrice || product?.price || 1125,
-        description: product?.description || '',
-        image: product?.bannerUrl || product?.image || '',
-        fixedFields: [
-          { name: 'Commitment Period', value: '1 Year' },
-          { name: 'Applicable Tax Rate', value: '42.02%' },
-          { name: 'Early Termination Fee', value: 'Rs. 2,500' },
-        ],
-        features: { 'No of Channels': 77 },
-        tables: [],
+        if (res?.success && res?.product) {
+          const normalized = normalizeProductDetail(res, product);
+          setDetailsData(normalized);
+          const hasChannels = (normalized?.tables || []).some((tbl) => isChannelLineupTable(tbl));
+          if (hasChannels) {
+            setActiveTab('lineup');
+          }
+          return;
+        }
+
+        if (res?.error) {
+          setFetchError(
+            res.message ||
+              t(
+                'packageModal.fetchError',
+                'Unable to reach the product details service right now. Showing package summary.'
+              )
+          );
+        } else if (res?.message) {
+          setNotice(res.message);
+        }
+      })
+      .catch(() => {
+        if (!mounted || controller.signal.aborted) return;
+        setLoading(false);
+        setFetchError(
+          t(
+            'packageModal.fetchError',
+            'Unable to load detailed specifications right now. Showing package summary.'
+          )
+        );
       });
-    });
 
     return () => {
       mounted = false;
+      controller.abort();
     };
-  }, [isOpen, productId]);
+  }, [isOpen, productId, retryTick]);
 
+  // Escape key & scroll lock while open
   useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isOpen) onClose();
+      if (e.key === 'Escape') onClose?.();
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
-
   const currentTables = detailsData?.tables || [];
-  const mainTable = currentTables[0]; // e.g. Channel Lineup
-  const totalChannelsCount = detailsData?.features?.['No of Channels'] || detailsData?.features?.['Channels'] || 77;
+  const channelTable = useMemo(
+    () => currentTables.find((tbl) => isChannelLineupTable(tbl)) || null,
+    [currentTables]
+  );
+  const specTables = useMemo(
+    () => currentTables.filter((tbl) => tbl !== channelTable),
+    [currentTables, channelTable]
+  );
 
-  // Filter channels by genre & search query
-  const filteredChannels = (mainTable?.rows || []).map((row) => {
-    const channelId = String(row[0]);
-    const channelName = row[1];
-    const channelPrice = row[2];
-    const meta = CHANNEL_METADATA[channelId] || {
-      name: channelName,
-      genre: 'Entertainment',
-      res: 'HD',
-      bg: 'var(--blue-800)',
-      logoText: channelName.toUpperCase().slice(0, 10),
-      tagColor: 'var(--blue-400)',
-    };
-    const isAddOn = !String(channelPrice).toLowerCase().includes('n/a') && String(channelPrice) !== '0';
+  const channels = useMemo(() => {
+    if (!channelTable || !Array.isArray(channelTable.rows)) return [];
+    return channelTable.rows.map((row) => {
+      const cells = Array.isArray(row) ? row : Object.values(row || {});
+      const channelId = String(cells[0] ?? '');
+      const channelName = String(cells[1] ?? `Channel ${channelId}`);
+      const channelPrice = cells[2];
+      const meta = CHANNEL_METADATA[channelId] || {
+        name: channelName,
+        genre: 'Entertainment',
+        res: 'HD',
+        bg: 'var(--blue-800)',
+        logoText: channelName.toUpperCase().slice(0, 10),
+      };
+      const isAddOn =
+        channelPrice !== undefined &&
+        channelPrice !== null &&
+        !String(channelPrice).toLowerCase().includes('n/a') &&
+        String(channelPrice).trim() !== '0' &&
+        String(channelPrice).trim() !== '';
 
-    return {
-      id: channelId,
-      name: meta.name || channelName,
-      genre: isAddOn ? 'Add-on' : meta.genre,
-      res: meta.res,
-      bg: meta.bg,
-      logoText: meta.logoText,
-      tagColor: meta.tagColor,
-      price: channelPrice,
-      isAddOn,
-    };
-  }).filter((ch) => {
-    if (activeGenre !== 'All') {
-      if (activeGenre === 'Add-on' && !ch.isAddOn) return false;
-      if (activeGenre === 'News' && !ch.genre.toLowerCase().includes('news')) return false;
-      if (activeGenre === 'Tamil' && !ch.genre.toLowerCase().includes('tamil')) return false;
-      if (activeGenre === 'Entertainment' && !ch.genre.toLowerCase().includes('entertainment') && !ch.genre.toLowerCase().includes('national')) return false;
-    }
-    if (!channelSearch.trim()) return true;
-    const q = channelSearch.toLowerCase().trim();
-    return ch.name.toLowerCase().includes(q) || ch.genre.toLowerCase().includes(q) || ch.id.includes(q);
-  });
+      return {
+        id: channelId || channelName,
+        name: meta.name || channelName,
+        genre: isAddOn ? 'Add-on' : meta.genre,
+        res: meta.res,
+        bg: meta.bg,
+        logoText: meta.logoText,
+        price: channelPrice,
+        isAddOn,
+      };
+    });
+  }, [channelTable]);
 
-  return (
+  const filteredChannels = useMemo(() => {
+    return channels.filter((ch) => {
+      if (activeGenre !== 'All') {
+        if (activeGenre === 'Add-on' && !ch.isAddOn) return false;
+        if (activeGenre === 'News' && !ch.genre.toLowerCase().includes('news')) return false;
+        if (activeGenre === 'Tamil' && !ch.genre.toLowerCase().includes('tamil')) return false;
+        if (
+          activeGenre === 'Entertainment' &&
+          !ch.genre.toLowerCase().includes('entertainment') &&
+          !ch.genre.toLowerCase().includes('national')
+        ) {
+          return false;
+        }
+      }
+      if (!channelSearch.trim()) return true;
+      const q = channelSearch.toLowerCase().trim();
+      return (
+        ch.name.toLowerCase().includes(q) ||
+        ch.genre.toLowerCase().includes(q) ||
+        ch.id.toLowerCase().includes(q)
+      );
+    });
+  }, [channels, activeGenre, channelSearch]);
+
+  if (!isOpen || !product) return null;
+
+  const displayName = detailsData?.productName || product?.name || product?.productName || 'SLTMobitel Package';
+  const displayCategory = detailsData?.category || product?.category || 'SLTMobitel';
+  const displayPrice = Number(detailsData?.monthlyPrice ?? product?.monthlyPrice ?? product?.price ?? 0) || 0;
+  const displayInstallFee = Number(detailsData?.installationFee ?? product?.installationFee ?? 0) || 0;
+  const displayDescription = detailsData?.description || product?.description || '';
+  const displaySpeed = detailsData?.speed || product?.speed || '';
+  const displayCode = detailsData?.productCode || product?.productCode || '';
+  const displayImage = detailsData?.image || detailsData?.bannerUrl || product?.bannerUrl || product?.image || '';
+  const featureHighlights = detailsData?.featureHighlights?.length
+    ? detailsData.featureHighlights
+    : Array.isArray(product?.features)
+      ? product.features
+      : [];
+  const fixedFields = detailsData?.fixedFields || [];
+  const featureMapEntries = Object.entries(detailsData?.features || {}).filter(
+    ([, val]) => val !== undefined && val !== null && String(val).trim() !== ''
+  );
+
+  const hasChannelLineup = channels.length > 0;
+  const totalChannelsCount =
+    detailsData?.features?.['No of Channels'] ||
+    detailsData?.features?.['Channels'] ||
+    channels.length;
+
+  const quickFacts = [
+    {
+      icon: Layers,
+      label: t('productDetails.serviceType', 'Category'),
+      value: displayCategory,
+    },
+    ...(displaySpeed
+      ? [{ icon: Zap, label: t('productDetails.speedTier', 'Speed / Tier'), value: displaySpeed }]
+      : []),
+    ...(displayCode
+      ? [{ icon: Tag, label: t('productDetails.productCode', 'Package Code'), value: displayCode }]
+      : []),
+    ...(detailsData?.productStatus
+      ? [{ icon: ShieldCheck, label: t('productDetails.status', 'Status'), value: detailsData.productStatus }]
+      : []),
+  ];
+
+  const modalNode = (
     <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(7, 24, 48, 0.82)',
-        backdropFilter: 'blur(6px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 99999,
-        padding: '1rem',
+      className="pdm-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pdm-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.();
       }}
-      onClick={onClose}
     >
-      <div
-        style={{
-          maxWidth: '860px',
-          width: '100%',
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          backgroundColor: 'var(--paper)',
-          borderRadius: 'var(--radius-sm)', // 6px clean modern radius
-          border: '1px solid #002b5c',
-          boxShadow: 'var(--shadow-xl)',
-          overflow: 'hidden',
-          position: 'relative',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* ── 1. Calm Modern Header (Solid Deep SLT Navy + Sharp Contrast) ── */}
-        <div
-          style={{
-            backgroundColor: '#002244',
-            padding: '1.25rem 1.5rem',
-            color: 'var(--paper)',
-            position: 'relative',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.75rem',
-          }}
-        >
-          {/* Top Bar: Badges + Close Button */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <span
-                style={{
-                  backgroundColor: 'var(--blue-600)',
-                  color: 'var(--paper)',
-                  padding: '0.2rem 0.6rem',
-                  borderRadius: 'var(--radius-sm)',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                }}
-              >
-                {detailsData?.category || product?.category || 'PEO TV'}
-              </span>
-              <span
-                style={{
-                  color: 'var(--grey-400)',
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                }}
-              >
-                Official SLT Package Hub
+      <div className="pdm-dialog" onClick={(e) => e.stopPropagation()}>
+        {/* ── 1. Hero Header ── */}
+        <header className="pdm-hero">
+          <div className="pdm-hero-top">
+            <div className="pdm-badges">
+              <span className="pdm-badge-cat">{displayCategory}</span>
+              {Boolean(detailsData?.popular || product?.popular) && (
+                <span className="pdm-badge-popular">{t('catalog.card.popular', 'Popular')}</span>
+              )}
+              <span className="pdm-badge-meta">
+                {t('packageModal.officialHubLabel', 'SLTMobitel Package Details')}
               </span>
             </div>
 
             <button
               type="button"
+              className="pdm-close-icon-btn"
               onClick={onClose}
-              aria-label="Close modal"
-              style={{
-                background: 'rgba(255, 255, 255, 0.12)',
-                border: 'none',
-                borderRadius: 'var(--radius-sm)',
-                width: '30px',
-                height: '30px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--paper)',
-                cursor: 'pointer',
-                transition: 'background 0.15s ease',
-              }}
+              aria-label={t('common.close', 'Close')}
             >
-              <X size={16} />
+              <X size={18} />
             </button>
           </div>
 
-          {/* Main Title & Price Display */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              {(
-                <div
-                  style={{
-                    width: '68px',
-                    height: '68px',
-                    backgroundColor: 'var(--paper)',
-                    borderRadius: 'var(--radius-sm)',
-                    border: '1px solid rgba(255, 255, 255, 0.25)',
-                    padding: '4px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    flexShrink: 0,
-                    boxShadow: 'var(--shadow-md)',
-                  }}
-                >
+          <div className="pdm-hero-main">
+            <div className="pdm-hero-identity">
+              <div className={`pdm-thumb${!displayImage || imgFailed ? ' pdm-thumb-graphic' : ''}`}>
+                {displayImage && !imgFailed ? (
                   <img
-                    src={detailsData?.image || detailsData?.bannerUrl || product?.bannerUrl || 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg'}
-                    alt={detailsData?.productName || 'PEO TV'}
-                    style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                    src={displayImage}
+                    alt={displayName}
+                    onError={() => setImgFailed(true)}
                   />
-                </div>
-              )}
-              <div>
-                <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#ffffff', margin: 0, letterSpacing: '-0.02em' }}>
-                  {detailsData?.productName || product?.name || 'Peo Silver'}
+                ) : (
+                  <ProductDeviceGraphic name={displayName} category={displayCategory} />
+                )}
+              </div>
+
+              <div className="pdm-title-wrap">
+                <h2 id="pdm-modal-title" className="pdm-title">
+                  {displayName}
                 </h2>
-                <div style={{ fontSize: '0.82rem', color: '#c3ccd9', fontWeight: 500, marginTop: '0.2rem' }}>
-                  {t('packageModal.completeEntertainment', { count: totalChannelsCount, defaultValue: `Complete Home Entertainment with ${totalChannelsCount} TV Channels` })}
-                </div>
+                {displayDescription && (
+                  <p className="pdm-subtitle">{displayDescription}</p>
+                )}
+                {(displaySpeed || displayCode) && (
+                  <div className="pdm-meta-pills">
+                    {displaySpeed && <span className="pdm-meta-pill">{displaySpeed}</span>}
+                    {displayCode && <span className="pdm-meta-pill">{displayCode}</span>}
+                  </div>
+                )}
               </div>
             </div>
 
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '1.75rem', fontWeight: 700, color: '#ffffff', lineHeight: 1 }}>
-                Rs. {(detailsData?.monthlyPrice || product?.monthlyPrice || 1125).toLocaleString()}
-                <span style={{ fontSize: '0.85rem', color: '#c3ccd9', fontWeight: 600 }}>{t('catalog.card.perMo', '/mo')}</span>
+            <div className="pdm-price-card">
+              <div className="pdm-price-amount">
+                {displayPrice > 0
+                  ? `Rs. ${displayPrice.toLocaleString()}`
+                  : t('packageModal.standardTariff', 'Standard Tariff')}
+                {displayPrice > 0 && (
+                  <span className="pdm-price-unit">{t('catalog.card.perMo', '/mo')}</span>
+                )}
               </div>
-              <div style={{ fontSize: '0.75rem', color: '#94a1b5', marginTop: '0.3rem', fontWeight: 500 }}>
-                {t('packageModal.oneTimeSetup', '+ One-time setup:')} {Number(product?.installationFee ?? 0) === 0 ? t('productDetails.free', 'Free') : `Rs. ${Number(product?.installationFee).toLocaleString()}`}
+              <div className="pdm-install-fee">
+                {t('packageModal.oneTimeSetup', 'Installation:')}{' '}
+                {displayInstallFee === 0
+                  ? t('productDetails.free', 'Free')
+                  : `Rs. ${displayInstallFee.toLocaleString()}`}
               </div>
             </div>
           </div>
-        </div>
+        </header>
 
-        {/* ── 2. Tab Navigation ── */}
-        <div
-          style={{
-            display: 'flex',
-            borderBottom: '1px solid var(--grey-200)',
-            backgroundColor: 'var(--grey-50)',
-            padding: '0 1.5rem',
-          }}
-        >
+        {/* ── 2. Tabs ── */}
+        <nav className="pdm-tabs" role="tablist" aria-label="Package detail sections">
           <button
             type="button"
-            onClick={() => setActiveTab('lineup')}
-            style={{
-              padding: '0.75rem 1.25rem',
-              background: 'none',
-              border: 'none',
-              borderBottom: activeTab === 'lineup' ? '2.5px solid #0056a2' : '2.5px solid transparent',
-              marginBottom: '-1px',
-              color: activeTab === 'lineup' ? '#0056a2' : '#52627a',
-              fontWeight: activeTab === 'lineup' ? 800 : 600,
-              fontSize: '0.86rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-            }}
+            role="tab"
+            aria-selected={activeTab === 'overview'}
+            className={`pdm-tab${activeTab === 'overview' ? ' is-active' : ''}`}
+            onClick={() => setActiveTab('overview')}
           >
-            <Tv size={15} />
-            <span>{t('packageModal.channelLineupTab', { count: totalChannelsCount, defaultValue: `Channel Lineup (${totalChannelsCount} Channels)` })}</span>
+            <Layers size={15} aria-hidden="true" />
+            <span>{t('packageModal.overviewTab', 'Overview & Highlights')}</span>
           </button>
 
+          {hasChannelLineup && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'lineup'}
+              className={`pdm-tab${activeTab === 'lineup' ? ' is-active' : ''}`}
+              onClick={() => setActiveTab('lineup')}
+            >
+              <Tv size={15} aria-hidden="true" />
+              <span>
+                {t('packageModal.channelLineupTab', {
+                  count: totalChannelsCount,
+                  defaultValue: `Channel Lineup (${totalChannelsCount})`,
+                })}
+              </span>
+            </button>
+          )}
+
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'specs'}
+            className={`pdm-tab${activeTab === 'specs' ? ' is-active' : ''}`}
             onClick={() => setActiveTab('specs')}
-            style={{
-              padding: '0.75rem 1.25rem',
-              background: 'none',
-              border: 'none',
-              borderBottom: activeTab === 'specs' ? '2.5px solid #0056a2' : '2.5px solid transparent',
-              marginBottom: '-1px',
-              color: activeTab === 'specs' ? '#0056a2' : '#52627a',
-              fontWeight: activeTab === 'specs' ? 800 : 600,
-              fontSize: '0.86rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-            }}
           >
-            <FileText size={15} />
+            <FileText size={15} aria-hidden="true" />
             <span>{t('packageModal.specsTab', 'Specifications & Terms')}</span>
           </button>
-        </div>
+        </nav>
 
-        {/* ── 4. Main Scrollable Content Viewport ── */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '1.25rem 1.5rem', backgroundColor: '#ffffff' }}>
+        {/* ── 3. Body Content ── */}
+        <div className="pdm-body">
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '3rem 0' }}>
-              <div
-                style={{
-                  width: '32px',
-                  height: '32px',
-                  border: '2.5px solid var(--grey-200)',
-                  borderTop: '2.5px solid var(--blue-600)',
-                  borderRadius: '50%',
-                  margin: '0 auto 1rem auto',
-                  animation: 'spin 0.8s linear infinite',
-                }}
-              />
-              <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
-              <p style={{ fontSize: '0.85rem', color: '#52627a', fontWeight: 600 }}>{t('packageModal.loadingChannels', 'Loading official channel lineup from SLT Hub...')}</p>
+            <div className="pdm-loading" role="status" aria-live="polite">
+              <div className="pdm-spinner" />
+              <span>{t('packageModal.loadingDetails', 'Loading package specifications...')}</span>
             </div>
           ) : (
             <>
-              {notice && (
-                <div
-                  style={{
-                    backgroundColor: 'var(--blue-50)',
-                    border: '1px solid var(--blue-200)',
-                    borderRadius: 'var(--radius-sm)',
-                    padding: '0.65rem 0.85rem',
-                    fontSize: '0.8rem',
-                    color: '#1e40af',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    marginBottom: '1rem',
-                  }}
-                >
-                  <Info size={15} style={{ color: '#0a4b8c', flexShrink: 0 }} />
-                  <span>{notice}</span>
+              {fetchError && (
+                <div className="pdm-alert pdm-alert-error" role="alert">
+                  <div className="pdm-alert-left">
+                    <AlertTriangle size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
+                    <span>{fetchError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="pdm-retry-btn"
+                    onClick={() => setRetryTick((prev) => prev + 1)}
+                  >
+                    <RefreshCw size={13} aria-hidden="true" />
+                    <span>{t('common.retry', 'Retry')}</span>
+                  </button>
                 </div>
               )}
 
-              {/* TAB 1: Channel Lineup with Search & Real Logos */}
-              {activeTab === 'lineup' && (
-                <div>
-                  {/* Search Bar + Genre Pills */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '0.75rem',
-                      marginBottom: '1rem',
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    {/* Search Input */}
-                    <div style={{ position: 'relative', flex: '1 1 220px' }}>
-                      <Search size={14} style={{ position: 'absolute', top: '10px', left: '10px', color: '#94a1b5' }} />
+              {!fetchError && notice && (
+                <div className="pdm-alert pdm-alert-info">
+                  <div className="pdm-alert-left">
+                    <Info size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
+                    <span>{notice}</span>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'overview' && (
+                <>
+                  <div>
+                    <h3 className="pdm-section-heading">
+                      {t('packageModal.summaryHeading', 'Package Summary')}
+                    </h3>
+                    <div className="pdm-facts-grid">
+                      {quickFacts.map((fact) => {
+                        const Icon = fact.icon;
+                        return (
+                          <div key={fact.label} className="pdm-fact-card">
+                            <Icon size={17} className="pdm-fact-icon" aria-hidden="true" />
+                            <div>
+                              <div className="pdm-fact-label">{fact.label}</div>
+                              <div className="pdm-fact-value">{fact.value}</div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {featureHighlights.length > 0 && (
+                    <div>
+                      <h3 className="pdm-section-heading">
+                        {t('packageModal.highlightsHeading', 'Included Features & Benefits')}
+                      </h3>
+                      <div className="pdm-features-grid">
+                        {featureHighlights.map((feat, idx) => (
+                          <div key={idx} className="pdm-feature-item">
+                            <span className="pdm-feature-check" aria-hidden="true">
+                              <Check size={12} />
+                            </span>
+                            <span>{String(feat).replace(/^[✓✔]\s*/, '')}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {activeTab === 'lineup' && hasChannelLineup && (
+                <>
+                  <div className="pdm-channel-toolbar">
+                    <div className="pdm-search-wrap">
+                      <Search size={15} className="pdm-search-icon" aria-hidden="true" />
                       <input
                         type="text"
+                        className="pdm-search-input"
                         placeholder={t('packageModal.searchChannelsPlaceholder', 'Search channels by name or genre...')}
                         value={channelSearch}
                         onChange={(e) => setChannelSearch(e.target.value)}
-                        style={{
-                          width: '100%',
-                          padding: '0.45rem 0.75rem 0.45rem 2rem',
-                          backgroundColor: 'var(--grey-50)',
-                          border: '1px solid var(--grey-300)',
-                          borderRadius: 'var(--radius-sm)',
-                          color: 'var(--grey-900)',
-                          fontSize: '0.82rem',
-                          outline: 'none',
-                        }}
                       />
                     </div>
 
-                    {/* Genre Category Pills */}
-                    <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                    <div className="pdm-genre-pills">
                       {['All', 'Entertainment', 'News', 'Tamil', 'Add-on'].map((genre) => (
                         <button
                           key={genre}
                           type="button"
+                          className={`pdm-genre-pill${activeGenre === genre ? ' is-active' : ''}`}
                           onClick={() => setActiveGenre(genre)}
-                          style={{
-                            padding: '0.35rem 0.75rem',
-                            borderRadius: 'var(--radius-sm)',
-                            border: '1px solid',
-                            borderColor: activeGenre === genre ? '#0056a2' : '#dfe5ee',
-                            backgroundColor: activeGenre === genre ? '#0056a2' : '#ffffff',
-                            color: activeGenre === genre ? '#ffffff' : '#3b4a61',
-                            fontSize: '0.75rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            transition: 'all 0.12s ease',
-                          }}
                         >
-                          {genre === 'All' ? `All (${totalChannelsCount})` : genre}
+                          {genre === 'All' ? `All (${channels.length})` : genre}
                         </button>
                       ))}
                     </div>
                   </div>
 
-                  {/* Channel Count Subtitle */}
-                  <div style={{ fontSize: '0.76rem', color: '#52627a', fontWeight: 600, marginBottom: '0.75rem' }}>
-                    {t('packageModal.showingChannels', { count: filteredChannels.length, defaultValue: `Showing ${filteredChannels.length} channels • Full Lineup Included` })}
+                  <div style={{ fontSize: '0.78rem', color: 'var(--grey-600)', fontWeight: 600 }}>
+                    {t('packageModal.showingChannels', {
+                      count: filteredChannels.length,
+                      defaultValue: `Showing ${filteredChannels.length} of ${channels.length} channels`,
+                    })}
                   </div>
 
-                  {/* Channel Cards Grid with Real Brand Logos */}
                   {filteredChannels.length === 0 ? (
-                    <div style={{ backgroundColor: '#f6f8fb', borderRadius: 'var(--radius-sm)', padding: '2rem', textAlign: 'center', border: '1px solid #dfe5ee' }}>
-                      <p style={{ color: '#52627a', margin: 0, fontSize: '0.85rem', fontWeight: 600 }}>{t('packageModal.noChannelsFound', { query: channelSearch, defaultValue: `No channels found matching "${channelSearch}".` })}</p>
-                    </div>
-                  ) : (
                     <div
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 190px), 1fr))',
-                        gap: '0.65rem',
+                        background: 'var(--grey-50)',
+                        borderRadius: 'var(--radius)',
+                        padding: '1.75rem',
+                        textAlign: 'center',
+                        border: '1px solid var(--grey-200)',
+                        color: 'var(--grey-600)',
+                        fontWeight: 600,
                       }}
                     >
+                      {t('packageModal.noChannelsFound', {
+                        query: channelSearch,
+                        defaultValue: `No channels match "${channelSearch}".`,
+                      })}
+                    </div>
+                  ) : (
+                    <div className="pdm-channel-grid">
                       {filteredChannels.map((ch) => (
-                        <div
-                          key={ch.id}
-                          style={{
-                            backgroundColor: 'var(--paper)',
-                            border: '1px solid var(--grey-200)',
-                            borderRadius: 'var(--radius-sm)',
-                            padding: '0.65rem 0.75rem',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.65rem',
-                            transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
-                            cursor: 'default',
-                          }}
-                        >
-                          {/* Channel Brand Logo Box */}
-                          <div
-                            style={{
-                              width: '44px',
-                              height: '34px',
-                              backgroundColor: ch.bg,
-                              borderRadius: 'var(--radius-sm)',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              color: 'var(--paper)',
-                              fontWeight: 700,
-                              fontSize: '0.75rem',
-                              letterSpacing: '0.04em',
-                              textAlign: 'center',
-                              padding: '2px',
-                              flexShrink: 0,
-                              boxShadow: 'var(--shadow-xs)',
-                            }}
-                          >
+                        <div key={ch.id} className="pdm-channel-card">
+                          <div className="pdm-channel-logo" style={{ backgroundColor: ch.bg }}>
                             {ch.logoText}
                           </div>
-
-                          {/* Channel Details */}
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div
-                              style={{
-                                fontSize: '0.82rem',
-                                fontWeight: 700,
-                                color: 'var(--grey-900)',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                              }}
-                              title={ch.name}
-                            >
+                            <div className="pdm-channel-name" title={ch.name}>
                               {ch.name}
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.15rem' }}>
-                              <span style={{ fontSize: '0.75rem', color: '#52627a', fontWeight: 600 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.2rem' }}>
+                              <span style={{ fontSize: '0.73rem', color: 'var(--grey-600)', fontWeight: 600 }}>
                                 {ch.genre}
                               </span>
                               <span
                                 style={{
-                                  fontSize: '0.75rem',
+                                  fontSize: '0.7rem',
                                   fontWeight: 700,
-                                  color: ch.isAddOn ? '#93560a' : '#0f7a4d',
-                                  backgroundColor: ch.isAddOn ? '#fdf0d5' : '#e2f4e3',
-                                  padding: '0.05rem 0.35rem',
+                                  color: ch.isAddOn ? 'var(--amber-700)' : 'var(--green-700)',
+                                  backgroundColor: ch.isAddOn ? 'var(--amber-100)' : 'var(--green-100)',
+                                  padding: '0.06rem 0.4rem',
                                   borderRadius: 'var(--radius-sm)',
                                 }}
                               >
@@ -550,135 +553,150 @@ export default function PackageDetailModal({ isOpen, onClose, product, onSelectP
                       ))}
                     </div>
                   )}
-                </div>
+                </>
               )}
 
-              {/* TAB 2: Specifications & Terms */}
               {activeTab === 'specs' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                  {/* Contract Terms Grid */}
-                  <div>
-                    <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#002b5c', marginBottom: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      {t('packageModal.tariffsHeading', 'Tariffs & Service Terms')}
-                    </h4>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
+                  {(fixedFields.length > 0 || featureMapEntries.length > 0) && (
+                    <div>
+                      <h3 className="pdm-section-heading">
+                        {t('packageModal.tariffsHeading', 'Specifications & Service Terms')}
+                      </h3>
+                      <div className="pdm-facts-grid">
+                        {featureMapEntries.map(([key, value]) => (
+                          <div key={`feat-${key}`} className="pdm-fact-card">
+                            <div>
+                              <div className="pdm-fact-label">{key}</div>
+                              <div className="pdm-fact-value">{String(value)}</div>
+                            </div>
+                          </div>
+                        ))}
+                        {fixedFields.map((ff, idx) => (
+                          <div key={`ff-${idx}`} className="pdm-fact-card">
+                            <div>
+                              <div className="pdm-fact-label">{ff.name}</div>
+                              <div className="pdm-fact-value">{String(ff.value)}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
+                  {specTables.length > 0 &&
+                    specTables.map((tbl, idx) => (
+                      <div key={idx} className="pdm-table-wrap">
+                        {tbl.title && <div className="pdm-table-title">{tbl.title}</div>}
+                        {Array.isArray(tbl.rows) && tbl.rows.length > 0 && (
+                          <table className="pdm-table">
+                            {Array.isArray(tbl.columns) && tbl.columns.length > 0 && (
+                              <thead>
+                                <tr>
+                                  {tbl.columns.map((col, cIdx) => (
+                                    <th key={cIdx}>{col}</th>
+                                  ))}
+                                </tr>
+                              </thead>
+                            )}
+                            <tbody>
+                              {tbl.rows.map((row, rIdx) => (
+                                <tr key={rIdx}>
+                                  {(Array.isArray(row) ? row : Object.values(row || {})).map((cell, cellIdx) => (
+                                    <td key={cellIdx}>{String(cell ?? '')}</td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        )}
+                      </div>
+                    ))}
+
+                  {fixedFields.length === 0 && featureMapEntries.length === 0 && specTables.length === 0 && (
                     <div
                       style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                        gap: '0.65rem',
+                        background: 'var(--grey-50)',
+                        border: '1px solid var(--grey-200)',
+                        borderRadius: 'var(--radius)',
+                        padding: '1rem 1.15rem',
+                        color: 'var(--grey-700)',
+                        fontSize: '0.88rem',
+                        lineHeight: 1.55,
                       }}
                     >
-                      {detailsData?.fixedFields?.map((ff, idx) => (
-                        <div
-                          key={idx}
-                          style={{
-                            backgroundColor: 'var(--grey-50)',
-                            border: '1px solid var(--grey-200)',
-                            borderRadius: 'var(--radius-sm)',
-                            padding: '0.75rem 0.85rem',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '0.2rem',
-                          }}
-                        >
-                          <span style={{ fontSize: '0.75rem', color: '#52627a', textTransform: 'uppercase', fontWeight: 700 }}>
-                            {ff.name}
-                          </span>
-                          <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#131f33' }}>
-                            {ff.value}
-                          </div>
-                        </div>
-                      ))}
+                      {t(
+                        'packageModal.noAdditionalSpecs',
+                        'Additional specification tables were not published for this package. Pricing and installation charges follow official SLTMobitel terms at checkout.'
+                      )}
                     </div>
-                  </div>
-
-                  {/* Included SLT Services */}
-                  <div>
-                    <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#002b5c', marginBottom: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      {t('packageModal.benefitsHeading', 'Included SLTMobitel Benefits')}
-                    </h4>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.82rem', color: '#26344b', fontWeight: 600 }}>
-                        <ShieldCheck size={16} style={{ color: '#0056a2', flexShrink: 0 }} />
-                        <span>{t('packageModal.benefit1', 'Official SLTMobitel digital provisioning and zero paperwork onboarding.')}</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.82rem', color: '#26344b', fontWeight: 600 }}>
-                        <ShieldCheck size={16} style={{ color: '#0056a2', flexShrink: 0 }} />
-                        <span>{t('packageModal.benefit2', 'Dedicated SLT optical line connection with standard setup included.')}</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.82rem', color: '#26344b', fontWeight: 600 }}>
-                        <ShieldCheck size={16} style={{ color: '#0056a2', flexShrink: 0 }} />
-                        <span>{t('packageModal.benefit3', '24/7 technical customer support via 1212 / 1717 helplines.')}</span>
-                      </div>
-                    </div>
-                  </div>
+                  )}
                 </div>
               )}
             </>
           )}
         </div>
 
-        {/* ── 5. Fixed Sticky Footer (Close + High-Converting Add to Cart) ── */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            padding: '0.85rem 1.5rem',
-            borderTop: '1px solid var(--grey-200)',
-            backgroundColor: 'var(--paper)',
-          }}
-        >
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              padding: '0.65rem 1.35rem',
-              borderRadius: 'var(--radius-sm)',
-              border: '1px solid var(--grey-300)',
-              backgroundColor: 'var(--paper)',
-              color: 'var(--grey-700)',
-              fontSize: '0.85rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-            }}
-          >
-            {t('common.close', 'Close')}
-          </button>
+        {/* ── 4. Sticky Footer ── */}
+        <footer className="pdm-footer">
+          <div className="pdm-footer-summary">
+            <span className="pdm-footer-price">
+              {displayPrice > 0
+                ? `Rs. ${displayPrice.toLocaleString()}${t('catalog.card.perMo', '/mo')}`
+                : displayName}
+            </span>
+            <span className="pdm-footer-note">
+              {t('packageModal.oneTimeSetup', 'Installation:')}{' '}
+              {displayInstallFee === 0
+                ? t('productDetails.free', 'Free')
+                : `Rs. ${displayInstallFee.toLocaleString()}`}
+            </span>
+          </div>
 
-          {onSelectPackage && (
-            <button
-              type="button"
-              onClick={() => {
-                onSelectPackage(detailsData || product);
-                onClose();
-              }}
-              style={{
-                padding: '0.75rem 1.75rem',
-                borderRadius: 'var(--radius-sm)',
-                border: 'none',
-                backgroundColor: 'var(--blue-600)',
-                color: 'var(--paper)',
-                fontSize: '0.9rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                boxShadow: 'var(--shadow-md)',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <span>{t('catalog.card.addToCart', 'Add to Cart')}</span>
-              <ArrowRight size={16} />
+          <div className="pdm-footer-actions">
+            <button type="button" className="btn btn-secondary" onClick={onClose}>
+              {t('common.close', 'Close')}
             </button>
-          )}
-        </div>
+
+            {(onSelectPackage || onRemovePackage) && (
+              <button
+                type="button"
+                className={`btn ${isInCart ? 'btn-secondary' : 'btn-primary'}`}
+                disabled={disabled}
+                onClick={() => {
+                  if (disabled) return;
+                  if (isInCart && onRemovePackage) {
+                    onRemovePackage(detailsData || product);
+                  } else if (onSelectPackage) {
+                    onSelectPackage(detailsData || product);
+                  }
+                  onClose?.();
+                }}
+              >
+                {disabled ? (
+                  <span>{disabledReason}</span>
+                ) : isInCart ? (
+                  <>
+                    <Check size={16} aria-hidden="true" />
+                    <span>{t('packageModal.removeFromCart', 'Remove from Cart')}</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingCart size={16} aria-hidden="true" />
+                    <span>{t('catalog.card.addToCart', 'Add to Cart')}</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        </footer>
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(modalNode, document.body);
+  }
+  return modalNode;
 }
-
-
-

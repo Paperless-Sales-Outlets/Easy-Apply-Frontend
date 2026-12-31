@@ -4,7 +4,6 @@ import { MODULE_ACCESS } from '../data/dummyData';
 import { FORM_TYPES } from '../utils/applicationUtils';
 import { canOpenPage } from '../utils/pageAccess';
 import sltLogo from '../../assets/slt-logo.png';
-import PasskeyManagementModal from './PasskeyManagementModal';
 
 const NAV_ICONS = {
   dashboard: (
@@ -97,13 +96,13 @@ const NAV_ICONS = {
 const NAV_BY_KEY = {
   ...Object.fromEntries(MODULE_ACCESS.map((item) => [item.key, { ...item, icon: NAV_ICONS[item.key] }])),
   users: { key: 'users', label: 'User Management', icon: NAV_ICONS.users },
-  // Sales Officer Management — Admin can manage all officers + their QR codes
+  // Sales Officer Management â€” Admin can manage all officers + their QR codes
   'sales-officers': { key: 'sales-officers', label: 'QR Management', icon: NAV_ICONS['sales-officers'] },
   'audit-logs': { key: 'audit-logs', label: 'Audit Logs', icon: NAV_ICONS['audit-logs'] },
   branches: { key: 'branches', label: 'Branches', icon: NAV_ICONS.branches },
-  // Backup Dashboard — shown only when the server says this user may use backups (BACKUP_ALLOWED_ROLES)
+  // Backup Dashboard â€” shown only when the server says this user may use backups (BACKUP_ALLOWED_ROLES)
   backups: { key: 'backups', label: 'Backups', icon: NAV_ICONS.backups },
-  // Sales Officer personal dashboard — visible only to Sales Officer role
+  // Sales Officer personal dashboard â€” visible only to Sales Officer role
   'so-dashboard': { key: 'so-dashboard', label: 'My Dashboard', icon: NAV_ICONS['so-dashboard'] },
 };
 
@@ -142,7 +141,6 @@ export default function AdminLayout({ activePage, setActivePage, children, onSel
   const { admin, logout } = useAdminAuth();
   const [openForms, setOpenForms] = useState(activePage === 'forms');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [passkeyModalOpen, setPasskeyModalOpen] = useState(false);
 
   // Only the sections this account can open something in; a lone module needs no heading.
   const visibleSections = NAV_SECTIONS
@@ -174,13 +172,13 @@ export default function AdminLayout({ activePage, setActivePage, children, onSel
     ? admin.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
     : 'A';
 
-  // 'Admin' and 'Staff' are the only fixed labels — everything else is a
+  // 'Admin' and 'Staff' are the only fixed labels â€” everything else is a
   // custom role name an Admin defined in User Management, shown as-is.
   const roleLabel = { Admin: 'Administrator', Staff: 'Staff' }[admin?.role] || admin?.role || 'Staff';
 
   return (
     <div className="admin-shell">
-      {/* ── Mobile hamburger ── */}
+      {/* â”€â”€ Mobile hamburger â”€â”€ */}
       <button
         type="button"
         className="admin-mobile-toggle"
@@ -199,7 +197,7 @@ export default function AdminLayout({ activePage, setActivePage, children, onSel
         )}
       </button>
 
-      {/* ── Mobile overlay ── */}
+      {/* â”€â”€ Mobile overlay â”€â”€ */}
       {mobileNavOpen && (
         <div
           className="admin-sidebar-overlay"
@@ -208,7 +206,7 @@ export default function AdminLayout({ activePage, setActivePage, children, onSel
         />
       )}
 
-      {/* ── Sidebar ── */}
+      {/* â”€â”€ Sidebar â”€â”€ */}
       <aside className={`admin-sidebar${mobileNavOpen ? ' open' : ''}`} aria-label="Admin Navigation">
         <div className="admin-sidebar-logo">
           <img className="admin-sidebar-logo-img" src={sltLogo} alt="SLTMobitel" />
@@ -238,7 +236,7 @@ export default function AdminLayout({ activePage, setActivePage, children, onSel
                     <span style={{ fontSize: '1rem' }}>{item.icon}</span>
                     {item.label}
                     {item.key === 'forms' && (
-                      <span className={`admin-nav-caret${openForms ? ' open' : ''}`}>▾</span>
+                      <span className={`admin-nav-caret${openForms ? ' open' : ''}`}>â–¾</span>
                     )}
                   </button>
                   {item.key === 'forms' && openForms && (
@@ -269,29 +267,6 @@ export default function AdminLayout({ activePage, setActivePage, children, onSel
             </div>
           </div>
           <div className="admin-sidebar-footer-actions">
-            <button
-              type="button"
-              className={`admin-passkey-manage-btn${passkeyModalOpen ? ' active' : ''}`}
-              onClick={() => setPasskeyModalOpen(true)}
-              title="Manage device passkeys"
-              aria-haspopup="dialog"
-              aria-expanded={passkeyModalOpen}
-            >
-              <span className="admin-passkey-icon-wrap" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4" />
-                  <path d="M14 13.12c0 2.38 0 6.38-1 8.88" />
-                  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02" />
-                  <path d="M2 12a10 10 0 0 1 18-6" />
-                  <path d="M2 16h.01" />
-                  <path d="M21.8 16c.2-2 .131-5.354 0-6" />
-                  <path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2" />
-                  <path d="M5.83 12.3c.06-.3.12-.6.17-.9a6 6 0 0 1 2-4" />
-                  <path d="M12 2a10 10 0 0 0-6.88 2.77" />
-                </svg>
-              </span>
-              <span className="admin-passkey-btn-label">Passkeys</span>
-            </button>
             <button className="admin-signout-btn" onClick={handleSignOut}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -304,12 +279,7 @@ export default function AdminLayout({ activePage, setActivePage, children, onSel
           </div>
       </aside>
 
-      <PasskeyManagementModal
-        isOpen={passkeyModalOpen}
-        onClose={() => setPasskeyModalOpen(false)}
-      />
-
-      {/* ── Main Content ── */}
+      {/* â”€â”€ Main Content â”€â”€ */}
       <div className="admin-main">
         <div className="admin-topbar" />
         <div className={`admin-page${['dashboard', 'forms', 'analytics', 'kyc', 'appointments', 'technician', 'users', 'branches', 'audit-logs', 'sales-officers', 'so-dashboard', 'leads'].includes(activePage) ? ' admin-page-wide' : ''}`}>

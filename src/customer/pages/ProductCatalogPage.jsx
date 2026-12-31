@@ -13,24 +13,6 @@ import Toast from '../../shared/components/common/Toast';
 import HeroBannerCarousel from '../components/catalog/HeroBannerCarousel';
 import { getProducts, getLoadErrorReason, addToCart, removeFromCart, getLocalCart } from '../services/productService';
 
-const getPeoTvChannelsCount = (name = '', price = 0) => {
-  const lower = String(name).toLowerCase();
-  if (lower.includes('silver plus')) return 85;
-  if (lower.includes('silver')) return 77;
-  if (lower.includes('family')) return 95;
-  if (lower.includes('entertainment')) return 105;
-  if (lower.includes('gold')) return 120;
-  if (lower.includes('titanium')) return 135;
-  if (lower.includes('platinum')) return 150;
-  if (lower.includes('starter')) return 50;
-  if (price >= 3500) return 135;
-  if (price >= 2000) return 120;
-  if (price >= 1600) return 95;
-  if (price >= 1300) return 85;
-  if (price >= 1100) return 77;
-  return 75;
-};
-
 const normalizeName = (s = '') => String(s).toLowerCase().replace(/\s+/g, ' ').trim();
 
 // Maps a category/name string onto the Product Type filter ids. LTE is checked before
@@ -101,60 +83,35 @@ export default function ProductCatalogPage() {
       const res = await getProducts({ limit: 100 });
       const list = res.data || res.products || res || [];
       if (Array.isArray(list) && list.length > 0) {
-        // Normalize and use live products directly
+        // Use only live API products; show 0 for null price and blank if no image exists
         const normalized = list
           .filter((p) => {
             const rawName = (p.name || p.productName || '').toLowerCase();
-            return !rawName.includes('test') && (p.monthlyPrice > 0 || p.price > 0 || rawName.includes('peo'));
+            return !rawName.includes('test');
           })
           .map((p) => {
             const rawName = p.name || p.productName || 'SLT Package';
             const cat = (p.category || '').toLowerCase();
-
-            let dynamicFeatures = Array.isArray(p.features) && p.features.length > 0 ? p.features : null;
-            
-            // Resolve non-zero price with tariff fallback
-            let price = Number(p.monthlyPrice ?? p.price ?? 0);
-            if (price === 0) {
-              const lowerName = rawName.toLowerCase();
-              if (lowerName.includes('silver plus')) price = 1375;
-              else if (lowerName.includes('silver')) price = 1125;
-              else if (lowerName.includes('family')) price = 1625;
-              else if (lowerName.includes('entertainment')) price = 1875;
-              else if (lowerName.includes('gold')) price = 2100;
-              else if (lowerName.includes('titanium')) price = 3890;
-              else if (lowerName.includes('starter') || lowerName.includes('basic')) price = 1490;
-            }
-
-            // For PEO TV products, always prioritize real channel count
-            if (cat.includes('peo') || cat.includes('tv') || rawName.toLowerCase().includes('peo')) {
-              const count = getPeoTvChannelsCount(rawName, price);
-              dynamicFeatures = [
-                `${count}+ Live TV Channels`,
-                'Crystal Clear Digital Quality',
-                'Free Standard Setup & Support',
-              ];
-            }
-
-            if (!dynamicFeatures || dynamicFeatures.length === 0) {
-              dynamicFeatures = ['High-speed connectivity', 'Unlimited Entertainment', '24/7 SLT Support'];
-            }
-
-            const isPeo = cat.includes('peo') || cat.includes('tv') || rawName.toLowerCase().includes('peo');
-            const peoCloudinaryImg = 'https://res.cloudinary.com/zipy7m0d/image/upload/v1789621770/product-info-hub/images/fields/peo_qpdary.jpg';
+            const price = Number(p.monthlyPrice ?? p.price ?? 0) || 0;
+            const dynamicFeatures = Array.isArray(p.features)
+              ? p.features
+              : p.description
+                ? [p.description]
+                : [];
+            const img = p.bannerUrl || p.image || p.imageUrl || '';
 
             return {
               ...p,
               name: rawName,
               monthlyPrice: price,
-              price: price,
-              installationFee: p.installationFee !== undefined ? Number(p.installationFee) : 0,
+              price,
+              installationFee: p.installationFee !== undefined && p.installationFee !== null ? Number(p.installationFee) || 0 : 0,
               features: dynamicFeatures,
-              category: p.category || (isPeo ? 'PEO TV' : 'Broadband'),
+              category: p.category || (cat.includes('peo') || cat.includes('tv') ? 'PEO TV' : 'Broadband'),
               speed: p.speed || null,
-              popular: p.popular ?? false,
-              bannerUrl: p.bannerUrl || p.image || (isPeo ? peoCloudinaryImg : null),
-              image: p.image || p.bannerUrl || (isPeo ? peoCloudinaryImg : null),
+              popular: Boolean(p.popular),
+              bannerUrl: img,
+              image: img,
             };
           });
 
@@ -765,17 +722,42 @@ export default function ProductCatalogPage() {
       </div>
 
       {/* Product Details & Specifications Hub Modal */}
-      {selectedProduct && (
-        <PackageDetailModal
-          isOpen={Boolean(selectedProduct)}
-          product={selectedProduct}
-          onClose={() => setSelectedProduct(null)}
-          onSelectPackage={(prod) => {
-            handleAddToCart(prod, 1);
-            setSelectedProduct(null);
-          }}
-        />
-      )}
+      {selectedProduct && (() => {
+        const modalProdId = String(selectedProduct._id || selectedProduct.id || selectedProduct.productId || '');
+        const modalCatName = (selectedProduct.category || selectedProduct.name || '').toLowerCase();
+        const modalProdGroup = modalCatName.includes('voice') ? 'Voice' : modalCatName.includes('peo') ? 'PEO TV' : 'Broadband';
+        const modalInCart = cartCategoryAnalysis.selectedProdIds.has(modalProdId);
+        const modalGroupTaken = cartCategoryAnalysis.categoriesInCart.has(modalProdGroup);
+        const modalDisabled = modalGroupTaken && !modalInCart;
+        const modalGroupLabel = modalProdGroup === 'Voice'
+          ? t('catalog.categories.voice', 'Voice')
+          : modalProdGroup === 'PEO TV'
+            ? t('catalog.categories.peoTv', 'PEO TV')
+            : t('catalog.categories.broadband', 'Broadband');
+        const modalDisabledReason = t('catalog.card.categorySelectedReason', {
+          group: modalGroupLabel,
+          defaultValue: '1 {{group}} Selected',
+        });
+
+        return (
+          <PackageDetailModal
+            isOpen={Boolean(selectedProduct)}
+            product={selectedProduct}
+            isInCart={modalInCart}
+            disabled={modalDisabled}
+            disabledReason={modalDisabledReason}
+            onClose={() => setSelectedProduct(null)}
+            onSelectPackage={(prod) => {
+              handleAddToCart(prod, 1);
+              setSelectedProduct(null);
+            }}
+            onRemovePackage={(prod) => {
+              handleRemoveFromCart(prod);
+              setSelectedProduct(null);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }

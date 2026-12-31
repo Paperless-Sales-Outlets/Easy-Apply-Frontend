@@ -1,8 +1,9 @@
-import React, { useState, useReducer, useEffect, useRef } from 'react';
+import React, { useState, useReducer, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import CustomerInfoStep, { SRI_LANKA_CITY_POSTAL_DATA } from './CustomerInfoStep';
 import { getAddressPinStatus, getPinCityStatus, makeAddressCheckKey } from '../../../shared/utils/cityAddressCheck';
+import { isWizardStepReady } from '../../../shared/utils/wizardStepReadiness';
 import LoopCheckStep from './LoopCheckStep';
 import DeclarationStep from './DeclarationStep';
 import IdentityStep from './IdentityStep';
@@ -165,7 +166,6 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
   const [submitError, setSubmitError] = useState('');
   const [formData, dispatch] = useReducer(formReducer, initialState);
   const [draftRestored, setDraftRestored] = useState(false);
-  const [resetVersion, setResetVersion] = useState(0);
 
   // ── QR / Sales Officer attribution tracking ──────────────────────────────
   // The QR code URL contains ?salesRef=<token>. We capture it on first load
@@ -190,6 +190,25 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
   // Flow: Package Selection (Step 1) -> Service Location (Step 2) -> Identity & KYC (Step 3) -> Digital Signature (Step 4) -> Payment (Step 5) -> Review & Submit (Step 6) -> Tracking (Step 7)
   const STEPS = ['location', 'loop', 'identity', 'signature', 'payment', 'review'];
   const step = STEPS[stepIndex];
+
+  const [loopFeasibility, setLoopFeasibility] = useState({
+    canProceed: false,
+    phase: 'checking',
+    overallStatus: 'UNAVAILABLE',
+  });
+  const handleLoopFeasibilityChange = useCallback((status) => {
+    setLoopFeasibility(status);
+  }, []);
+
+  useEffect(() => {
+    if (step !== 'loop') {
+      setLoopFeasibility({
+        canProceed: false,
+        phase: 'checking',
+        overallStatus: 'UNAVAILABLE',
+      });
+    }
+  }, [step]);
 
   // ── Saved progress (draft) ────────────────────────────────────────────────
   // Progress is kept on the server against the customer's verified mobile
@@ -610,38 +629,6 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
     setSaveStatus('idle');
   };
 
-  // Empty the form and go back to the first step.
-  const startFresh = () => {
-    dispatch({
-      type: 'RESET',
-      payload: {
-        mobileNumber: verifiedMobile || '',
-        otherBroadbandPackage: selectedProduct?.productName
-          ? `${selectedProduct.productName} (Qty: ${selectedProduct.quantity || 1})`
-          : '',
-      },
-    });
-    setResetVersion((v) => v + 1);
-    lastSavedStep.current = 0;
-    setStepIndex(0);
-    navigate('/new-connection?step=location', { replace: true });
-  };
-
-  const handleResetDraft = async () => {
-    if (window.confirm('Are you sure you want to clear your saved progress and start from the beginning?')) {
-      try {
-        await clearSavedDraft();
-        // The fresh form can be saved again as soon as the customer edits it.
-        draftClosed.current = false;
-        startFresh();
-        toast.success('Application form reset.');
-      } catch (err) {
-        console.error('Failed to reset draft:', err);
-        toast.error('Could not reset your application. Please try again.');
-      }
-    }
-  };
-
   useEffect(() => {
     if (selectedProduct?.productName) {
       dispatch({
@@ -804,6 +791,14 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
       if (formData.locationType === 'new' && !isAddressInSelectedCity()) return;
 
     }
+    if (step === 'loop' && !loopFeasibility.canProceed) {
+      if (loopFeasibility.phase === 'checking') {
+        toast('Please wait for the coverage check to finish.');
+      } else {
+        toast.error('Requested service is unavailable at this location. Please select an alternative package or change location.');
+      }
+      return;
+    }
     if (step === 'identity' && !identityRef.current?.validate()) return;
     if (step === 'signature' && !declarationRef.current?.validate()) return;
     if (step === 'payment') {
@@ -867,6 +862,29 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
     nextStep();
   };
 
+  // Compact large Base64 images before final submission so the JSON payload stays well under proxy/server limits (HTTP 413)
+  const compactImageForSubmit = (dataUrl, maxWidth = 1000, quality = 0.72, maxBytes = 180 * 1024) =>
+    new Promise((resolve) => {
+      if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/') || dataUrl.length <= maxBytes) {
+        resolve(dataUrl);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+
   // Real submission — fired when user reviews all details and clicks Submit Application
   const submitApplication = async (paymentRef, phoneOverride) => {
     const authUser = getAuthUser();
@@ -885,6 +903,17 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
     setSubmitting(true);
     setSubmitError('');
     try {
+      const [compactNicFront, compactNicBack, compactFacePhoto, compactSignature] = await Promise.all([
+        compactImageForSubmit(formData.nicFront),
+        compactImageForSubmit(formData.nicBack),
+        compactImageForSubmit(formData.facePhoto),
+        compactImageForSubmit(formData.signature, 800, 0.75, 250 * 1024),
+      ]);
+
+      const compactProduct = selectedProduct
+        ? (({ rawTemplate: _ignored, ...rest }) => rest)(selectedProduct)
+        : selectedProduct;
+
       const res = await api.post('/applications', {
         serviceType: 'new-connection',
         // Pass the tracking token at the top level so the backend picks it up
@@ -893,13 +922,16 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
         verifiedEmail: formData.email && getVerifiedEmail() === String(formData.email).trim().toLowerCase() ? getVerifiedEmail() : '',
         formData: {
           ...formData,
+          nicFront: compactNicFront,
+          nicBack: compactNicBack,
+          facePhoto: compactFacePhoto,
           nic,
           nameFull,
           mobileNumber: phone,
           declarationAccepted: Boolean(formData.declarationAccepted),
-          signature: formData.signature || 'DIGITALLY_VERIFIED_OTP',
+          signature: compactSignature || 'DIGITALLY_VERIFIED_OTP',
           paymentReference: effectivePaymentRef,
-          product: selectedProduct,
+          product: compactProduct,
         },
         phone,
       });
@@ -913,7 +945,11 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
       await goToTracking(officialRef);
       return officialRef;
     } catch (err) {
-      setSubmitError(err.response?.data?.message || err.message || t('common.submitError'));
+      const msg =
+        err.response?.status === 413
+          ? 'Your uploaded images are too large to submit. Please re-capture or upload smaller photos and try again.'
+          : err.response?.data?.message || err.message || t('common.submitError');
+      setSubmitError(msg);
       setSubmitting(false);
       return null;
     }
@@ -1033,7 +1069,6 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
         <div style={{ minHeight: '300px', marginBottom: '2rem' }}>
           {step === 'location' && (
             <CustomerInfoStep
-              key={resetVersion}
               formData={formData}
               handleChange={handleChange}
               setFields={setFields}
@@ -1061,6 +1096,7 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
               onAvailable={nextStep}
               onGoBack={prevStep}
               onDiscontinue={discontinueFibreRegistration}
+              onFeasibilityChange={handleLoopFeasibilityChange}
             />
           )}
 
@@ -1128,28 +1164,6 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
               {stepIndex === 0 || step === 'location' ? `← ${t('wizard.backToCart', 'Back to Cart')}` : `← ${t('common.back', 'Back')}`}
             </button>
 
-            {draftRestored && (
-              <button
-                type="button"
-                onClick={handleResetDraft}
-                disabled={submitting}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--grey-400)',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  cursor: submitting ? 'not-allowed' : 'pointer',
-                  opacity: submitting ? 0.5 : 1,
-                  textDecoration: 'underline',
-                  padding: '0.35rem',
-                }}
-                title={t('wizard.resetFormTitle', 'Clear saved draft and start from step 1')}
-              >
-                {t('wizard.resetForm', 'Reset Form')}
-              </button>
-            )}
-
             {saveStatus !== 'idle' && (
               <span
                 role="status"
@@ -1181,16 +1195,36 @@ export default function NewConnectionWizard({ stepperMode = 'seven' }) {
               ? t('wizard.next.payment', 'Continue to Review →')
               : (nextStepMap[step] || NEXT_LABEL[step]);
             if (!label) return null;
+            const isStepReady = isWizardStepReady({
+              step,
+              formData,
+              selectedProduct,
+              loopFeasibility,
+              cityCatalog: SRI_LANKA_CITY_POSTAL_DATA,
+            });
+            const isHardDisabled = submitting || !draftRestored;
+            const isSoftDisabled = !isHardDisabled && !isStepReady;
             return (
               <button
                 type="submit"
-                className="btn btn-primary"
-                disabled={submitting || !draftRestored}
+                className={isSoftDisabled ? 'btn' : 'btn btn-primary'}
+                disabled={isHardDisabled}
+                aria-disabled={isSoftDisabled || isHardDisabled ? 'true' : undefined}
                 style={{
                   fontWeight: 700,
                   fontSize: '0.95rem',
                   padding: '0.7rem 1.5rem',
                   borderRadius: 'var(--radius)',
+                  transition: 'background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
+                  ...(isSoftDisabled
+                    ? {
+                        backgroundColor: '#cbd5e1',
+                        borderColor: '#cbd5e1',
+                        color: '#64748b',
+                        boxShadow: 'none',
+                        cursor: 'pointer',
+                      }
+                    : {}),
                 }}
               >
                 {label}

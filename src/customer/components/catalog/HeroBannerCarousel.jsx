@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { FiArrowRight } from 'react-icons/fi';
 import api from '../../../shared/utils/api';
 
 const isMobile = () => window.matchMedia('(max-width: 767px)').matches;
@@ -74,28 +73,6 @@ export default function HeroBannerCarousel() {
           <p style={{ margin: 0, fontSize: 'clamp(0.8rem, 1.3vw, 1.05rem)', fontWeight: 600, color: '#ffffff' }}>
             {slide.description}
           </p>
-        )}
-        {slide.link && (
-          <a
-            href={slide.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              backgroundColor: '#ffffff',
-              color: 'var(--blue-700)',
-              minHeight: '44px',
-              padding: '0 1.25rem',
-              borderRadius: 'var(--radius)',
-              fontWeight: 600,
-              fontSize: '1rem',
-              textDecoration: 'none',
-            }}
-          >
-            {slide.buttonText} <FiArrowRight size={16} />
-          </a>
         )}
       </div>
 

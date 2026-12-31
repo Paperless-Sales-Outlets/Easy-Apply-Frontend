@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FiShoppingCart } from 'react-icons/fi';
 import { getLocalCart } from '../../services/productService';
+import { CART_DROP_LANDED_EVENT } from '../../../shared/utils/cartDropAnimation';
+import './FloatingCartButton.css';
 
 const countCartItems = () => {
   try {
@@ -20,15 +22,34 @@ export default function FloatingCartButton() {
   const navigate = useNavigate();
   const location = useLocation();
   const [cartCount, setCartCount] = useState(countCartItems);
+  const [isReceiving, setIsReceiving] = useState(false);
+  const receiveTimerRef = useRef(null);
 
   useEffect(() => {
     const sync = () => setCartCount(countCartItems());
+    const handleDropLanded = () => {
+      if (receiveTimerRef.current) {
+        window.clearTimeout(receiveTimerRef.current);
+      }
+      setIsReceiving(true);
+      receiveTimerRef.current = window.setTimeout(() => {
+        setIsReceiving(false);
+        receiveTimerRef.current = null;
+      }, 380);
+    };
+
     sync();
     window.addEventListener('easyapply:cart-updated', sync);
     window.addEventListener('storage', sync);
+    window.addEventListener(CART_DROP_LANDED_EVENT, handleDropLanded);
     return () => {
       window.removeEventListener('easyapply:cart-updated', sync);
       window.removeEventListener('storage', sync);
+      window.removeEventListener(CART_DROP_LANDED_EVENT, handleDropLanded);
+      if (receiveTimerRef.current) {
+        window.clearTimeout(receiveTimerRef.current);
+        receiveTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -46,26 +67,10 @@ export default function FloatingCartButton() {
   return (
     <button
       type="button"
+      data-floating-cart="true"
+      className={`floating-cart-btn${isReceiving ? ' is-receiving' : ''}`}
       onClick={() => navigate('/cart')}
       aria-label={t('cart.viewCartAria', { count: cartCount, defaultValue: `View cart, ${cartCount} item${cartCount === 1 ? '' : 's'}` })}
-      style={{
-        position: 'fixed',
-        right: 'clamp(1rem, 4vw, 2rem)',
-        bottom: 'clamp(1rem, 4vw, 2rem)',
-        zIndex: 90,
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.75rem',
-        backgroundColor: 'var(--grey-900)',
-        color: 'var(--paper)',
-        border: 'none',
-        borderRadius: '9999px',
-        padding: '1.15rem 2rem',
-        fontSize: '1.1rem',
-        fontWeight: 700,
-        cursor: 'pointer',
-        boxShadow: 'var(--shadow-lg)',
-      }}
     >
       <FiShoppingCart size={22} />
       <span>{t('cart.viewCart', { count: cartCount, defaultValue: `View cart • ${cartCount}` })}</span>

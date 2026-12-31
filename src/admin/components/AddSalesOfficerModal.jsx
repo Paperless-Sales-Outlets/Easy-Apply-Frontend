@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { createSalesOfficer, createOrGetOfficerQr } from '../services/salesOfficerService';
 import { EMPLOYEE_NUMBER_LENGTH, EMPLOYEE_NUMBER_HINT, employeeNumberError, normalizeEmployeeNumberInput } from '../utils/employeeNumber';
+import { passwordProblem, generatePassword, PASSWORD_HINT, PASSWORD_PLACEHOLDER } from '../../shared/utils/passwordPolicy';
 
 // Creates a Sales Officer profile from their 6-digit employee number, inside the
 // QR Management module. Uses the same look and validation behaviour as User
@@ -34,20 +35,15 @@ function validate(form, officers) {
   else if (officers.some((o) => sameText(o.email, email))) errors.email = 'Another sales officer already uses this email address.';
 
   if (!form.password) errors.password = 'Password is required.';
-  else if (form.password.length < 6) errors.password = 'Password must be at least 6 characters.';
-  else if (/\s/.test(form.password)) errors.password = 'Password cannot contain spaces.';
+  else {
+    const problem = passwordProblem(form.password, { email, employeeNumber: emp });
+    if (problem) errors.password = problem;
+  }
 
   if (!form.confirmPassword) errors.confirmPassword = 'Please confirm the password.';
   else if (form.password !== form.confirmPassword) errors.confirmPassword = 'Passwords do not match.';
 
   return errors;
-}
-
-function generatePassword() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
-  let out = '';
-  for (let i = 0; i < 10; i += 1) out += chars[Math.floor(Math.random() * chars.length)];
-  return out;
 }
 
 const initials = (name) => (name || '').split(' ').filter(Boolean).map((n) => n[0]).slice(0, 2).join('').toUpperCase();
@@ -255,14 +251,16 @@ export default function AddSalesOfficerModal({ officers = [], onClose, onCreated
                     value={form.password}
                     autoComplete="new-password"
                     onChange={set('password')}
-                    placeholder="Minimum 6 characters"
+                    placeholder={PASSWORD_PLACEHOLDER}
                   />
                   <button type="button" className="um-eye-btn" onClick={() => setShowPassword((s) => !s)} aria-label={showPassword ? 'Hide password' : 'Show password'}>
                     <EyeIcon open={showPassword} />
                   </button>
                 </div>
                 <button type="button" className="um-generate-link" onClick={handleGeneratePassword}>Generate a strong password</button>
-                <FieldError id={f.password.errorId} message={f.password.error} />
+                {f.password.error
+                  ? <FieldError id={f.password.errorId} message={f.password.error} />
+                  : <span className="um-field-hint">{PASSWORD_HINT}</span>}
               </label>
 
               <label className="um-field">
