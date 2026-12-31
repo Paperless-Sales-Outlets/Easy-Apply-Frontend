@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -8,9 +8,10 @@ import SidebarFilters from '../components/catalog/SidebarFilters';
 import ProductCard from '../components/catalog/ProductCard';
 import PackageDetailModal from '../components/PackageDetailModal';
 import SkeletonCard from '../components/catalog/SkeletonCard';
+import LoadErrorCard from '../components/catalog/LoadErrorCard';
 import Toast from '../../shared/components/common/Toast';
 import HeroBannerCarousel from '../components/catalog/HeroBannerCarousel';
-import { getProducts, addToCart, removeFromCart, getLocalCart } from '../services/productService';
+import { getProducts, getLoadErrorReason, addToCart, removeFromCart, getLocalCart } from '../services/productService';
 
 const normalizeName = (s = '') => String(s).toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -44,6 +45,7 @@ export default function ProductCatalogPage() {
   const [products, setProducts] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [loading, setLoading] = useState(true);
+  // null | { reason: 'offline' | 'unavailable' | 'empty', at: Date }
   const [error, setError] = useState(null);
 
   // Filters
@@ -74,64 +76,63 @@ export default function ProductCatalogPage() {
   const [favorites, setFavorites] = useState([]);
   const [toast, setToast] = useState(null);
 
-  useEffect(() => {
-    const fetchCatalogData = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await getProducts({ limit: 100 });
-        const list = res.data || res.products || res || [];
-        if (Array.isArray(list) && list.length > 0) {
-          // Use only live API products; show 0 for null price and blank if no image exists
-          const normalized = list
-            .filter((p) => {
-              const rawName = (p.name || p.productName || '').toLowerCase();
-              return !rawName.includes('test');
-            })
-            .map((p) => {
-              const rawName = p.name || p.productName || 'SLT Package';
-              const cat = (p.category || '').toLowerCase();
-              const price = Number(p.monthlyPrice ?? p.price ?? 0) || 0;
-              const dynamicFeatures = Array.isArray(p.features)
-                ? p.features
-                : p.description
-                  ? [p.description]
-                  : [];
-              const img = p.bannerUrl || p.image || p.imageUrl || '';
+  const fetchCatalogData = useCallback(async () => {
+    // A previous error stays on screen while retrying, so its card can show progress
+    setLoading(true);
+    try {
+      const res = await getProducts({ limit: 100 });
+      const list = res.data || res.products || res || [];
+      if (Array.isArray(list) && list.length > 0) {
+        // Use only live API products; show 0 for null price and blank if no image exists
+        const normalized = list
+          .filter((p) => {
+            const rawName = (p.name || p.productName || '').toLowerCase();
+            return !rawName.includes('test');
+          })
+          .map((p) => {
+            const rawName = p.name || p.productName || 'SLT Package';
+            const cat = (p.category || '').toLowerCase();
+            const price = Number(p.monthlyPrice ?? p.price ?? 0) || 0;
+            const dynamicFeatures = Array.isArray(p.features)
+              ? p.features
+              : p.description
+                ? [p.description]
+                : [];
+            const img = p.bannerUrl || p.image || p.imageUrl || '';
 
-              return {
-                ...p,
-                name: rawName,
-                monthlyPrice: price,
-                price,
-                installationFee: p.installationFee !== undefined && p.installationFee !== null ? Number(p.installationFee) || 0 : 0,
-                features: dynamicFeatures,
-                category: p.category || (cat.includes('peo') || cat.includes('tv') ? 'PEO TV' : 'Broadband'),
-                speed: p.speed || null,
-                popular: Boolean(p.popular),
-                bannerUrl: img,
-                image: img,
-              };
-            });
+            return {
+              ...p,
+              name: rawName,
+              monthlyPrice: price,
+              price,
+              installationFee: p.installationFee !== undefined && p.installationFee !== null ? Number(p.installationFee) || 0 : 0,
+              features: dynamicFeatures,
+              category: p.category || (cat.includes('peo') || cat.includes('tv') ? 'PEO TV' : 'Broadband'),
+              speed: p.speed || null,
+              popular: Boolean(p.popular),
+              bannerUrl: img,
+              image: img,
+            };
+          });
 
-          setProducts(normalized);
-        } else {
-          setProducts([]);
-          if (res.success === false) {
-            setError(res.error || 'Unable to load products from Product Hub.');
-          }
-        }
-      } catch (err) {
-        console.warn('Live products fetch failed:', err);
+        setProducts(normalized);
+        setError(normalized.length === 0 ? { reason: 'empty', at: new Date() } : null);
+      } else {
         setProducts([]);
-        setError(err.message || 'Unable to load products from Product Hub.');
-      } finally {
-        setLoading(false);
+        setError({ reason: 'empty', at: new Date() });
       }
-    };
-
-    fetchCatalogData();
+    } catch (err) {
+      console.error('Failed to load products:', err);
+      setProducts([]);
+      setError({ reason: getLoadErrorReason(err), at: new Date() });
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchCatalogData();
+  }, [fetchCatalogData]);
 
   const showToast = (message, type = 'success') => {
     setToast({ message, type });
@@ -545,8 +546,8 @@ export default function ProductCatalogPage() {
               onSelectCategory={handleSelectCategory}
               onSelectTreeNode={handleSelectTreeNode}
               activeTreeKey={treeFilter?.key || null}
-              typeCounts={loading ? undefined : typeCounts}
-              speedCounts={loading ? undefined : speedCounts}
+              typeCounts={loading || error ? undefined : typeCounts}
+              speedCounts={loading || error ? undefined : speedCounts}
               selectedTypes={selectedTypes}
               onTypeToggle={handleTypeToggle}
               selectedSpeeds={selectedSpeeds}
@@ -577,8 +578,8 @@ export default function ProductCatalogPage() {
                       setShowMobileFilters(false);
                     }}
                     activeTreeKey={treeFilter?.key || null}
-                    typeCounts={loading ? undefined : typeCounts}
-                    speedCounts={loading ? undefined : speedCounts}
+                    typeCounts={loading || error ? undefined : typeCounts}
+                    speedCounts={loading || error ? undefined : speedCounts}
                     selectedTypes={selectedTypes}
                     onTypeToggle={handleTypeToggle}
                     selectedSpeeds={selectedSpeeds}
@@ -594,50 +595,55 @@ export default function ProductCatalogPage() {
 
           {/* Right Product Listing Area */}
           <div>
-            {/* Toolbar */}
-            <div className="catalog-toolbar">
-              <p className="catalog-count">
-                {t('catalog.controls.showingResults', { count: filteredProducts.length, defaultValue: 'Showing {{count}} total packages' })}
-              </p>
+            {/* Toolbar (nothing to count or sort while products failed to load) */}
+            {!error && (
+              <div className="catalog-toolbar">
+                <p className="catalog-count">
+                  {t('catalog.controls.showingResults', { count: filteredProducts.length, defaultValue: 'Showing {{count}} total packages' })}
+                </p>
 
-              <div className="catalog-controls">
-                <button
-                  type="button"
-                  className="btn btn-secondary catalog-filter-toggle-btn"
-                  onClick={() => setShowMobileFilters((prev) => !prev)}
-                >
-                  <FiSliders size={16} aria-hidden="true" />
-                  {t('catalog.controls.filters', 'Filters')}
-                </button>
-
-                <label className="catalog-sort">
-                  <span>{t('catalog.controls.sortBy', 'Sort by:')}</span>
-                  <select className="form-control" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                    <option value="Popularity">{t('catalog.controls.popularity', 'Popularity')}</option>
-                    <option value="Price Low to High">{t('catalog.controls.priceLowHigh', 'Price: Low → High')}</option>
-                    <option value="Price High to Low">{t('catalog.controls.priceHighLow', 'Price: High → Low')}</option>
-                  </select>
-                </label>
-
-                <div className="catalog-view-toggle" role="group" aria-label="View">
-                  <button type="button" onClick={() => setViewMode('grid')} aria-label="Grid view" aria-pressed={viewMode === 'grid'}>
-                    <FiGrid size={18} aria-hidden="true" />
+                <div className="catalog-controls">
+                  <button
+                    type="button"
+                    className="btn btn-secondary catalog-filter-toggle-btn"
+                    onClick={() => setShowMobileFilters((prev) => !prev)}
+                  >
+                    <FiSliders size={16} aria-hidden="true" />
+                    {t('catalog.controls.filters', 'Filters')}
                   </button>
-                  <button type="button" onClick={() => setViewMode('list')} aria-label="List view" aria-pressed={viewMode === 'list'}>
-                    <FiList size={18} aria-hidden="true" />
-                  </button>
+
+                  <label className="catalog-sort">
+                    <span>{t('catalog.controls.sortBy', 'Sort by:')}</span>
+                    <select className="form-control" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                      <option value="Popularity">{t('catalog.controls.popularity', 'Popularity')}</option>
+                      <option value="Price Low to High">{t('catalog.controls.priceLowHigh', 'Price: Low → High')}</option>
+                      <option value="Price High to Low">{t('catalog.controls.priceHighLow', 'Price: High → Low')}</option>
+                    </select>
+                  </label>
+
+                  <div className="catalog-view-toggle" role="group" aria-label="View">
+                    <button type="button" onClick={() => setViewMode('grid')} aria-label="Grid view" aria-pressed={viewMode === 'grid'}>
+                      <FiGrid size={18} aria-hidden="true" />
+                    </button>
+                    <button type="button" onClick={() => setViewMode('list')} aria-label="List view" aria-pressed={viewMode === 'list'}>
+                      <FiList size={18} aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Category-Wise Product Sections */}
-            {loading ? (
+            {error ? (
+              <LoadErrorCard
+                reason={error.reason}
+                onRetry={fetchCatalogData}
+                retrying={loading}
+                lastTriedAt={error.at}
+              />
+            ) : loading ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '1.25rem' }}>
                 <SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard /><SkeletonCard />
-              </div>
-            ) : error ? (
-              <div style={{ backgroundColor: '#fef3f2', border: '1px solid #f5c2bd', borderRadius: 'var(--radius-lg)', padding: '2rem', color: '#b42318', textAlign: 'center' }}>
-                <p style={{ fontWeight: 600, margin: 0 }}>{error}</p>
               </div>
             ) : filteredProducts.length === 0 ? (
               <div style={{ backgroundColor: '#ffffff', borderRadius: 'var(--radius-lg)', padding: '3rem 1.5rem', textAlign: 'center', border: '1px solid #dfe5ee' }}>

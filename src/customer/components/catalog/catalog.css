@@ -602,3 +602,77 @@
   background: var(--blue-100);
   color: var(--blue-700);
 }
+
+/* ── Load error card ── */
+.load-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--s7) var(--s5);
+  background: var(--paper);
+  border: 1px solid var(--grey-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  text-align: center;
+}
+
+.load-error-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: var(--s4);
+  border-radius: 50%;
+  background: var(--blue-50);
+  color: var(--blue-600);
+}
+
+.load-error-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  color: var(--grey-900);
+}
+
+.load-error-message {
+  max-width: 46ch;
+  margin: var(--s2) 0 0;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  color: var(--grey-600);
+}
+
+.load-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s3);
+  margin-top: var(--s5);
+}
+
+.load-error-actions [aria-disabled='true'] {
+  opacity: 0.75;
+  cursor: progress;
+}
+
+.load-error-note {
+  margin: var(--s4) 0 0;
+  font-size: var(--text-sm);
+  color: var(--grey-500);
+}
+
+.load-error-spin {
+  animation: load-error-spin 0.9s linear infinite;
+}
+
+@keyframes load-error-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 480px) {
+  .load-error { padding: var(--s6) var(--s4); }
+  .load-error-actions { width: 100%; flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .load-error-spin { animation: none; }
+}
