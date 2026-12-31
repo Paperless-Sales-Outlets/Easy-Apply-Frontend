@@ -402,6 +402,11 @@
     "noSltYet": "Registered account • No SLT connection yet",
     "personalDetails": "Personal Details",
     "nicPassport": "NIC / Passport",
+    "invalid": {
+      "city": "Enter a valid city name, e.g. Kandy or Colombo 07.",
+      "district": "Enter a valid Sri Lankan district, e.g. Gampaha.",
+      "postalCode": "Enter a valid 5-digit postal code, e.g. 10250."
+    },
     "lockedIdentityHint": "Your name, NIC, date of birth and verified mobile number can't be changed here — contact SLT support if any of these are wrong.",
     "contactNumber": "Contact Number",
     "district": "District",
